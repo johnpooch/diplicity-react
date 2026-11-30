@@ -2,7 +2,6 @@ from zoneinfo import ZoneInfo
 
 from rest_framework import serializers
 from django.db import transaction
-from django.db.models import Subquery, OuterRef
 from django.apps import apps
 from drf_spectacular.utils import extend_schema_field
 from common.constants import (
@@ -36,7 +35,6 @@ from member.models import Member
 from rating.policies import RankablePolicy
 from .models import Game
 
-ChannelMember = apps.get_model("channel", "ChannelMember")
 ChannelMessage = apps.get_model("channel", "ChannelMessage")
 
 
@@ -459,17 +457,8 @@ class GameRetrieveSerializer(serializers.Serializer):
         if not user.is_authenticated:
             return 0
         return (
-            ChannelMessage.objects.filter(
-                channel__game=obj,
-                channel__member_channels__member__user=user,
-                created_at__gt=Subquery(
-                    ChannelMember.objects.filter(
-                        channel=OuterRef("channel"),
-                        member__user=user,
-                    ).values("last_read_at")[:1]
-                ),
-            )
-            .exclude(sender__user=user)
+            ChannelMessage.objects.unread_by(user)
+            .filter(channel__game=obj)
             .distinct()
             .count()
         )
