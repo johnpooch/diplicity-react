@@ -55,6 +55,13 @@ class MemberQuerySet(models.QuerySet):
             | models.Q(withdrawn_at__isnull=False)
         )
 
+    def occupied(self):
+        return self.not_replaced().filter(
+            civil_disorder_at__isnull=True,
+            removed_at__isnull=True,
+            withdrawn_at__isnull=True,
+        )
+
     def holding_seat(self):
         return self.filter(removed_at__isnull=True, replaced_by__isnull=True)
 
