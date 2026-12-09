@@ -462,6 +462,26 @@ class TestStartIfMustered:
         assert not confirmed.commitment_entries.exists()
 
     @pytest.mark.django_db
+    def test_expiry_with_no_other_human_playing_records_against_bots_only(
+        self,
+        muster_game_factory,
+        in_memory_procrastinate,
+        primary_user,
+        secondary_user,
+        bot_user,
+    ):
+        game = muster_game_factory(private=False)
+        game.members.filter(user=primary_user).update(user=bot_user)
+        _expire_deadline(game)
+
+        Game.objects.start_if_mustered(game.id)
+
+        removed = game.members.get(user=secondary_user)
+        assert list(removed.commitment_entries.values_list("kind", flat=True)) == [
+            CommitmentEvent.AGAINST_BOTS_ONLY
+        ]
+
+    @pytest.mark.django_db
     def test_expiry_records_no_commitment_in_a_private_game(
         self,
         muster_game_factory,

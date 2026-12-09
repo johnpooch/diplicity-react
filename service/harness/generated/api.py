@@ -67,6 +67,7 @@ type CommitmentEventKindEnum = Literal[
     'early_withdrawal',
     'late_withdrawal',
     'muster_no_show',
+    'against_bots_only',
 ]
 
 
