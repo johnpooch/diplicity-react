@@ -8,6 +8,8 @@ from unittest.mock import patch
 import pytest
 from django.apps import apps
 from django.contrib.auth.models import User
+from django.urls import reverse
+from rest_framework import status
 
 from bot.constants import BotKind
 from bot.core.constants import (
@@ -19,8 +21,9 @@ from bot.core.constants import (
 from bot.core.basic import BasicBot, BasicSelector
 from bot.core.exceptions import BotCoreError
 from bot.models import Bot
-from common.constants import UserKind
+from common.constants import GameBotKind, GameStatus, UserKind
 from dumbbot.policy import select_orders as dumbbot_select_orders
+from game.models import Game
 from harness.adapter import fixture_to_context
 from member.models import Member
 from user_profile.models import UserProfile
@@ -625,3 +628,156 @@ class TestCoreBoundary:
         )
 
         assert violations == []
+
+
+add_bot_viewname = "game-bot-create"
+
+
+def _create_game_via_api(client, variant_id, **overrides):
+    payload = {
+        "name": "Bot Game",
+        "variant_id": variant_id,
+        "private": False,
+        "deadline_mode": "duration",
+        "movement_phase_duration": "24 hours",
+        "bot_kind": GameBotKind.BASIC,
+    }
+    payload.update(overrides)
+    response = client.post(reverse("game-create"), payload, format="json")
+    assert response.status_code == status.HTTP_201_CREATED
+    return Game.objects.get(id=response.data["id"])
+
+
+class TestAddBot:
+
+    @pytest.mark.django_db
+    def test_adds_a_basic_bot_to_an_open_seat(
+        self, authenticated_client, classical_variant
+    ):
+        game = _create_game_via_api(authenticated_client, classical_variant.id)
+
+        response = authenticated_client.post(reverse(add_bot_viewname, args=[game.id]))
+
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["is_bot"] is True
+        member = game.members.get(id=response.data["id"])
+        assert member.user.bot.kind == BotKind.BASIC
+        assert game.get_public_press().member_channels.filter(member=member).exists()
+        game.refresh_from_db()
+        assert game.status == GameStatus.PENDING
+
+    @pytest.mark.django_db
+    def test_bot_on_the_last_seat_is_confirmed_while_mustering(
+        self, authenticated_client, italy_vs_germany_variant, in_memory_procrastinate
+    ):
+        game = _create_game_via_api(authenticated_client, italy_vs_germany_variant.id)
+
+        response = authenticated_client.post(reverse(add_bot_viewname, args=[game.id]))
+
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["seat_confirmed"] is True
+        game.refresh_from_db()
+        assert game.status == GameStatus.MUSTERING
+
+    @pytest.mark.django_db
+    def test_bot_on_the_last_seat_starts_a_private_game(
+        self, authenticated_client, italy_vs_germany_variant
+    ):
+        game = _create_game_via_api(
+            authenticated_client, italy_vs_germany_variant.id, private=True
+        )
+
+        response = authenticated_client.post(reverse(add_bot_viewname, args=[game.id]))
+
+        assert response.status_code == status.HTTP_201_CREATED
+        game.refresh_from_db()
+        assert game.status == GameStatus.ACTIVE
+
+    @pytest.mark.django_db
+    def test_never_picks_a_bot_that_was_already_in_the_game(
+        self, authenticated_client, classical_variant
+    ):
+        game = _create_game_via_api(authenticated_client, classical_variant.id)
+        [unused, *used] = Bot.objects.filter(kind=BotKind.BASIC)
+        for bot in used:
+            Member.objects.leave(game.seat(bot.user))
+
+        response = authenticated_client.post(reverse(add_bot_viewname, args=[game.id]))
+
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["user_id"] == unused.user_id
+
+    @pytest.mark.django_db
+    def test_refuses_a_full_game(
+        self, authenticated_client, italy_vs_germany_variant, primary_user, user_factory
+    ):
+        game = Game.objects.create(
+            name="Full Game",
+            variant=italy_vs_germany_variant,
+            status=GameStatus.PENDING,
+            admin=primary_user,
+            bot_kind=GameBotKind.BASIC,
+        )
+        game.channels.create(name="Public Press", private=False)
+        game.seat(primary_user)
+        game.seat(user_factory())
+
+        response = authenticated_client.post(reverse(add_bot_viewname, args=[game.id]))
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert response.data["code"] == "game_full"
+
+    @pytest.mark.django_db
+    def test_refuses_a_game_without_bots(self, authenticated_client, classical_variant):
+        game = _create_game_via_api(
+            authenticated_client, classical_variant.id, bot_kind=GameBotKind.NONE
+        )
+
+        response = authenticated_client.post(reverse(add_bot_viewname, args=[game.id]))
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert response.data["code"] == "bots_not_allowed"
+
+    @pytest.mark.django_db
+    def test_refuses_a_player_who_is_not_the_admin(
+        self,
+        authenticated_client,
+        authenticated_client_for_secondary_user,
+        classical_variant,
+    ):
+        game = _create_game_via_api(authenticated_client, classical_variant.id)
+        authenticated_client_for_secondary_user.post(
+            reverse("game-join", args=[game.id])
+        )
+
+        response = authenticated_client_for_secondary_user.post(
+            reverse(add_bot_viewname, args=[game.id])
+        )
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert response.data["code"] == "not_game_manager"
+
+    @pytest.mark.django_db
+    def test_refuses_a_game_that_has_started(
+        self, authenticated_client, game_factory, classical_variant, primary_user
+    ):
+        game = game_factory(
+            variant=classical_variant, admin=primary_user, bot_kind=GameBotKind.BASIC
+        )
+
+        response = authenticated_client.post(reverse(add_bot_viewname, args=[game.id]))
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert response.data["code"] == "game_not_pending"
+
+    @pytest.mark.django_db
+    def test_refuses_when_no_unused_bot_is_left(
+        self, authenticated_client, classical_variant
+    ):
+        game = _create_game_via_api(authenticated_client, classical_variant.id)
+        Bot.objects.filter(kind=BotKind.BASIC).delete()
+
+        response = authenticated_client.post(reverse(add_bot_viewname, args=[game.id]))
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert response.data["code"] == "no_bot_available"
