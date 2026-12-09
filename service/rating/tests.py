@@ -722,7 +722,7 @@ class TestRatingDeferredOnCompletion:
 
         with patch("phase.models.resolve", return_value=adjudication_data), patch(
             "phase.models.Victory.objects.try_create_victory",
-            side_effect=lambda new_phase: Victory.objects.create(
+            side_effect=lambda new_phase, adjustment_year=None: Victory.objects.create(
                 game=game, winning_phase=new_phase
             ),
         ):
