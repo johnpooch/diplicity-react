@@ -1218,6 +1218,9 @@ class Game(BaseModel):
         if self.sandbox:
             return False
 
+        if self.game_master_id is not None and not hasattr(self.game_master, "bot"):
+            return False
+
         remaining = list(
             self.members.players()
             .not_replaced()

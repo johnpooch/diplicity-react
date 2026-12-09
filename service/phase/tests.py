@@ -3715,12 +3715,14 @@ class TestAbandonmentDetection:
         germany_eliminated=False,
         germany_kicked=False,
         sandbox=False,
+        game_master=None,
     ):
         game = Game.objects.create(
             variant=variant,
             name="Abandonment Test",
             status=GameStatus.ACTIVE,
             sandbox=sandbox,
+            game_master=game_master,
         )
         Member.objects.create(
             nation=italy_nation,
@@ -3933,6 +3935,27 @@ class TestAbandonmentDetection:
             italy_vs_germany_germany_nation,
             primary_user,
             bot_user,
+        )
+        assert game.should_abandon() is False
+
+    @pytest.mark.django_db
+    def test_no_abandonment_when_human_game_master_runs_bots_only_game(
+        self,
+        italy_vs_germany_variant,
+        italy_vs_germany_italy_nation,
+        italy_vs_germany_germany_nation,
+        primary_user,
+        bot_user,
+        tertiary_user,
+    ):
+        game = self._make_game(
+            italy_vs_germany_variant,
+            italy_vs_germany_italy_nation,
+            italy_vs_germany_germany_nation,
+            primary_user,
+            bot_user,
+            italy_cd=True,
+            game_master=tertiary_user,
         )
         assert game.should_abandon() is False
 

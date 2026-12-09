@@ -136,7 +136,6 @@ class TestReassignAdmin:
         assert game.admin == original_admin
         assert not _admin_reassigned_notifications().exists()
 
-
     @pytest.mark.django_db
     def test_never_reassigns_to_bot(
         self, pending_game_factory, bot_user, in_memory_procrastinate
