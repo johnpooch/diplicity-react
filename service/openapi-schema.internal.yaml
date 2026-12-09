@@ -3041,6 +3041,7 @@ components:
       - early_withdrawal
       - late_withdrawal
       - muster_no_show
+      - against_bots_only
       type: string
       description: |-
         * `submitted` - Submitted
@@ -3049,6 +3050,7 @@ components:
         * `early_withdrawal` - Early withdrawal
         * `late_withdrawal` - Late withdrawal
         * `muster_no_show` - Muster no-show
+        * `against_bots_only` - Against bots only
     CommitmentRequirementEnum:
       enum:
       - open

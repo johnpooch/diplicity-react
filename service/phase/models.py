@@ -493,13 +493,7 @@ class PhaseManager(models.Manager):
         return surviving
 
     def _playing_human_ids(self, phase):
-        return set(
-            phase.game.members.players()
-            .humans()
-            .occupied()
-            .filter(eliminated_at__isnull=True)
-            .values_list("id", flat=True)
-        )
+        return set(phase.game.members.playing_humans().values_list("id", flat=True))
 
     def _record_commitment(self, phase, civil_disorder_members, playing_human_ids):
         if phase.game.sandbox or phase.game.private:
@@ -519,6 +513,12 @@ class PhaseManager(models.Manager):
             if member.civil_disorder and not entered_civil_disorder:
                 continue
             if not playing_human_ids - {member.id}:
+                if entered_civil_disorder:
+                    entries.append(
+                        CommitmentEntry(
+                            member=member, kind=CommitmentEvent.AGAINST_BOTS_ONLY
+                        )
+                    )
                 continue
             if phase_state.orders_outcome == PhaseState.OrdersOutcome.RECEIVED:
                 entries.append(

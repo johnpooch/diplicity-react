@@ -6126,6 +6126,20 @@ class TestCommitmentLedger:
         assert self._ledger(italy) == ([], 0, 0)
 
     @pytest.mark.django_db
+    def test_civil_disorder_with_no_other_human_playing_records_against_bots_only(
+        self, italy_vs_germany_phase_with_orders, mock_adjudication_data_basic
+    ):
+        phase = italy_vs_germany_phase_with_orders
+        italy, germany = self._rate(phase)
+        Member.objects.filter(id=germany.id).update(withdrawn_at=timezone.now())
+        self._add_previous_nmr(phase, italy)
+        Order.objects.filter(phase_state__member=italy).delete()
+
+        self._resolve(phase, mock_adjudication_data_basic)
+
+        assert self._ledger(italy) == ([CommitmentEvent.AGAINST_BOTS_ONLY], 0, 0)
+
+    @pytest.mark.django_db
     def test_total_sums_squares_across_games(
         self,
         italy_vs_germany_phase_with_orders,

@@ -694,11 +694,19 @@ class GameManager(models.Manager):
             }
             recipients = list(game.seated_member_user_ids() - unmustered_user_ids)
 
+            no_show_kind = (
+                CommitmentEvent.MUSTER_NO_SHOW
+                if game.members.playing_humans()
+                .exclude(id__in=[m.id for m in unmustered])
+                .exists()
+                else CommitmentEvent.AGAINST_BOTS_ONLY
+            )
+
             game.start(notify_user_ids=recipients)
 
             for member in unmustered:
                 Member.objects.remove(member)
-                CommitmentEntry.objects.record(member, CommitmentEvent.MUSTER_NO_SHOW)
+                CommitmentEntry.objects.record(member, no_show_kind)
 
             if unmustered_user_ids:
                 emit(
