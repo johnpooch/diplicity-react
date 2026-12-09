@@ -3960,6 +3960,28 @@ class TestAbandonmentDetection:
         assert game.should_abandon() is False
 
     @pytest.mark.django_db
+    def test_abandonment_when_human_game_master_has_only_vacant_seats(
+        self,
+        italy_vs_germany_variant,
+        italy_vs_germany_italy_nation,
+        italy_vs_germany_germany_nation,
+        primary_user,
+        secondary_user,
+        tertiary_user,
+    ):
+        game = self._make_game(
+            italy_vs_germany_variant,
+            italy_vs_germany_italy_nation,
+            italy_vs_germany_germany_nation,
+            primary_user,
+            secondary_user,
+            italy_cd=True,
+            germany_kicked=True,
+            game_master=tertiary_user,
+        )
+        assert game.should_abandon() is True
+
+    @pytest.mark.django_db
     def test_abandoned_game_excluded_from_filter_due_phases(
         self,
         db,
