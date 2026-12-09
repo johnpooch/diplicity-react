@@ -1,6 +1,10 @@
 from common.loaders import Loader
 
-from .hydrators import PhaseStateMemberHydrator, ProvinceNationsHydrator
+from .hydrators import (
+    PhaseStateMemberHydrator,
+    ProvinceNationsHydrator,
+    SharedPhaseAndGameHydrator,
+)
 from .models import Phase, PhaseState
 
 
@@ -14,6 +18,7 @@ class PhaseStateLoader(Loader):
         "member__rating_result",
     ).prefetch_related("member__nation_preferences__nation")
     hydrators = [
+        SharedPhaseAndGameHydrator(),
         PhaseStateMemberHydrator(),
     ]
 
