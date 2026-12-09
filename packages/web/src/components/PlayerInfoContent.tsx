@@ -398,7 +398,7 @@ export const PlayerInfoContent: React.FC = () => {
                 <div className="flex items-center gap-2 flex-wrap text-sm mt-0.5 text-muted-foreground">
                   <span>{member.name}</span>
                   {member.isAdmin && <span>(Admin)</span>}
-                  {member.isBot && <BotBadge />}
+                  {member.isBot && <BotBadge botKind={member.botKind} />}
                 </div>
               </>
             ) : (
@@ -407,7 +407,7 @@ export const PlayerInfoContent: React.FC = () => {
                 {member.isAdmin && (
                   <span className="text-sm text-muted-foreground">(Admin)</span>
                 )}
-                {member.isBot && <BotBadge />}
+                {member.isBot && <BotBadge botKind={member.botKind} />}
                 {member.civilDisorder && (
                   <span
                     className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-destructive text-white"

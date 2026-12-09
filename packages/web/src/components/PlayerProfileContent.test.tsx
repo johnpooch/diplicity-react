@@ -100,6 +100,14 @@ describe("PlayerProfileContent", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("labels an inference bot as an AI bot", () => {
+    profile = buildProfile({ name: "Claude", botKind: "ai", createdAt: null });
+
+    render(<PlayerProfileContent userId={1} />, { wrapper: MemoryRouter });
+
+    expect(screen.getByText("AI bot")).toBeInTheDocument();
+  });
+
   it("summarises commitment across the player's games", () => {
     profile = buildProfile({
       commitmentTotal: 434,

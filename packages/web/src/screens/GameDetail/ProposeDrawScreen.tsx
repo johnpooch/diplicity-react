@@ -18,6 +18,7 @@ import {
   ItemSeparator,
   ItemMedia,
 } from "@/components/ui/item";
+import { BotBadge } from "@/components/BotBadge";
 import { CivilDisorderBadge } from "@/components/CivilDisorderBadge";
 import { WithdrawnBadge } from "@/components/WithdrawnBadge";
 import { GameDetailAppBar } from "./AppBar";
@@ -105,7 +106,10 @@ const ProposeDrawScreen: React.FC = () => {
                       />
                     </ItemMedia>
                     <ItemContent>
-                      <ItemTitle>{member.nation}</ItemTitle>
+                      <ItemTitle>
+                        {member.nation}
+                        {member.isBot && <BotBadge botKind={member.botKind} />}
+                      </ItemTitle>
                       <ItemDescription>{member.name}</ItemDescription>
                     </ItemContent>
                   </Item>
@@ -127,6 +131,7 @@ const ProposeDrawScreen: React.FC = () => {
                     <ItemContent>
                       <ItemTitle className="flex items-center gap-2">
                         {member.nation}
+                        {member.isBot && <BotBadge botKind={member.botKind} />}
                         {member.withdrawn ? (
                           <WithdrawnBadge />
                         ) : (

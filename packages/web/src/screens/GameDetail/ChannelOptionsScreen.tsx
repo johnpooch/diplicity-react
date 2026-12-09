@@ -262,7 +262,9 @@ const ChannelOptionsScreen: React.FC = () => {
                             <p className="truncate text-sm text-muted-foreground">
                               {member.playerName}
                             </p>
-                            {member.playerIsBot && <BotBadge />}
+                            {member.playerIsBot && (
+                              <BotBadge botKind={member.playerBotKind} />
+                            )}
                           </div>
                         )}
                       </div>

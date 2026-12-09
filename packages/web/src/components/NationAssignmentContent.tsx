@@ -86,7 +86,7 @@ export const NationAssignmentContent: React.FC = () => {
                 className="size-8"
               />
               <span className="flex-1 font-medium truncate">{member.name}</span>
-              {member.isBot && <BotBadge />}
+              {member.isBot && <BotBadge botKind={member.botKind} />}
               <Select
                 value={pinnedNationId(member) ?? UNASSIGNED}
                 onValueChange={value => handleChange(member, value)}

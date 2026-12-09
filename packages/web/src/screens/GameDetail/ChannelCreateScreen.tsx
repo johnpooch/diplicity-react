@@ -96,7 +96,7 @@ const MemberRow: React.FC<{
           <p className="truncate text-sm text-muted-foreground">
             {member.name}
           </p>
-          {member.isBot && <BotBadge />}
+          {member.isBot && <BotBadge botKind={member.botKind} />}
         </div>
       </div>
       <Checkbox
