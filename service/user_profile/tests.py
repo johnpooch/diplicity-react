@@ -5,6 +5,8 @@ import pytest
 from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -1731,6 +1733,45 @@ class TestPublicUserGameList:
 
         assert response.status_code == status.HTTP_200_OK
         assert response.data["results"] == []
+
+    @pytest.mark.django_db
+    def test_query_count_does_not_grow_with_games(
+        self, authenticated_client, secondary_user, classical_variant
+    ):
+        england = classical_variant.nations.get(name="England")
+
+        def add_won_rated_game(name):
+            game = self._game(classical_variant, name, ranked=True)
+            member = game.members.create(user=secondary_user, nation=england)
+            phase = Phase.objects.create(
+                game=game,
+                variant=classical_variant,
+                season="Fall",
+                year=1905,
+                type=PhaseType.ADJUSTMENT,
+                ordinal=1,
+            )
+            Victory.objects.create(game=game, winning_phase=phase).members.set(
+                [member]
+            )
+            RatingResult.objects.create(
+                member=member,
+                rating_before=1500,
+                deviation_before=350,
+                rating_after=1520,
+                deviation_after=310,
+                handicap=0,
+            )
+
+        add_won_rated_game("First Game")
+        with CaptureQueriesContext(connection) as one_game:
+            self._list(authenticated_client, secondary_user)
+        add_won_rated_game("Second Game")
+        with CaptureQueriesContext(connection) as two_games:
+            response = self._list(authenticated_client, secondary_user)
+
+        assert response.data["count"] == 2
+        assert len(two_games.captured_queries) == len(one_game.captured_queries)
 
     @pytest.mark.django_db
     def test_requires_authentication(self, unauthenticated_client, secondary_user):
