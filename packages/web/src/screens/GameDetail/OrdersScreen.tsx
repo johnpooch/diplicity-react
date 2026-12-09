@@ -82,6 +82,7 @@ import {
 } from "@/api/generated/endpoints";
 import { useGameVariant } from "@/hooks/useGameVariant";
 import { countOrders } from "@/utils/orderCount";
+import { refreshOrders } from "@/utils/refreshOrders";
 import { canEnterOrdersForPhase } from "@/utils/orderEntry";
 import { cn } from "@/lib/utils";
 
@@ -556,12 +557,7 @@ const OrdersScreen: React.FC = () => {
   const handleDeleteOrder = async (sourceId: string) => {
     try {
       await deleteOrderMutation.mutateAsync({ gameId, sourceId });
-      queryClient.invalidateQueries({
-        queryKey: getGameOrdersListQueryKey(gameId, selectedPhase),
-      });
-      queryClient.invalidateQueries({
-        queryKey: getGamePhaseStatesListQueryKey(gameId),
-      });
+      refreshOrders(queryClient, gameId, selectedPhase);
       toast.success("Order deleted");
     } catch {
       toast.error("Failed to delete order");
