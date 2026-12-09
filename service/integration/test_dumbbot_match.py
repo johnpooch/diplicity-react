@@ -26,12 +26,6 @@ TARGET_YEAR = 1910
 MAX_PHASES = 120
 
 
-@pytest.fixture
-def game_master_client(authenticated_client, primary_user, settings):
-    settings.BOT_OPPONENT_ALLOWLIST = [primary_user.email.lower()]
-    return authenticated_client
-
-
 def _create_match_game(client, variant_id, name, llm_seats, dumbbot_seats):
     response = client.post(
         reverse("game-create"),
@@ -127,28 +121,28 @@ def _assert_invariants(game, score):
 
 
 @pytest.mark.django_db
-def test_llm_majority_versus_one_dumbbot(game_master_client, classical_variant):
+def test_llm_majority_versus_one_dumbbot(bot_allowlisted_client, classical_variant):
     game = _create_match_game(
-        game_master_client,
+        bot_allowlisted_client,
         classical_variant.id,
         "Match A: 6 LLM + 1 dumbbot",
         llm_seats=6,
         dumbbot_seats=1,
     )
-    outcome = _drive_to_target(game_master_client, game)
+    outcome = _drive_to_target(bot_allowlisted_client, game)
     score = _report(game, outcome)
     _assert_invariants(game, score)
 
 
 @pytest.mark.django_db
-def test_dumbbot_majority_versus_one_llm(game_master_client, classical_variant):
+def test_dumbbot_majority_versus_one_llm(bot_allowlisted_client, classical_variant):
     game = _create_match_game(
-        game_master_client,
+        bot_allowlisted_client,
         classical_variant.id,
         "Match B: 1 LLM + 6 dumbbots",
         llm_seats=1,
         dumbbot_seats=6,
     )
-    outcome = _drive_to_target(game_master_client, game)
+    outcome = _drive_to_target(bot_allowlisted_client, game)
     score = _report(game, outcome)
     _assert_invariants(game, score)
