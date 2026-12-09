@@ -162,6 +162,16 @@ class PressType:
     )
 
 
+class GameBotKind:
+    NONE = "none"
+    BASIC = "basic"
+
+    BOT_KIND_CHOICES = (
+        (NONE, "No bots"),
+        (BASIC, "Basic bots"),
+    )
+
+
 class CommitmentEvent:
     SUBMITTED = "submitted"
     NMR = "nmr"

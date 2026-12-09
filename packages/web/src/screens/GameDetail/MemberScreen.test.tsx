@@ -132,6 +132,7 @@ const buildGame = (overrides: Partial<GameRetrieve> = {}): GameRetrieve => ({
   private: false,
   anonymous: false,
   ranked: false,
+  botKind: "none",
   isPaused: false,
   pausedAt: null,
   nmrExtensionsAllowed: 1,
