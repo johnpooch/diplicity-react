@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { MemberAvatar } from "./MemberAvatar";
 import { RemainingTimeDisplay } from "./RemainingTimeDisplay";
 import {
   GameList,
@@ -444,19 +445,17 @@ const GameCard: React.FC<GameCardProps> = ({ game, variant, map }) => {
                 )}
                 <div className="flex -space-x-2">
                   {members.slice(0, 7).map(member => (
-                    <Avatar
+                    <MemberAvatar
                       key={member.id}
+                      name={member.name}
+                      picture={member.picture}
+                      isBot={member.isBot}
                       className={`h-8 w-8 border-2 border-background ${
                         isFinished && winnerIds.has(member.id)
                           ? "ring-2 ring-amber-400"
                           : ""
                       }`}
-                    >
-                      <AvatarImage src={member.picture ?? undefined} />
-                      <AvatarFallback>
-                        {member.name?.[0]?.toUpperCase() ?? "?"}
-                      </AvatarFallback>
-                    </Avatar>
+                    />
                   ))}
                   {members.length > 7 && (
                     <div className="h-8 w-8 rounded-full bg-muted border-2 border-background flex items-center justify-center text-xs">

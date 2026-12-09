@@ -16,6 +16,7 @@ import { Link, useNavigate, useParams } from "react-router";
 
 import { ActionList } from "@/components/ActionList";
 import { AddBotSheet } from "@/components/AddBotSheet";
+import { BotBadge } from "@/components/BotBadge";
 import { GameStatusAlerts } from "@/components/GameStatusAlerts";
 import {
   NationFlag,
@@ -23,6 +24,7 @@ import {
   findNationColor,
   getContrastColor,
 } from "@/components/NationFlag";
+import { MemberAvatar } from "@/components/MemberAvatar";
 import { NationSeatFlag, getNationSeatLabel } from "@/components/NationSeat";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
@@ -73,18 +75,17 @@ const PlayerMedia: React.FC<{
         </div>
         {member.userId && (
           <span className="absolute -bottom-0.5 -right-0.5">
-            <Avatar className="size-5 ring-2 ring-background">
-              <AvatarImage src={member.picture ?? undefined} />
-              <AvatarFallback
-                className="text-[8px] leading-none"
-                style={{
-                  backgroundColor: nationColor ?? undefined,
-                  color: getContrastColor(nationColor),
-                }}
-              >
-                {member.name[0]?.toUpperCase() ?? "?"}
-              </AvatarFallback>
-            </Avatar>
+            <MemberAvatar
+              name={member.name}
+              picture={member.picture}
+              isBot={member.isBot}
+              className="size-5 ring-2 ring-background"
+              fallbackClassName="text-[8px] leading-none"
+              fallbackStyle={{
+                backgroundColor: nationColor ?? undefined,
+                color: getContrastColor(nationColor),
+              }}
+            />
           </span>
         )}
       </div>
@@ -93,10 +94,12 @@ const PlayerMedia: React.FC<{
 
   return (
     <div className="relative size-12 shrink-0">
-      <Avatar className="size-12">
-        <AvatarImage src={member.picture ?? undefined} />
-        <AvatarFallback>{member.name[0]?.toUpperCase() ?? "?"}</AvatarFallback>
-      </Avatar>
+      <MemberAvatar
+        name={member.name}
+        picture={member.picture}
+        isBot={member.isBot}
+        className="size-12"
+      />
       {showNationSeat && variant && (
         <span className="absolute -bottom-0.5 -right-0.5">
           <NationSeatFlag
@@ -395,7 +398,7 @@ export const PlayerInfoContent: React.FC = () => {
                 <div className="flex items-center gap-2 flex-wrap text-sm mt-0.5 text-muted-foreground">
                   <span>{member.name}</span>
                   {member.isAdmin && <span>(Admin)</span>}
-                  {member.isBot && <span>(Bot)</span>}
+                  {member.isBot && <BotBadge />}
                 </div>
               </>
             ) : (
@@ -404,9 +407,7 @@ export const PlayerInfoContent: React.FC = () => {
                 {member.isAdmin && (
                   <span className="text-sm text-muted-foreground">(Admin)</span>
                 )}
-                {member.isBot && (
-                  <span className="text-sm text-muted-foreground">(Bot)</span>
-                )}
+                {member.isBot && <BotBadge />}
                 {member.civilDisorder && (
                   <span
                     className="inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-destructive text-white"

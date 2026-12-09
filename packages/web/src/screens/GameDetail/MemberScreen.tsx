@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router";
 import { ChevronRight, Flag, Star, Swords } from "lucide-react";
 import { GameDetailAppBar } from "./AppBar";
 import { ActionList } from "@/components/ActionList";
+import { BotBadge } from "@/components/BotBadge";
+import { MemberAvatar } from "@/components/MemberAvatar";
 import { NationFlag, findNationFlagUrl } from "@/components/NationFlag";
 import { Panel } from "@/components/Panel";
 import {
@@ -13,7 +15,6 @@ import {
 } from "@/components/PlayerProfileContent";
 import { QueryErrorBoundary } from "@/components/QueryErrorBoundary";
 import { SettingsTable, type SettingsRow } from "@/components/SettingsTable";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { SecondaryButton } from "@/components/ui/role-buttons";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -130,7 +131,6 @@ const RatingSectionSkeleton: React.FC = () => (
 const roleLabel = (member: MemberDetail) => {
   if (member.participationStatus === "game_master") return "Game master";
   if (member.isAdmin) return "Admin";
-  if (member.isBot) return "Bot";
   return null;
 };
 
@@ -151,10 +151,12 @@ const PlayerCard: React.FC<PlayerCardProps> = ({ member, profilePath }) => {
   const content = (
     <CardContent className="flex items-center gap-3 p-3">
       <div className="relative">
-        <Avatar className="size-12">
-          <AvatarImage src={member.picture ?? undefined} />
-          <AvatarFallback>{member.name[0]?.toUpperCase() ?? "?"}</AvatarFallback>
-        </Avatar>
+        <MemberAvatar
+          name={member.name}
+          picture={member.picture}
+          isBot={member.isBot}
+          className="size-12"
+        />
         {member.nation && variant && (
           <NationFlag
             flagUrl={findNationFlagUrl(variant.nations, member.nation)}
@@ -168,6 +170,7 @@ const PlayerCard: React.FC<PlayerCardProps> = ({ member, profilePath }) => {
         {subtitle && (
           <p className="text-sm text-muted-foreground truncate">{subtitle}</p>
         )}
+        {member.isBot && <BotBadge className="mt-1" />}
       </div>
       {member.supplyCenterCount !== null && member.unitCount !== null && (
         <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
@@ -217,6 +220,7 @@ const MemberContent: React.FC = () => {
     Number(memberId)
   );
   const isGameMaster = member.participationStatus === "game_master";
+  const showsHistory = !game.anonymous && !member.isBot;
 
   const gameRows: SettingsRow[] = [
     ...(isGameMaster
@@ -256,7 +260,7 @@ const MemberContent: React.FC = () => {
           <h2 className="text-sm font-medium text-muted-foreground">In this game</h2>
           <SettingsTable rows={gameRows} />
         </section>
-        {!game.anonymous && member.userId !== null && (
+        {showsHistory && member.userId !== null && (
           <Suspense fallback={<PlayerCommitmentSectionSkeleton />}>
             <PlayerCommitmentSection userId={member.userId} />
           </Suspense>
@@ -266,7 +270,7 @@ const MemberContent: React.FC = () => {
             <RatingSection memberId={member.id} />
           </Suspense>
         )}
-        {!game.anonymous && member.userId !== null && (
+        {showsHistory && member.userId !== null && (
           <Suspense fallback={<PlayerConductSectionSkeleton />}>
             <PlayerConductSection userId={member.userId} />
           </Suspense>

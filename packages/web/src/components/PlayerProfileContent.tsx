@@ -2,10 +2,11 @@ import React from "react";
 import { Link } from "react-router";
 import { ChevronRight } from "lucide-react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RowActionButton } from "@/components/ui/role-buttons";
+import { BotBadge } from "@/components/BotBadge";
+import { MemberAvatar } from "@/components/MemberAvatar";
 import { PlayerCommitment } from "@/components/PlayerCommitment";
 import { Section, StatRow } from "@/components/Section";
 import {
@@ -168,20 +169,24 @@ export const PlayerProfileContent: React.FC<PlayerProfileContentProps> = ({
   userId,
 }) => {
   const { data: profile } = useUsersRetrieveSuspense(userId);
+  const isBot = profile.botKind !== null;
 
   return (
     <div className="space-y-4">
       <ProfileCard
         avatar={
-          <Avatar className="size-12">
-            <AvatarImage src={profile.picture ?? undefined} />
-            <AvatarFallback>
-              {profile.name[0]?.toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
+          <MemberAvatar
+            name={profile.name}
+            picture={profile.picture}
+            isBot={isBot}
+            className="size-12"
+          />
         }
         name={
-          <h2 className="font-medium truncate">{profile.name}</h2>
+          <div className="flex items-center gap-2">
+            <h2 className="font-medium truncate">{profile.name}</h2>
+            {isBot && <BotBadge />}
+          </div>
         }
         joined={
           profile.createdAt && (
@@ -203,9 +208,13 @@ export const PlayerProfileContent: React.FC<PlayerProfileContentProps> = ({
         </div>
       </Section>
 
-      <PlayerCommitmentSection userId={userId} />
-      <PlayerRatingSection userId={userId} />
-      <PlayerConductSection userId={userId} />
+      {!isBot && (
+        <>
+          <PlayerCommitmentSection userId={userId} />
+          <PlayerRatingSection userId={userId} />
+          <PlayerConductSection userId={userId} />
+        </>
+      )}
     </div>
   );
 };

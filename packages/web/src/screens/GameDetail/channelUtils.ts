@@ -9,6 +9,7 @@ export type ChannelMemberNation = ChannelNation & {
   playerName: string | null;
   playerPicture: string | null;
   playerUserId: number | null;
+  playerIsBot: boolean;
 };
 
 export const GAME_MASTER_LABEL = "Game Master";
@@ -131,6 +132,7 @@ export const getChannelMemberNations = (
       playerName: member?.name ?? null,
       playerPicture: member?.picture ?? null,
       playerUserId: member?.userId ?? null,
+      playerIsBot: member?.isBot ?? false,
       flagUrl: nation?.flagUrl ?? null,
       color: nation?.color ?? "#808080",
     };

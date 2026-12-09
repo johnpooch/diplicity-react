@@ -73,15 +73,31 @@ describe("PlayerProfileContent", () => {
     expect(rowValue("Finished")).toBe("15");
   });
 
-  it("shows no joined date for a bot", () => {
-    profile = buildProfile({ botKind: "basic", createdAt: null });
+  it("shows a bot profile with its pill, robot avatar and games only", () => {
+    profile = buildProfile({
+      name: "Automaton 1",
+      botKind: "basic",
+      createdAt: null,
+    });
 
     render(<PlayerProfileContent userId={1} />, { wrapper: MemoryRouter });
 
     expect(
-      screen.getByRole("heading", { name: "Jane Doe" })
+      screen.getByRole("heading", { name: "Automaton 1" })
     ).toBeInTheDocument();
+    expect(screen.getByText("Bot")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Robot" })).toBeInTheDocument();
     expect(screen.queryByText(/Joined/)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Games" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Commitment" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Rating" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Conduct history" })
+    ).not.toBeInTheDocument();
   });
 
   it("summarises commitment across the player's games", () => {
