@@ -14,8 +14,8 @@ from rest_framework.response import Response
 
 from common.constants import VariantStatus
 from common.etag import if_none_match
-from common.permissions import IsOwnedDraftForWrite
-from common.views import IMAGE_CONTENT_SECURITY_POLICY
+from common.permissions import HasNoSharedGames, IsOwnedDraftForWrite
+from common.views import IMAGE_CONTENT_SECURITY_POLICY, RefusalMixin
 from nation.models import NationFlag
 from province.models import Province
 from rating.models import NationHandicap
@@ -112,8 +112,8 @@ class VariantMineListView(generics.ListAPIView):
         ).with_related_data()
 
 
-class VariantDetailView(generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAuthenticated, IsOwnedDraftForWrite]
+class VariantDetailView(RefusalMixin, generics.RetrieveUpdateDestroyAPIView):
+    permission_classes = [IsAuthenticated, IsOwnedDraftForWrite, HasNoSharedGames]
     parser_classes = [MultiPartParser]
 
     def get_queryset(self):

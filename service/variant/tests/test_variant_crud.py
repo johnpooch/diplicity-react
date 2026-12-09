@@ -419,6 +419,62 @@ def test_delete_own_draft_cascades_sandbox_games(
 
 
 @pytest.mark.django_db
+def test_delete_own_draft_with_shared_game_refused(
+    authenticated_client, classical_dvar, classical_dsvg, game_factory
+):
+    from game.models import Game
+
+    dvar = copy.deepcopy(classical_dvar)
+    dvar["id"] = "in-use-delete"
+    create_response = authenticated_client.post(
+        reverse("variant-list"),
+        _dvar_upload(dvar, classical_dsvg),
+        format="multipart",
+    )
+    variant_id = create_response.data["id"]
+    game = game_factory(variant=Variant.objects.get(id=variant_id))
+
+    delete_response = authenticated_client.delete(
+        reverse("variant-detail", kwargs={"pk": variant_id}),
+    )
+
+    assert delete_response.status_code == status.HTTP_403_FORBIDDEN
+    assert delete_response.data == {"code": "variant_has_games"}
+    assert Variant.objects.filter(id=variant_id).exists()
+    assert Game.objects.filter(id=game.id).exists()
+
+
+@pytest.mark.django_db
+def test_update_own_draft_with_shared_game_refused(
+    authenticated_client, classical_dvar, classical_dsvg, game_factory
+):
+    from game.models import Game
+
+    dvar = copy.deepcopy(classical_dvar)
+    dvar["id"] = "in-use-update"
+    dvar["name"] = "Original Name"
+    create_response = authenticated_client.post(
+        reverse("variant-list"),
+        _dvar_upload(dvar, classical_dsvg),
+        format="multipart",
+    )
+    variant_id = create_response.data["id"]
+    game = game_factory(variant=Variant.objects.get(id=variant_id))
+
+    dvar["name"] = "Updated Name"
+    update_response = authenticated_client.put(
+        reverse("variant-detail", kwargs={"pk": variant_id}),
+        _dvar_upload(dvar, classical_dsvg),
+        format="multipart",
+    )
+
+    assert update_response.status_code == status.HTTP_403_FORBIDDEN
+    assert update_response.data == {"code": "variant_has_games"}
+    assert Variant.objects.get(id=variant_id).name == "Original Name"
+    assert Game.objects.filter(id=game.id).exists()
+
+
+@pytest.mark.django_db
 def test_delete_published_variant_forbidden(authenticated_client):
     response = authenticated_client.delete(
         reverse("variant-detail", kwargs={"pk": "classical"}),
@@ -562,6 +618,57 @@ def test_dvar_reupload_preserves_flags_for_surviving_nations(
         nation__variant_id=variant_id, nation__nation_id="england"
     )
     assert flag_after.content_hash == flag_hash_before
+
+
+@pytest.mark.django_db
+def test_dvar_reupload_preserves_handicaps_for_surviving_nations(
+    authenticated_client, classical_dvar, classical_dsvg
+):
+    from rating.models import NationHandicap
+
+    dvar = copy.deepcopy(classical_dvar)
+    dvar["id"] = "preserve-handicaps"
+    create_response = authenticated_client.post(
+        reverse("variant-list"),
+        _dvar_upload(dvar, classical_dsvg),
+        format="multipart",
+    )
+    variant_id = create_response.data["id"]
+    NationHandicap.objects.create(
+        nation=Variant.objects.get(id=variant_id).nations.get(nation_id="england"),
+        offset=7,
+    )
+
+    for nation in dvar["nations"]:
+        if nation["id"] == "france":
+            nation["id"] = "gaul"
+            nation["name"] = "Gaul"
+    for province in dvar["provinces"]:
+        if province.get("homeNation") == "france":
+            province["homeNation"] = "gaul"
+    for unit in dvar["initialState"]["units"]:
+        if unit["nation"] == "france":
+            unit["nation"] = "gaul"
+    for sc in dvar["initialState"]["supplyCenters"]:
+        if sc["nation"] == "france":
+            sc["nation"] = "gaul"
+    NationHandicap.objects.create(
+        nation=Variant.objects.get(id=variant_id).nations.get(nation_id="france"),
+        offset=-3,
+    )
+
+    update_response = authenticated_client.put(
+        reverse("variant-detail", kwargs={"pk": variant_id}),
+        _dvar_upload(dvar, classical_dsvg),
+        format="multipart",
+    )
+    assert update_response.status_code == status.HTTP_200_OK, update_response.data
+
+    assert dict(
+        NationHandicap.objects.filter(nation__variant_id=variant_id).values_list(
+            "nation__nation_id", "offset"
+        )
+    ) == {"england": 7}
 
 
 @pytest.mark.django_db
