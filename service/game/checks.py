@@ -1,5 +1,5 @@
 from common.checks import Check
-from common.constants import GameStatus, PhaseStatus
+from common.constants import GameBotKind, GameStatus, PhaseStatus
 
 from .models import Game
 
@@ -13,6 +13,38 @@ class IsActiveGameCheck(Check):
 
     def check(self, instance, actor):
         return game_of(instance).status == GameStatus.ACTIVE
+
+
+class IsPendingGameCheck(Check):
+    reason = "game_not_pending"
+
+    def check(self, instance, actor):
+        return game_of(instance).status == GameStatus.PENDING
+
+
+class IsGameManagerCheck(Check):
+    reason = "not_game_manager"
+
+    def check(self, instance, actor):
+        return actor.pk is not None and game_of(instance).admin_id == actor.pk
+
+
+class AllowsBotsCheck(Check):
+    reason = "bots_not_allowed"
+
+    def check(self, instance, actor):
+        return game_of(instance).bot_kind != GameBotKind.NONE
+
+
+class HasOpenSeatCheck(Check):
+    reason = "game_full"
+
+    def check(self, instance, actor):
+        game = game_of(instance)
+        return (
+            game.members.players().count()
+            < game.variant.nations.filter(non_playable=False).count()
+        )
 
 
 class IsGamePlayerCheck(Check):
