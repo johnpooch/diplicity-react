@@ -34,12 +34,6 @@ VARIANT_IDS = [
 DRAW_AFTER_PHASES = 40
 
 
-@pytest.fixture
-def game_master_client(authenticated_client, primary_user, settings):
-    settings.BOT_OPPONENT_ALLOWLIST = [primary_user.email.lower()]
-    return authenticated_client
-
-
 def _create_basic_bot_game(client, variant):
     response = client.post(
         reverse("game-create"),
@@ -160,10 +154,11 @@ def test_covers_every_variant():
 
 
 @pytest.mark.django_db
+@pytest.mark.timeout(600)
 @pytest.mark.parametrize("variant_id", VARIANT_IDS)
-def test_basic_bots_play_variant_to_completion(game_master_client, variant_id):
+def test_basic_bots_play_variant_to_completion(bot_allowlisted_client, variant_id):
     game = _create_basic_bot_game(
-        game_master_client, Variant.objects.get(id=variant_id)
+        bot_allowlisted_client, Variant.objects.get(id=variant_id)
     )
 
     _play_to_completion(game)

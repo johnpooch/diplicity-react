@@ -20,12 +20,6 @@ from integration.utils import run_due_resolution_jobs
 from user_profile.models import UserProfile
 
 
-@pytest.fixture
-def game_master_client(authenticated_client, primary_user, settings):
-    settings.BOT_OPPONENT_ALLOWLIST = [primary_user.email.lower()]
-    return authenticated_client
-
-
 def _create_game_master_game(client, variant_id):
     response = client.post(
         reverse("game-create"),
@@ -72,14 +66,14 @@ def _seeded_orchestration_rng():
 
 @pytest.mark.django_db
 def test_all_dumbbot_game_plays_phases_without_inference(
-    game_master_client, classical_variant
+    bot_allowlisted_client, classical_variant
 ):
-    game = _create_game_master_game(game_master_client, classical_variant.id)
+    game = _create_game_master_game(bot_allowlisted_client, classical_variant.id)
     dumbbots = list(
         UserProfile.objects.addable_to_game(game).filter(kind=UserKind.DUMBBOT)[:7]
     )
     assert len(dumbbots) == 7
-    _add_bots(game_master_client, game, dumbbots)
+    _add_bots(bot_allowlisted_client, game, dumbbots)
 
     assert game.status == GameStatus.ACTIVE
     assert game.current_phase.status == PhaseStatus.ACTIVE
@@ -114,13 +108,13 @@ def test_all_dumbbot_game_plays_phases_without_inference(
 
 @pytest.mark.django_db
 def test_dumbbot_game_submits_orders_for_every_unit(
-    game_master_client, classical_variant
+    bot_allowlisted_client, classical_variant
 ):
-    game = _create_game_master_game(game_master_client, classical_variant.id)
+    game = _create_game_master_game(bot_allowlisted_client, classical_variant.id)
     dumbbots = list(
         UserProfile.objects.addable_to_game(game).filter(kind=UserKind.DUMBBOT)[:7]
     )
-    _add_bots(game_master_client, game, dumbbots)
+    _add_bots(bot_allowlisted_client, game, dumbbots)
 
     patcher = _seeded_orchestration_rng()
     try:
