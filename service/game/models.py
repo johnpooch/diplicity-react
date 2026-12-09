@@ -31,6 +31,7 @@ from common.constants import (
     CommitmentRequirement,
     DeadlineMode,
     GameActionKey,
+    GameBotKind,
     GameStatus,
     MemberKind,
     MovementPhaseDuration,
@@ -863,6 +864,12 @@ class Game(BaseModel):
     private = models.BooleanField(default=False)
     anonymous = models.BooleanField(default=False)
     ranked = models.BooleanField(default=False, db_default=False)
+    bot_kind = models.CharField(
+        max_length=20,
+        choices=GameBotKind.BOT_KIND_CHOICES,
+        default=GameBotKind.NONE,
+        db_default=GameBotKind.NONE,
+    )
     press_type = models.CharField(
         max_length=20,
         choices=PressType.PRESS_TYPE_CHOICES,

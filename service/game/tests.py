@@ -32,6 +32,7 @@ from common.constants import (
     MyGameResult,
     MyGamesSection,
     MyGameStateKind,
+    GameBotKind,
 )
 
 from phase.models import Phase, PhaseState
@@ -4030,6 +4031,93 @@ class TestRankedGameCreation:
         response = authenticated_client.get(reverse(list_viewname))
 
         assert {g["id"]: g["ranked"] for g in response.data["results"]}[game.id]
+
+
+class TestGameBotKind:
+    def _payload(self, **kwargs):
+        payload = {
+            "name": "Bot Game",
+            "variant_id": "classical",
+            "private": False,
+            "deadline_mode": DeadlineMode.DURATION,
+        }
+        payload.update(kwargs)
+        return payload
+
+    @pytest.mark.django_db
+    @pytest.mark.parametrize("bot_kind", [GameBotKind.NONE, GameBotKind.BASIC])
+    def test_creates_game_with_bot_kind(self, authenticated_client, bot_kind):
+        response = authenticated_client.post(
+            reverse(create_viewname), self._payload(bot_kind=bot_kind), format="json"
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["bot_kind"] == bot_kind
+        assert Game.objects.get(id=response.data["id"]).bot_kind == bot_kind
+
+    @pytest.mark.django_db
+    def test_game_has_no_bots_when_omitted(self, authenticated_client):
+        response = authenticated_client.post(
+            reverse(create_viewname), self._payload(), format="json"
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["bot_kind"] == GameBotKind.NONE
+
+    @pytest.mark.django_db
+    def test_refuses_unknown_bot_kind(self, authenticated_client):
+        response = authenticated_client.post(
+            reverse(create_viewname), self._payload(bot_kind="ai"), format="json"
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "bot_kind" in response.data
+        assert not Game.objects.filter(name="Bot Game").exists()
+
+    @pytest.mark.django_db
+    def test_creates_ranked_game_with_basic_bots(self, authenticated_client):
+        response = authenticated_client.post(
+            reverse(create_viewname),
+            self._payload(ranked=True, bot_kind=GameBotKind.BASIC),
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["ranked"] is True
+        assert response.data["bot_kind"] == GameBotKind.BASIC
+
+    @pytest.mark.django_db
+    def test_sandbox_game_ignores_bot_kind(self, authenticated_client):
+        response = authenticated_client.post(
+            reverse(sandbox_create_viewname),
+            {
+                "name": "My Sandbox Game",
+                "variant_id": "classical",
+                "bot_kind": GameBotKind.BASIC,
+            },
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED
+        assert Game.objects.get(id=response.data["id"]).bot_kind == GameBotKind.NONE
+
+    @pytest.mark.django_db
+    def test_retrieve_includes_bot_kind(self, authenticated_client, game_factory):
+        game = game_factory(bot_kind=GameBotKind.BASIC)
+
+        response = authenticated_client.get(reverse(retrieve_viewname, args=[game.id]))
+
+        assert response.data["bot_kind"] == GameBotKind.BASIC
+
+    @pytest.mark.django_db
+    def test_list_includes_bot_kind(self, authenticated_client, game_factory):
+        game = game_factory(bot_kind=GameBotKind.BASIC)
+
+        response = authenticated_client.get(reverse(list_viewname))
+
+        assert {g["id"]: g["bot_kind"] for g in response.data["results"]}[
+            game.id
+        ] == GameBotKind.BASIC
 
 
 class TestGamePrivateFiltering:
