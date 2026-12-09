@@ -51,4 +51,17 @@ describe("PhaseStepperTitle new phase toast", () => {
       duration: 10000,
     });
   });
+
+  it("offers a jump to a player left on an older phase", () => {
+    useGameRetrieveSuspense.mockReturnValue(game(3));
+    const rerender = renderTitleAt("/game/abc/phase/1");
+
+    useGameRetrieveSuspense.mockReturnValue(game(4));
+    rerender();
+
+    expect(toast.success).toHaveBeenCalledWith("A new phase has started", {
+      duration: 10000,
+      action: expect.objectContaining({ label: "Jump to newest" }),
+    });
+  });
 });
