@@ -201,6 +201,22 @@ class TestPublicUserProfileCommitment:
         ]
 
     @pytest.mark.django_db
+    def test_unknown_kind_scores_nothing_and_is_listed_last(
+        self, authenticated_client, secondary_user, classical_variant
+    ):
+        member = self._member(secondary_user, classical_variant)
+        self._record(member, "retired_kind", CommitmentEvent.SUBMITTED)
+
+        response = self._retrieve(authenticated_client, secondary_user)
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["commitment_squares"][0]["breakdown"] == [
+            {"kind": CommitmentEvent.SUBMITTED, "count": 1, "points": 1},
+            {"kind": "retired_kind", "count": 1, "points": 0},
+        ]
+        assert response.data["commitment_total"] == 1
+
+    @pytest.mark.django_db
     def test_anonymous_game_square_hides_the_game_name(
         self, authenticated_client, secondary_user, classical_variant
     ):

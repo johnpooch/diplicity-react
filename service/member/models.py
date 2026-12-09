@@ -149,13 +149,16 @@ class MemberManager(models.Manager.from_queryset(MemberQuerySet)):
                 {
                     "kind": kind,
                     "count": count,
-                    "points": CommitmentEvent.POINTS[kind] * count,
+                    "points": CommitmentEvent.POINTS.get(kind, 0) * count,
                 }
             )
+        order = {
+            kind: index for index, kind in enumerate(CommitmentEvent.BREAKDOWN_ORDER)
+        }
         for member in members:
             member.commitment_breakdown = sorted(
                 breakdowns[member.id],
-                key=lambda row: CommitmentEvent.BREAKDOWN_ORDER.index(row["kind"]),
+                key=lambda row: order.get(row["kind"], len(order)),
             )
 
     def hand_over_seat(self, member, user):
