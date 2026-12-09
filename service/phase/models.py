@@ -492,7 +492,16 @@ class PhaseManager(models.Manager):
 
         return surviving
 
-    def _record_commitment(self, phase, civil_disorder_members):
+    def _playing_human_ids(self, phase):
+        return set(
+            phase.game.members.players()
+            .humans()
+            .occupied()
+            .filter(eliminated_at__isnull=True)
+            .values_list("id", flat=True)
+        )
+
+    def _record_commitment(self, phase, civil_disorder_members, playing_human_ids):
         if phase.game.sandbox or phase.game.private:
             return
 
@@ -508,6 +517,8 @@ class PhaseManager(models.Manager):
             member = phase_state.member
             entered_civil_disorder = member.id in civil_disorder_member_ids
             if member.civil_disorder and not entered_civil_disorder:
+                continue
+            if not playing_human_ids - {member.id}:
                 continue
             if phase_state.orders_outcome == PhaseState.OrdersOutcome.RECEIVED:
                 entries.append(
@@ -620,11 +631,12 @@ class PhaseManager(models.Manager):
     def _resolve_claimed(self, phase):
         with transaction.atomic():
             self._set_orders_outcome(phase)
+            playing_human_ids = self._playing_human_ids(phase)
             newly_cd_members = self._check_civil_disorder(phase)
 
             if phase.game.should_abandon():
                 self._notify_civil_disorder(phase, newly_cd_members)
-                self._record_commitment(phase, newly_cd_members)
+                self._record_commitment(phase, newly_cd_members, playing_human_ids)
                 phase.game.finish(GameStatus.ABANDONED)
                 phase.refresh_from_db()
                 return phase
@@ -637,7 +649,7 @@ class PhaseManager(models.Manager):
             new_phase = self.create_from_adjudication_data(phase, adjudication_data)
             self._check_eliminations(phase, new_phase)
             self._notify_civil_disorder(phase, surviving_cd_members)
-            self._record_commitment(phase, surviving_cd_members)
+            self._record_commitment(phase, surviving_cd_members, playing_human_ids)
 
             victory = Victory.objects.try_create_victory(new_phase)
 
