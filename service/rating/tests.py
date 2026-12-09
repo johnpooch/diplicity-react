@@ -9,6 +9,8 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
 
+from bot.constants import BotKind
+from bot.models import Bot
 from common.constants import GameStatus, PhaseType, RatingJob
 from nation.models import Nation
 from phase.models import Phase
@@ -562,6 +564,53 @@ class TestRateGame:
         assert not Rating.objects.filter(user=bot_user).exists()
 
     @pytest.mark.django_db
+    def test_skips_games_with_one_human_seat(self, ranked_game_factory):
+        game = ranked_game_factory()
+        bots = Bot.objects.filter(kind=BotKind.BASIC)
+        for member, bot in zip(_losers(game), bots):
+            member.user = bot.user
+            member.save(update_fields=["user"])
+
+        assert RatingResult.objects.rate_game(game) is None
+        assert not RatingResult.objects.exists()
+
+    @pytest.mark.django_db
+    def test_skips_games_whose_only_human_seat_changed_hands(
+        self, ranked_game_factory, user_factory
+    ):
+        game = ranked_game_factory()
+        [winner] = _victors(game)
+        bots = Bot.objects.filter(kind=BotKind.BASIC)
+        for member, bot in zip(_losers(game), bots):
+            member.user = bot.user
+            member.save(update_fields=["user"])
+        _replace(winner, user_factory)
+
+        assert RatingResult.objects.rate_game(game) is None
+        assert not RatingResult.objects.exists()
+
+    @pytest.mark.django_db
+    def test_counts_the_seat_of_a_human_who_left(
+        self, ranked_game_factory, user_factory
+    ):
+        game = ranked_game_factory()
+        [winner] = _victors(game)
+        departed, *rest = _losers(game)
+        *bots, replacement_bot = Bot.objects.filter(kind=BotKind.BASIC)[:6]
+        for member, bot in zip(rest, bots):
+            member.user = bot.user
+            member.save(update_fields=["user"])
+        replacement = _replace(departed, user_factory)
+        replacement.user = replacement_bot.user
+        replacement.save(update_fields=["user"])
+
+        RatingResult.objects.rate_game(game)
+
+        assert list(
+            departed.rating_result.pairings.values_list("opponent", "score")
+        ) == [(winner.pk, 0)]
+
+    @pytest.mark.django_db
     def test_skips_members_whose_account_was_deleted(self, ranked_game_factory):
         game = ranked_game_factory()
         deleted = _losers(game)[0]
@@ -722,7 +771,7 @@ class TestRatingDeferredOnCompletion:
 
         with patch("phase.models.resolve", return_value=adjudication_data), patch(
             "phase.models.Victory.objects.try_create_victory",
-            side_effect=lambda new_phase: Victory.objects.create(
+            side_effect=lambda new_phase, adjustment_year=None: Victory.objects.create(
                 game=game, winning_phase=new_phase
             ),
         ):

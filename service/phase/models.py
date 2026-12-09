@@ -651,7 +651,9 @@ class PhaseManager(models.Manager):
             self._notify_civil_disorder(phase, surviving_cd_members)
             self._record_commitment(phase, surviving_cd_members, playing_human_ids)
 
-            victory = Victory.objects.try_create_victory(new_phase)
+            victory = Victory.objects.try_create_victory(
+                new_phase, adjustment_year=adjudication_data.get("adjustment_year")
+            )
 
             if victory:
                 new_phase.game.finish(GameStatus.COMPLETED)

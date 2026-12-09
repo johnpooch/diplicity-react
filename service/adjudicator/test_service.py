@@ -1453,6 +1453,7 @@ class TestAdjudicationService:
         assert data["year"] == 1901
         assert data["season"] == "Fall"
         assert data["type"] == "Adjustment"
+        assert data["adjustment_year"] == 1901
 
         italy_options = data["options"].get("Italy", {})
         assert italy_options != {}
@@ -1564,6 +1565,7 @@ class TestAdjudicationService:
         assert data["year"] == 1901
         assert data["season"] == "Fall"
         assert data["type"] == "Movement"
+        assert data["adjustment_year"] is None
 
         germany_units = [u for u in data["units"] if u["nation"] == "Germany"]
         assert germany_units == []
@@ -1584,6 +1586,7 @@ class TestAdjudicationService:
         assert data["year"] == 1902
         assert data["season"] == "Spring"
         assert data["type"] == "Movement"
+        assert data["adjustment_year"] == 1901
 
     @staticmethod
     def _setup_italy_build(phase, member_italy, member_germany):

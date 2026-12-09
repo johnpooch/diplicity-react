@@ -12,7 +12,8 @@ import {
 import { toast } from "sonner";
 import { NationFlag, getContrastColor } from "@/components/NationFlag";
 import { QueryErrorBoundary } from "@/components/QueryErrorBoundary";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { BotBadge } from "@/components/BotBadge";
+import { MemberAvatar } from "@/components/MemberAvatar";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -240,29 +241,31 @@ const ChannelOptionsScreen: React.FC = () => {
                         </div>
                         {member.playerUserId !== null && (
                           <span className="absolute -bottom-0.5 -right-0.5">
-                            <Avatar className="size-5 ring-2 ring-background">
-                              <AvatarImage
-                                src={member.playerPicture ?? undefined}
-                              />
-                              <AvatarFallback
-                                className="text-[8px] leading-none"
-                                style={{
-                                  backgroundColor: member.color,
-                                  color: getContrastColor(member.color),
-                                }}
-                              >
-                                {member.playerName?.[0]?.toUpperCase() ?? "?"}
-                              </AvatarFallback>
-                            </Avatar>
+                            <MemberAvatar
+                              name={member.playerName ?? ""}
+                              picture={member.playerPicture}
+                              isBot={member.playerIsBot}
+                              className="size-5 ring-2 ring-background"
+                              fallbackClassName="text-[8px] leading-none"
+                              fallbackStyle={{
+                                backgroundColor: member.color,
+                                color: getContrastColor(member.color),
+                              }}
+                            />
                           </span>
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{member.name}</p>
                         {member.playerName && (
-                          <p className="mt-0.5 truncate text-sm text-muted-foreground">
-                            {member.playerName}
-                          </p>
+                          <div className="mt-0.5 flex items-center gap-2">
+                            <p className="truncate text-sm text-muted-foreground">
+                              {member.playerName}
+                            </p>
+                            {member.playerIsBot && (
+                              <BotBadge botKind={member.playerBotKind} />
+                            )}
+                          </div>
                         )}
                       </div>
                     </div>

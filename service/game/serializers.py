@@ -9,6 +9,7 @@ from common.constants import (
     CommitmentRequirement,
     DeadlineMode,
     GameActionKey,
+    GameBotKind,
     MemberDeparture,
     MemberKind,
     MovementPhaseDuration,
@@ -134,6 +135,7 @@ class GameListSerializer(serializers.Serializer):
     private = serializers.BooleanField(read_only=True)
     anonymous = serializers.BooleanField(read_only=True)
     ranked = serializers.BooleanField(read_only=True)
+    bot_kind = serializers.CharField(read_only=True)
     movement_phase_duration = serializers.CharField(read_only=True, allow_null=True)
     retreat_phase_duration = serializers.CharField(read_only=True, allow_null=True)
     show_short_game_join_warning = serializers.BooleanField(read_only=True)
@@ -385,6 +387,7 @@ class GameRetrieveSerializer(serializers.Serializer):
     private = serializers.BooleanField(read_only=True)
     anonymous = serializers.BooleanField(read_only=True)
     ranked = serializers.BooleanField(read_only=True)
+    bot_kind = serializers.CharField(read_only=True)
     is_paused = serializers.BooleanField(read_only=True)
     paused_at = serializers.DateTimeField(read_only=True, allow_null=True)
     nmr_extensions_allowed = serializers.IntegerField(read_only=True)
@@ -613,6 +616,10 @@ class GameCreateSerializer(serializers.Serializer):
     private = serializers.BooleanField()
     anonymous = serializers.BooleanField(default=False)
     ranked = serializers.BooleanField(default=False)
+    bot_kind = serializers.ChoiceField(
+        choices=GameBotKind.BOT_KIND_CHOICES,
+        default=GameBotKind.NONE,
+    )
     game_master = serializers.BooleanField(default=False)
     deadline_mode = serializers.ChoiceField(
         choices=DeadlineMode.DEADLINE_MODE_CHOICES,
@@ -773,6 +780,7 @@ class GameCreateSerializer(serializers.Serializer):
                 private=validated_data["private"],
                 anonymous=validated_data["anonymous"],
                 ranked=validated_data["ranked"],
+                bot_kind=validated_data["bot_kind"],
                 deadline_mode=validated_data["deadline_mode"],
                 fixed_deadline_time=validated_data.get("fixed_deadline_time"),
                 fixed_deadline_timezone=validated_data.get("fixed_deadline_timezone"),

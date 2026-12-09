@@ -2,6 +2,7 @@ import React, { Suspense } from "react";
 import { Link, useNavigate } from "react-router";
 import { Download, FilePlus, Monitor, Pencil, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
+import { AxiosError } from "axios";
 
 import { ScreenContainer } from "@/components/ui/screen-container";
 import { ScreenHeader } from "@/components/ui/screen-header";
@@ -225,8 +226,13 @@ const VariantsList: React.FC = () => {
       await queryClient.invalidateQueries({
         queryKey: getVariantsMineListQueryKey(),
       });
-    } catch {
-      toast.error("Failed to delete variant");
+    } catch (error) {
+      const code = (error as AxiosError<{ code?: string }>).response?.data?.code;
+      toast.error(
+        code === "variant_has_games"
+          ? "Games with other players use this variant, so it can't be deleted."
+          : "Failed to delete variant"
+      );
     } finally {
       setPendingDeleteId(null);
     }

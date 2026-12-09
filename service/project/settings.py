@@ -367,7 +367,9 @@ SPECTACULAR_SETTINGS = {
     ],
     "ENUM_NAME_OVERRIDES": {
         "BlockedReasonEnum": "common.constants.ActionBlockedReason.REASON_CHOICES",
+        "BotKindEnum": "bot.constants.BotKind.KIND_CHOICES",
         "CommitmentEventKindEnum": "common.constants.CommitmentEvent.KIND_CHOICES",
+        "GameBotKindEnum": "common.constants.GameBotKind.BOT_KIND_CHOICES",
         "KindEnum": "common.constants.MyGameStateKind.KIND_CHOICES",
         "ReasonEnum": "report.constants.ReportReason.REASON_CHOICES",
         "ReportStatusEnum": "report.constants.ReportStatus.STATUS_CHOICES",

@@ -31,6 +31,7 @@ from common.constants import (
     CommitmentRequirement,
     DeadlineMode,
     GameActionKey,
+    GameBotKind,
     GameStatus,
     MemberKind,
     MovementPhaseDuration,
@@ -863,6 +864,12 @@ class Game(BaseModel):
     private = models.BooleanField(default=False)
     anonymous = models.BooleanField(default=False)
     ranked = models.BooleanField(default=False, db_default=False)
+    bot_kind = models.CharField(
+        max_length=20,
+        choices=GameBotKind.BOT_KIND_CHOICES,
+        default=GameBotKind.NONE,
+        db_default=GameBotKind.NONE,
+    )
     press_type = models.CharField(
         max_length=20,
         choices=PressType.PRESS_TYPE_CHOICES,
@@ -1182,7 +1189,7 @@ class Game(BaseModel):
         candidates = [
             member
             for member in self.members.players()
-            .filter(user__isnull=False)
+            .humans()
             .exclude(user_id=self.admin_id)
             if member.occupied
         ]
@@ -1219,12 +1226,18 @@ class Game(BaseModel):
             return False
 
         remaining = list(
-            self.members.players().not_replaced().filter(eliminated_at__isnull=True)
+            self.members.players()
+            .not_replaced()
+            .filter(eliminated_at__isnull=True)
+            .select_related("user__bot")
         )
         if not remaining:
             return False
 
-        return all(m.vacant for m in remaining)
+        human_game_master = self.game_master_id is not None and not hasattr(
+            self.game_master, "bot"
+        )
+        return all(m.vacant or (m.is_bot and not human_game_master) for m in remaining)
 
     def winner_members(self):
         victory = Victory.objects.filter(game=self).prefetch_related("members").first()

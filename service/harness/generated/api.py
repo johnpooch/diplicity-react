@@ -139,6 +139,9 @@ type GameActionKeyEnum = Literal[
 ]
 
 
+type GameBotKindEnum = Literal['none', 'basic']
+
+
 class GameCloneToSandbox(TypedDict):
     id: str
 
@@ -768,6 +771,7 @@ class GameCreate(TypedDict):
     private: bool
     anonymous: NotRequired[bool]
     ranked: NotRequired[bool]
+    bot_kind: NotRequired[GameBotKindEnum]
     game_master: NotRequired[bool]
     deadline_mode: NotRequired[DeadlineModeEnum]
     fixed_deadline_time: NotRequired[str | None]
@@ -1025,6 +1029,7 @@ class GameList(TypedDict):
     private: bool
     anonymous: bool
     ranked: bool
+    bot_kind: str
     movement_phase_duration: str | None
     retreat_phase_duration: str | None
     show_short_game_join_warning: bool
@@ -1077,6 +1082,7 @@ class GameRetrieve(TypedDict):
     private: bool
     anonymous: bool
     ranked: bool
+    bot_kind: str
     is_paused: bool
     paused_at: str | None
     nmr_extensions_allowed: int

@@ -1,4 +1,10 @@
-import { ChannelDetail, ChannelMember, Member } from "@/api/generated/endpoints";
+import {
+  BotKindEnum,
+  ChannelDetail,
+  ChannelMember,
+  Member,
+  NullEnum,
+} from "@/api/generated/endpoints";
 
 type ChannelIdentity = Pick<ChannelDetail, "name" | "title" | "private">;
 
@@ -9,6 +15,8 @@ export type ChannelMemberNation = ChannelNation & {
   playerName: string | null;
   playerPicture: string | null;
   playerUserId: number | null;
+  playerIsBot: boolean;
+  playerBotKind: BotKindEnum | NullEnum | null;
 };
 
 export const GAME_MASTER_LABEL = "Game Master";
@@ -131,6 +139,8 @@ export const getChannelMemberNations = (
       playerName: member?.name ?? null,
       playerPicture: member?.picture ?? null,
       playerUserId: member?.userId ?? null,
+      playerIsBot: member?.isBot ?? false,
+      playerBotKind: member?.botKind ?? null,
       flagUrl: nation?.flagUrl ?? null,
       color: nation?.color ?? "#808080",
     };

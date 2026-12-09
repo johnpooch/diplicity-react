@@ -80,3 +80,10 @@ class IsNotGameMemberCheck(Check):
         return all(
             member.user_id != actor.pk for member in game_of(instance).members.all()
         )
+
+
+class HasNoSharedGamesCheck(Check):
+    reason = "variant_has_games"
+
+    def check(self, variant, actor):
+        return not variant.games.filter(sandbox=False).exists()

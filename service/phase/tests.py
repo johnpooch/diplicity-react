@@ -2960,6 +2960,43 @@ class TestGameEndingFinalisesPhases:
         assert stale_phase.scheduled_resolution is None
 
     @pytest.mark.django_db
+    @pytest.mark.parametrize(
+        "adjustment_year,expected_status",
+        [
+            pytest.param(1901, GameStatus.COMPLETED, id="adjustment_passed"),
+            pytest.param(None, GameStatus.ACTIVE, id="no_adjustment"),
+        ],
+    )
+    def test_supply_center_lead_checked_at_adjustment_year(
+        self,
+        italy_vs_germany_phase_with_orders,
+        mock_adjudication_data_basic,
+        adjustment_year,
+        expected_status,
+    ):
+        phase = italy_vs_germany_phase_with_orders
+        game = phase.game
+        game.variant.victory_conditions = [
+            {"type": "supply-center-lead", "schedule": [{"in": 1901, "lead": 1}]}
+        ]
+        game.variant.save()
+        data = {
+            **mock_adjudication_data_basic,
+            "adjustment_year": adjustment_year,
+            "supply_centers": [
+                sc
+                for sc in mock_adjudication_data_basic["supply_centers"]
+                if sc["province"] != "mun"
+            ],
+        }
+
+        with patch("phase.models.resolve", return_value=data):
+            Phase.objects.resolve(phase)
+
+        game.refresh_from_db()
+        assert game.status == expected_status
+
+    @pytest.mark.django_db
     def test_abandonment_completes_every_phase(
         self,
         italy_vs_germany_phase_with_orders,
@@ -3715,12 +3752,14 @@ class TestAbandonmentDetection:
         germany_eliminated=False,
         germany_kicked=False,
         sandbox=False,
+        game_master=None,
     ):
         game = Game.objects.create(
             variant=variant,
             name="Abandonment Test",
             status=GameStatus.ACTIVE,
             sandbox=sandbox,
+            game_master=game_master,
         )
         Member.objects.create(
             nation=italy_nation,
@@ -3896,6 +3935,86 @@ class TestAbandonmentDetection:
             secondary_user,
             italy_cd=True,
             germany_eliminated=True,
+        )
+        assert game.should_abandon() is True
+
+    @pytest.mark.django_db
+    def test_abandonment_when_only_bots_remain(
+        self,
+        italy_vs_germany_variant,
+        italy_vs_germany_italy_nation,
+        italy_vs_germany_germany_nation,
+        primary_user,
+        bot_user,
+    ):
+        game = self._make_game(
+            italy_vs_germany_variant,
+            italy_vs_germany_italy_nation,
+            italy_vs_germany_germany_nation,
+            primary_user,
+            bot_user,
+            italy_cd=True,
+        )
+        assert game.should_abandon() is True
+
+    @pytest.mark.django_db
+    def test_no_abandonment_when_human_remains_with_bots(
+        self,
+        italy_vs_germany_variant,
+        italy_vs_germany_italy_nation,
+        italy_vs_germany_germany_nation,
+        primary_user,
+        bot_user,
+    ):
+        game = self._make_game(
+            italy_vs_germany_variant,
+            italy_vs_germany_italy_nation,
+            italy_vs_germany_germany_nation,
+            primary_user,
+            bot_user,
+        )
+        assert game.should_abandon() is False
+
+    @pytest.mark.django_db
+    def test_no_abandonment_when_human_game_master_runs_bots_only_game(
+        self,
+        italy_vs_germany_variant,
+        italy_vs_germany_italy_nation,
+        italy_vs_germany_germany_nation,
+        primary_user,
+        bot_user,
+        tertiary_user,
+    ):
+        game = self._make_game(
+            italy_vs_germany_variant,
+            italy_vs_germany_italy_nation,
+            italy_vs_germany_germany_nation,
+            primary_user,
+            bot_user,
+            italy_cd=True,
+            game_master=tertiary_user,
+        )
+        assert game.should_abandon() is False
+
+    @pytest.mark.django_db
+    def test_abandonment_when_human_game_master_has_only_vacant_seats(
+        self,
+        italy_vs_germany_variant,
+        italy_vs_germany_italy_nation,
+        italy_vs_germany_germany_nation,
+        primary_user,
+        secondary_user,
+        tertiary_user,
+    ):
+        game = self._make_game(
+            italy_vs_germany_variant,
+            italy_vs_germany_italy_nation,
+            italy_vs_germany_germany_nation,
+            primary_user,
+            secondary_user,
+            italy_cd=True,
+            germany_kicked=True,
+            game_master=tertiary_user,
         )
         assert game.should_abandon() is True
 

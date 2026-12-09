@@ -3433,6 +3433,14 @@ components:
         * `leave` - Leave
         * `withdraw` - Withdraw
         * `delete` - Delete
+    GameBotKindEnum:
+      enum:
+      - none
+      - basic
+      type: string
+      description: |-
+        * `none` - No bots
+        * `basic` - Basic bots
     GameCloneToSandbox:
       type: object
       properties:
@@ -3468,6 +3476,10 @@ components:
         ranked:
           type: boolean
           default: false
+        bot_kind:
+          allOf:
+          - $ref: '#/components/schemas/GameBotKindEnum'
+          default: none
         game_master:
           type: boolean
           default: false
@@ -3627,6 +3639,9 @@ components:
         ranked:
           type: boolean
           readOnly: true
+        bot_kind:
+          type: string
+          readOnly: true
         movement_phase_duration:
           type: string
           readOnly: true
@@ -3714,6 +3729,7 @@ components:
           default: 0
       required:
       - anonymous
+      - bot_kind
       - can_delete
       - can_join
       - can_leave
@@ -3983,6 +3999,9 @@ components:
         ranked:
           type: boolean
           readOnly: true
+        bot_kind:
+          type: string
+          readOnly: true
         is_paused:
           type: boolean
           readOnly: true
@@ -4056,6 +4075,7 @@ components:
       required:
       - actions
       - anonymous
+      - bot_kind
       - can_create_channel
       - can_delete
       - can_join
