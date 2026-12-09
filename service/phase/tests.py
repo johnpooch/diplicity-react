@@ -2960,6 +2960,43 @@ class TestGameEndingFinalisesPhases:
         assert stale_phase.scheduled_resolution is None
 
     @pytest.mark.django_db
+    @pytest.mark.parametrize(
+        "adjustment_year,expected_status",
+        [
+            pytest.param(1901, GameStatus.COMPLETED, id="adjustment_passed"),
+            pytest.param(None, GameStatus.ACTIVE, id="no_adjustment"),
+        ],
+    )
+    def test_supply_center_lead_checked_at_adjustment_year(
+        self,
+        italy_vs_germany_phase_with_orders,
+        mock_adjudication_data_basic,
+        adjustment_year,
+        expected_status,
+    ):
+        phase = italy_vs_germany_phase_with_orders
+        game = phase.game
+        game.variant.victory_conditions = [
+            {"type": "supply-center-lead", "schedule": [{"in": 1901, "lead": 1}]}
+        ]
+        game.variant.save()
+        data = {
+            **mock_adjudication_data_basic,
+            "adjustment_year": adjustment_year,
+            "supply_centers": [
+                sc
+                for sc in mock_adjudication_data_basic["supply_centers"]
+                if sc["province"] != "mun"
+            ],
+        }
+
+        with patch("phase.models.resolve", return_value=data):
+            Phase.objects.resolve(phase)
+
+        game.refresh_from_db()
+        assert game.status == expected_status
+
+    @pytest.mark.django_db
     def test_abandonment_completes_every_phase(
         self,
         italy_vs_germany_phase_with_orders,

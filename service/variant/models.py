@@ -201,6 +201,27 @@ class Variant(BaseModel):
                 return condition["supplyCenters"]
         return default
 
+    def supply_center_lead_for(self, year):
+        targets = []
+        for condition in self.victory_conditions:
+            if condition["type"] != "supply-center-lead":
+                continue
+            if "lead" in condition:
+                targets.append(condition["lead"])
+                continue
+            schedule = condition["schedule"]
+            in_targets = [t["lead"] for t in schedule if t.get("in") == year]
+            from_targets = sorted(
+                (t["from"], t["lead"])
+                for t in schedule
+                if "from" in t and t["from"] <= year
+            )
+            if in_targets:
+                targets.append(in_targets[0])
+            elif from_targets:
+                targets.append(from_targets[-1][1])
+        return min(targets, default=None)
+
 
 class VariantSvg(BaseModel):
     variant = models.OneToOneField(

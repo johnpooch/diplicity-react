@@ -136,9 +136,12 @@ def _validate_dvar_victory_conditions(dvar):
     overridden = set()
 
     for index, condition in enumerate(dvar["victoryConditions"]):
+        path = f"victoryConditions.{index}"
+        if condition["type"] == "supply-center-lead":
+            errors.extend(_validate_dvar_lead_schedule(condition, path))
+            continue
         if condition["type"] != "supply-center-majority":
             continue
-        path = f"victoryConditions.{index}"
         nation = condition.get("nation")
         if nation is None:
             if has_default:
@@ -177,6 +180,26 @@ def _validate_dvar_victory_conditions(dvar):
         else:
             overridden.add(nation)
 
+    return errors
+
+
+def _validate_dvar_lead_schedule(condition, path):
+    errors = []
+    for key in ("in", "from"):
+        seen = set()
+        for entry in condition.get("schedule", []):
+            if key not in entry:
+                continue
+            year = entry[key]
+            if year in seen:
+                errors.append(
+                    DvarValidationError(
+                        "DUPLICATE_LEAD_YEAR",
+                        f"Supply-center-lead schedule has more than one '{key}' entry for {year}.",
+                        f"{path}.schedule",
+                    )
+                )
+            seen.add(year)
     return errors
 
 

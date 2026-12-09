@@ -409,6 +409,8 @@ $defs:
                                    is decided by SC count or forced to a draw
         - province-control       — a nation wins by holding a specific set of
                                    provinces, optionally only from a given year
+        - supply-center-lead     — a nation solos by leading second place by
+                                   enough SCs, checked at each adjustment
     examples:
       - type: supply-center-majority
         supplyCenters: 18
@@ -421,6 +423,10 @@ $defs:
       - type: province-control
         provinces: [stp, mos]
         year: 1911
+      - type: supply-center-lead
+        schedule:
+          - { from: 2001, lead: 20 }
+          - { from: 2002, lead: 19 }
     oneOf:
       - type: object
         additionalProperties: false
@@ -483,6 +489,50 @@ $defs:
               Optional. If present, the condition is only evaluated from this
               calendar year onward (e.g. Wall of Ice decides in winter 1911).
               Omit to evaluate every phase.
+      - type: object
+        additionalProperties: false
+        required: [type]
+        oneOf:
+          - required: [lead]
+          - required: [schedule]
+        properties:
+          type: { const: supply-center-lead }
+          lead:
+            type: integer
+            minimum: 1
+            description: |
+              Number of supply centers a nation must lead second place by to
+              win outright. The leader must be alone in first place. Checked
+              whenever a resolution passes through an adjustment phase, saved
+              or skipped, using that adjustment's year.
+          schedule:
+            type: array
+            minItems: 1
+            description: |
+              A lead target that changes by year, in place of `lead`. An `in`
+              entry for the year applies first; otherwise the latest `from`
+              entry at or before the year applies. In a year neither covers,
+              the condition cannot end the game. `in` years and `from` years
+              must each be unique.
+            items:
+              type: object
+              additionalProperties: false
+              required: [lead]
+              oneOf:
+                - required: [in]
+                - required: [from]
+              properties:
+                lead:
+                  type: integer
+                  minimum: 1
+                in:
+                  type: integer
+                  description: The target applies in this year only.
+                from:
+                  type: integer
+                  description: |
+                    The target applies from this year until a later `from`
+                    entry replaces it.
 
   Province:
     type: object
