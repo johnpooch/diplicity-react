@@ -20,6 +20,9 @@ class Step:
         self.factory = factory or BotFactory()
 
     def execute(self, run):
+        run = models.Run.objects.begin(run)
+        if run is None:
+            return
         try:
             context = BotContextBuilder(run.member).build()
             run.save_snapshot(context)

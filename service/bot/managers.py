@@ -34,6 +34,11 @@ class RunManager(Manager.from_queryset(RunQuerySet)):
         )
         return run
 
+    @command(only_if=IsRunningCheck)
+    def begin(self, run):
+        run.mark_started()
+        return run
+
     @command(only_if=IsRunningCheck, locks=["phase"])
     def vote_on_draw(self, run, accepted):
         DrawProposal.objects.vote(

@@ -1,5 +1,5 @@
 from . import models
-from .constants import RunStep
+from .constants import BotKind, RunStep
 
 
 class Listener:
@@ -15,7 +15,7 @@ class DrawProposalListener(Listener):
     def create_runs(self, context):
         proposal = context.draw_proposal
         votes = proposal.votes.filter(
-            member__user__bot__isnull=False, accepted__isnull=True
+            member__user__bot__kind=BotKind.BASIC, accepted__isnull=True
         ).select_related("member__user__bot")
         return models.Run.objects.bulk_create(
             models.Run(

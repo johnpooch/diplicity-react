@@ -61,8 +61,11 @@ class Run(BaseModel):
 
     def mark_running(self):
         self.status = RunStatus.RUNNING
+        self.save(update_fields=["status", "updated_at"])
+
+    def mark_started(self):
         self.started_at = timezone.now()
-        self.save(update_fields=["status", "started_at", "updated_at"])
+        self.save(update_fields=["started_at", "updated_at"])
 
     def mark_succeeded(self):
         self.complete(RunStatus.SUCCEEDED)

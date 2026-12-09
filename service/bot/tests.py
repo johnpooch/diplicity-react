@@ -769,6 +769,24 @@ class TestDrawDecisionRuns:
         assert not Run.objects.exists()
         assert _jobs(in_memory_procrastinate, "bot.coordinate") == []
 
+    @pytest.mark.django_db
+    def test_ai_bots_get_no_runs(
+        self,
+        active_game_factory,
+        authenticated_client,
+        primary_user,
+        in_memory_procrastinate,
+        django_capture_on_commit_callbacks,
+    ):
+        game = active_game_factory()
+        bot_member = game.members.exclude(user=primary_user).first()
+        Bot.objects.create(user=bot_member.user, kind=BotKind.AI, name="Test AI Bot")
+
+        self._propose(authenticated_client, game, django_capture_on_commit_callbacks)
+
+        assert not Run.objects.exists()
+        assert _jobs(in_memory_procrastinate, "bot.coordinate") == []
+
 
 class TestRunCommands:
 
@@ -891,6 +909,62 @@ class TestRunCommands:
         assert overdue.status == RunStatus.TIMED_OUT
         assert overdue.completed_at is not None
         assert recent.status == RunStatus.RUNNING
+
+    @pytest.mark.django_db
+    def test_queue_time_does_not_count_towards_the_timeout(
+        self,
+        game_factory,
+        phase_factory,
+        member_factory,
+        draw_proposal_factory,
+        in_memory_procrastinate,
+    ):
+        _, bot_member, proposal = self._setup(
+            game_factory, phase_factory, member_factory, draw_proposal_factory
+        )
+        run = _draw_run(bot_member, proposal)
+        Coordinator().tick()
+        later = timezone.now() + DrawDecisionStep.timeout + timedelta(seconds=1)
+
+        with patch("django.utils.timezone.now", return_value=later):
+            Coordinator().tick()
+
+        run.refresh_from_db()
+        assert run.status == RunStatus.RUNNING
+        assert run.started_at is None
+
+        factory = Mock()
+        factory.build.return_value.decide_draw.return_value = True
+        with patch("bot.steps.BotContextBuilder.build", return_value={}):
+            DrawDecisionStep(factory=factory).execute(run)
+
+        run.refresh_from_db()
+        assert run.status == RunStatus.SUCCEEDED
+        assert run.started_at is not None
+        assert proposal.votes.get(member=bot_member).accepted is True
+
+    @pytest.mark.django_db
+    def test_execute_does_nothing_when_the_run_has_timed_out(
+        self,
+        game_factory,
+        phase_factory,
+        member_factory,
+        draw_proposal_factory,
+    ):
+        _, bot_member, proposal = self._setup(
+            game_factory, phase_factory, member_factory, draw_proposal_factory
+        )
+        run = _draw_run(bot_member, proposal, status=RunStatus.TIMED_OUT)
+        factory = Mock()
+
+        with patch("bot.steps.BotContextBuilder.build") as build:
+            DrawDecisionStep(factory=factory).execute(run)
+
+        build.assert_not_called()
+        factory.build.assert_not_called()
+        run.refresh_from_db()
+        assert run.status == RunStatus.TIMED_OUT
+        assert run.snapshot is None
 
     @pytest.mark.django_db
     def test_timed_out_run_does_not_vote(
