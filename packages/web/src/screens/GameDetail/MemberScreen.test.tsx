@@ -302,6 +302,20 @@ describe("MemberScreen", () => {
     ).toEqual(["Commitment", "Rating", "Rating breakdown", "Conduct history"]);
   });
 
+  it("shows a bot with its pill and robot avatar and no player history", () => {
+    member = buildMember({ name: "Automaton 1", isBot: true, botKind: "basic" });
+    renderScreen();
+
+    expect(screen.getByText("Bot")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Robot" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Commitment" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Conduct history" })
+    ).not.toBeInTheDocument();
+  });
+
   it("hides the rating for an unrated member", () => {
     renderScreen();
 

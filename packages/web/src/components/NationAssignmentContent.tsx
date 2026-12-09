@@ -2,7 +2,8 @@ import React from "react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { BotBadge } from "@/components/BotBadge";
+import { MemberAvatar } from "@/components/MemberAvatar";
 import {
   Select,
   SelectContent,
@@ -78,13 +79,14 @@ export const NationAssignmentContent: React.FC = () => {
               key={member.id}
               className="flex items-center gap-4 py-4 first:pt-0 last:pb-0"
             >
-              <Avatar className="size-8">
-                <AvatarImage src={member.picture ?? undefined} />
-                <AvatarFallback>
-                  {member.name[0]?.toUpperCase() ?? "?"}
-                </AvatarFallback>
-              </Avatar>
+              <MemberAvatar
+                name={member.name}
+                picture={member.picture}
+                isBot={member.isBot}
+                className="size-8"
+              />
               <span className="flex-1 font-medium truncate">{member.name}</span>
+              {member.isBot && <BotBadge />}
               <Select
                 value={pinnedNationId(member) ?? UNASSIGNED}
                 onValueChange={value => handleChange(member, value)}

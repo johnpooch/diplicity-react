@@ -20,7 +20,8 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { BotBadge } from "@/components/BotBadge";
+import { MemberAvatar } from "@/components/MemberAvatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { NationFlag, findNationFlagUrl, findNationColor } from "@/components/NationFlag";
 import { cn } from "@/lib/utils";
@@ -54,11 +55,6 @@ const createChannelErrorMessage = (error: unknown, fallback: string) => {
   return data?.memberIds?.[0] ?? data?.detail ?? fallback;
 };
 
-const roleLabel = (member: Member): string | undefined => {
-  if (member.isBot) return "bot";
-  return undefined;
-};
-
 const MemberRow: React.FC<{
   member: Member;
   nationFlagUrl: string | null;
@@ -67,7 +63,6 @@ const MemberRow: React.FC<{
   disabled: boolean;
   onToggle: () => void;
 }> = ({ member, nationFlagUrl, nationColor, selected, disabled, onToggle }) => {
-  const role = roleLabel(member);
   const nation = member.nation ?? member.name;
 
   return (
@@ -86,20 +81,23 @@ const MemberRow: React.FC<{
           color={nationColor}
         />
         <span className="absolute -bottom-0.5 -right-0.5">
-          <Avatar className="size-5 ring-2 ring-card">
-            <AvatarImage src={member.picture ?? undefined} />
-            <AvatarFallback className="text-[8px]">
-              {member.name[0]?.toUpperCase() ?? "?"}
-            </AvatarFallback>
-          </Avatar>
+          <MemberAvatar
+            name={member.name}
+            picture={member.picture}
+            isBot={member.isBot}
+            className="size-5 ring-2 ring-card"
+            fallbackClassName="text-[8px]"
+          />
         </span>
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold leading-tight">{nation}</p>
-        <p className="truncate text-sm text-muted-foreground">
-          {member.name}
-          {role && ` (${role})`}
-        </p>
+        <div className="flex items-center gap-2">
+          <p className="truncate text-sm text-muted-foreground">
+            {member.name}
+          </p>
+          {member.isBot && <BotBadge />}
+        </div>
       </div>
       <Checkbox
         checked={selected}
