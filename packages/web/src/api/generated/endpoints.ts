@@ -4392,6 +4392,80 @@ export function useGameAddableUserListSuspense<
  * Used by views that have a game parameter in the URL. Provides a get_game
 method that returns the game object. Also adds game to the serializer context.
  */
+export const gameBotsCreate = (gameId: string, signal?: AbortSignal) => {
+  return customInstance<Member>({
+    url: `/game/${gameId}/bots/`,
+    method: "POST",
+    signal,
+  });
+};
+
+export const getGameBotsCreateMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof gameBotsCreate>>,
+    TError,
+    { gameId: string },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof gameBotsCreate>>,
+  TError,
+  { gameId: string },
+  TContext
+> => {
+  const mutationKey = ["gameBotsCreate"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof gameBotsCreate>>,
+    { gameId: string }
+  > = props => {
+    const { gameId } = props ?? {};
+
+    return gameBotsCreate(gameId);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GameBotsCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof gameBotsCreate>>
+>;
+
+export type GameBotsCreateMutationError = unknown;
+
+export const useGameBotsCreate = <TError = unknown, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof gameBotsCreate>>,
+      TError,
+      { gameId: string },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof gameBotsCreate>>,
+  TError,
+  { gameId: string },
+  TContext
+> => {
+  return useMutation(getGameBotsCreateMutationOptions(options), queryClient);
+};
+
+/**
+ * Used by views that have a game parameter in the URL. Provides a get_game
+method that returns the game object. Also adds game to the serializer context.
+ */
 export const gameCloneToSandboxCreate = (
   gameId: string,
   gameCloneToSandbox: NonReadonly<GameCloneToSandbox>,

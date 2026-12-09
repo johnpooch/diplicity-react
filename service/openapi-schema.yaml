@@ -479,6 +479,29 @@ paths:
                 items:
                   $ref: '#/components/schemas/AddableUser'
           description: ''
+  /game/{gameId}/bots/:
+    post:
+      operationId: gameBotsCreate
+      description: |-
+        Used by views that have a game parameter in the URL. Provides a get_game
+        method that returns the game object. Also adds game to the serializer context.
+      parameters:
+      - in: path
+        name: gameId
+        schema:
+          type: string
+        required: true
+      tags:
+      - game
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
   /game/{gameId}/clone-to-sandbox/:
     post:
       operationId: gameCloneToSandboxCreate
