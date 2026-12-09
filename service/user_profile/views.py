@@ -1,6 +1,7 @@
 from rest_framework import permissions, generics
 from rest_framework.parsers import MultiPartParser
 from django.db import transaction
+from django.db.models import F, Q
 from django.http import HttpResponse, HttpResponseNotFound
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -11,11 +12,13 @@ from game.models import Game
 from member.models import Member
 from phase.models import PhaseState
 from common.constants import GameStatus, PhaseStatus
+from common.pagination import StandardPageNumberPagination
 from common.permissions import CanUseBotOpponent, IsGameManager, IsPendingGame
 from common.views import IMAGE_CONTENT_SECURITY_POLICY, SelectedGameMixin
 from .models import UserProfile, UserProfilePicture, UserProfilePictureContent
 from .serializers import (
     AddableUserSerializer,
+    PublicUserGameSerializer,
     PublicUserProfileSerializer,
     UserProfilePictureSerializer,
     UserProfileSerializer,
@@ -82,6 +85,32 @@ class PublicUserProfileRetrieveView(generics.RetrieveAPIView):
         return get_object_or_404(
             UserProfile.objects.with_related_data().with_commitment_total(),
             user_id=user_id,
+        )
+
+
+class PublicUserGameListView(generics.ListAPIView):
+    permission_classes = [permissions.IsAuthenticated]
+    serializer_class = PublicUserGameSerializer
+    pagination_class = StandardPageNumberPagination
+
+    def get_queryset(self):
+        return (
+            Member.objects.players()
+            .filter(
+                Q(removed_at__isnull=True, replaced_by__isnull=True)
+                | Q(withdrawn_at__isnull=False),
+                user_id=self.kwargs["user_id"],
+                game__status=GameStatus.COMPLETED,
+                game__sandbox=False,
+                game__anonymous=False,
+            )
+            .select_related("game__variant", "game__victory", "nation", "rating_result")
+            .prefetch_related("game__victory__members")
+            .order_by(
+                F("game__finished_at").desc(nulls_last=True),
+                "-game__created_at",
+                "-game_id",
+            )
         )
 
 

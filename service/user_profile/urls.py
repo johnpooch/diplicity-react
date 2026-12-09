@@ -21,6 +21,11 @@ urlpatterns = [
         name="public-user-profile",
     ),
     path(
+        "users/<int:user_id>/games/",
+        views.PublicUserGameListView.as_view(),
+        name="public-user-game-list",
+    ),
+    path(
         "game/<str:game_id>/addable-user/",
         views.AddableUserListView.as_view(),
         name="game-addable-user-list",
