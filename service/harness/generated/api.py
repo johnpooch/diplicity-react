@@ -1130,6 +1130,7 @@ class Order(TypedDict):
     step: StepEnum | NullEnum | None
     title: str | None
     summary: str | None
+    warning: str | None
     selected: NotRequired[list[str]]
 
 

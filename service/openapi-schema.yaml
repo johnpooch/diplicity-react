@@ -4924,6 +4924,10 @@ components:
           type: string
           readOnly: true
           nullable: true
+        warning:
+          type: string
+          nullable: true
+          readOnly: true
         selected:
           type: array
           items:
@@ -4944,6 +4948,7 @@ components:
       - targetCoast
       - title
       - unitType
+      - warning
     OrderOptionsResponse:
       type: object
       properties:

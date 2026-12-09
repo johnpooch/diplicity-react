@@ -72,6 +72,7 @@ const order = (
   step: "completed",
   title: "t",
   summary: "t",
+  warning: null,
 });
 
 const emptyBoard: Board = { phase: phase(), orders: [] };

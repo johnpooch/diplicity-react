@@ -2,6 +2,7 @@ import React, { Suspense, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import {
+  AlertTriangle,
   Trash2,
   CheckSquare,
   Play,
@@ -81,6 +82,7 @@ import {
 } from "@/api/generated/endpoints";
 import { useGameVariant } from "@/hooks/useGameVariant";
 import { countOrders } from "@/utils/orderCount";
+import { refreshOrders } from "@/utils/refreshOrders";
 import { canEnterOrdersForPhase } from "@/utils/orderEntry";
 import { cn } from "@/lib/utils";
 
@@ -239,7 +241,21 @@ const OrderRow: React.FC<{
     <ListItem
       leading={<OrderMedia order={item.order} isActivePhase={isActivePhase} />}
       title={title}
-      subtitle={item.order ? item.order.summary : "Order not provided"}
+      subtitle={
+        item.order ? (
+          <>
+            {item.order.summary}
+            {item.order.warning && (
+              <span className="flex items-center gap-1 text-amber-600">
+                <AlertTriangle className="size-3 shrink-0" aria-hidden />
+                <span className="truncate">{item.order.warning}</span>
+              </span>
+            )}
+          </>
+        ) : (
+          "Order not provided"
+        )
+      }
       muted={!item.order && isActivePhase}
       trailing={
         resolutionStatus && (
@@ -541,12 +557,7 @@ const OrdersScreen: React.FC = () => {
   const handleDeleteOrder = async (sourceId: string) => {
     try {
       await deleteOrderMutation.mutateAsync({ gameId, sourceId });
-      queryClient.invalidateQueries({
-        queryKey: getGameOrdersListQueryKey(gameId, selectedPhase),
-      });
-      queryClient.invalidateQueries({
-        queryKey: getGamePhaseStatesListQueryKey(gameId),
-      });
+      refreshOrders(queryClient, gameId, selectedPhase);
       toast.success("Order deleted");
     } catch {
       toast.error("Failed to delete order");
