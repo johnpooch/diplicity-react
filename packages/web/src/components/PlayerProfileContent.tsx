@@ -251,10 +251,10 @@ export const PlayerProfileContentSkeleton: React.FC = () => (
         <StatRow label="Finished" value={<Skeleton className="h-5 w-6" />} />
       </div>
     </Section>
-    <PlayerCompletedGamesSectionSkeleton />
     <PlayerCommitmentSectionSkeleton />
     <PlayerRatingSectionSkeleton />
     <PlayerConductSectionSkeleton />
+    <PlayerCompletedGamesSectionSkeleton />
   </div>
 );
 
@@ -297,13 +297,13 @@ export const PlayerProfileContent: React.FC<PlayerProfileContentProps> = ({
         </div>
       </Section>
 
-      <Suspense fallback={<PlayerCompletedGamesSectionSkeleton />}>
-        <PlayerCompletedGamesSection userId={userId} />
-      </Suspense>
-
       <PlayerCommitmentSection userId={userId} />
       <PlayerRatingSection userId={userId} />
       <PlayerConductSection userId={userId} />
+
+      <Suspense fallback={<PlayerCompletedGamesSectionSkeleton />}>
+        <PlayerCompletedGamesSection userId={userId} />
+      </Suspense>
     </div>
   );
 };

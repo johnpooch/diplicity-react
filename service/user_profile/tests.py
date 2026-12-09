@@ -1655,11 +1655,18 @@ class TestPublicUserGameList:
         unrated.members.create(
             user=secondary_user, nation=france, eliminated_at=timezone.now()
         )
+        withdrawn = self._game(classical_variant, "Withdrawn Game", days_ago=2)
+        withdrawn.members.create(
+            user=secondary_user,
+            nation=england,
+            withdrawn_at=timezone.now(),
+            replaced_by=withdrawn.members.create(nation=england),
+        )
 
         response = self._list(authenticated_client, secondary_user)
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data["count"] == 2
+        assert response.data["count"] == 3
         assert [dict(row) for row in response.data["results"]] == [
             {
                 "game_id": unrated.id,
@@ -1681,6 +1688,18 @@ class TestPublicUserGameList:
                 "rating_change": 31,
                 "finished_at": rated.finished_at.isoformat().replace("+00:00", "Z"),
             },
+            {
+                "game_id": withdrawn.id,
+                "game_name": "Withdrawn Game",
+                "variant_id": classical_variant.id,
+                "variant_name": classical_variant.name,
+                "nation": "England",
+                "participation_status": "replaced",
+                "rating_change": None,
+                "finished_at": withdrawn.finished_at.isoformat().replace(
+                    "+00:00", "Z"
+                ),
+            },
         ]
 
     @pytest.mark.django_db
@@ -1698,6 +1717,10 @@ class TestPublicUserGameList:
         )
         self._game(classical_variant, "Kicked Game").members.create(
             user=secondary_user, removed_at=timezone.now()
+        )
+        replaced = self._game(classical_variant, "Replaced Game")
+        replaced.members.create(
+            user=secondary_user, replaced_by=replaced.members.create()
         )
         Game.objects.create(
             variant=classical_variant, name="Active Game", status=GameStatus.ACTIVE
