@@ -32,6 +32,7 @@ const buildGame = (overrides: Partial<GameList> = {}): GameList => ({
   private: false,
   anonymous: false,
   ranked: false,
+  botKind: "none",
   movementPhaseDuration: "24 hours",
   retreatPhaseDuration: null,
   showShortGameJoinWarning: false,

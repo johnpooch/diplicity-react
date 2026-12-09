@@ -3715,12 +3715,14 @@ class TestAbandonmentDetection:
         germany_eliminated=False,
         germany_kicked=False,
         sandbox=False,
+        game_master=None,
     ):
         game = Game.objects.create(
             variant=variant,
             name="Abandonment Test",
             status=GameStatus.ACTIVE,
             sandbox=sandbox,
+            game_master=game_master,
         )
         Member.objects.create(
             nation=italy_nation,
@@ -3896,6 +3898,86 @@ class TestAbandonmentDetection:
             secondary_user,
             italy_cd=True,
             germany_eliminated=True,
+        )
+        assert game.should_abandon() is True
+
+    @pytest.mark.django_db
+    def test_abandonment_when_only_bots_remain(
+        self,
+        italy_vs_germany_variant,
+        italy_vs_germany_italy_nation,
+        italy_vs_germany_germany_nation,
+        primary_user,
+        bot_user,
+    ):
+        game = self._make_game(
+            italy_vs_germany_variant,
+            italy_vs_germany_italy_nation,
+            italy_vs_germany_germany_nation,
+            primary_user,
+            bot_user,
+            italy_cd=True,
+        )
+        assert game.should_abandon() is True
+
+    @pytest.mark.django_db
+    def test_no_abandonment_when_human_remains_with_bots(
+        self,
+        italy_vs_germany_variant,
+        italy_vs_germany_italy_nation,
+        italy_vs_germany_germany_nation,
+        primary_user,
+        bot_user,
+    ):
+        game = self._make_game(
+            italy_vs_germany_variant,
+            italy_vs_germany_italy_nation,
+            italy_vs_germany_germany_nation,
+            primary_user,
+            bot_user,
+        )
+        assert game.should_abandon() is False
+
+    @pytest.mark.django_db
+    def test_no_abandonment_when_human_game_master_runs_bots_only_game(
+        self,
+        italy_vs_germany_variant,
+        italy_vs_germany_italy_nation,
+        italy_vs_germany_germany_nation,
+        primary_user,
+        bot_user,
+        tertiary_user,
+    ):
+        game = self._make_game(
+            italy_vs_germany_variant,
+            italy_vs_germany_italy_nation,
+            italy_vs_germany_germany_nation,
+            primary_user,
+            bot_user,
+            italy_cd=True,
+            game_master=tertiary_user,
+        )
+        assert game.should_abandon() is False
+
+    @pytest.mark.django_db
+    def test_abandonment_when_human_game_master_has_only_vacant_seats(
+        self,
+        italy_vs_germany_variant,
+        italy_vs_germany_italy_nation,
+        italy_vs_germany_germany_nation,
+        primary_user,
+        secondary_user,
+        tertiary_user,
+    ):
+        game = self._make_game(
+            italy_vs_germany_variant,
+            italy_vs_germany_italy_nation,
+            italy_vs_germany_germany_nation,
+            primary_user,
+            secondary_user,
+            italy_cd=True,
+            germany_kicked=True,
+            game_master=tertiary_user,
         )
         assert game.should_abandon() is True
 
@@ -6026,7 +6108,22 @@ class TestCommitmentLedger:
         self._resolve(italy_vs_germany_phase_with_orders, mock_adjudication_data_basic)
 
         assert self._ledger(germany) == ([], 0, 0)
-        assert self._ledger(italy) == ([CommitmentEvent.SUBMITTED], 1, 1)
+        assert self._ledger(italy) == ([], 0, 0)
+
+    @pytest.mark.django_db
+    @pytest.mark.parametrize(
+        "departure", ["civil_disorder_at", "withdrawn_at", "eliminated_at"]
+    )
+    def test_phase_with_no_other_human_playing_is_not_recorded(
+        self, italy_vs_germany_phase_with_orders, mock_adjudication_data_basic, departure
+    ):
+        italy, germany = self._rate(italy_vs_germany_phase_with_orders)
+        Member.objects.filter(id=germany.id).update(**{departure: timezone.now()})
+        Order.objects.filter(phase_state__member=italy).delete()
+
+        self._resolve(italy_vs_germany_phase_with_orders, mock_adjudication_data_basic)
+
+        assert self._ledger(italy) == ([], 0, 0)
 
     @pytest.mark.django_db
     def test_total_sums_squares_across_games(

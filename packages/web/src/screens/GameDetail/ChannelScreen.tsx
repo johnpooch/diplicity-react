@@ -611,7 +611,7 @@ const ChannelScreen: React.FC = () => {
                   placeholder="Type a message"
                   value={message}
                   rows={1}
-                  maxLength={500}
+                  maxLength={2000}
                   enterKeyHint="enter"
                   onChange={e => setMessage(e.target.value)}
                   onKeyDown={handleKeyDown}

@@ -136,7 +136,7 @@ export interface ChannelMember {
 
 export interface ChannelMessage {
   readonly id: number;
-  /** @maxLength 500 */
+  /** @maxLength 2000 */
   body: string;
   /** @nullable */
   clientMessageId?: string | null;
@@ -509,6 +509,18 @@ export interface GameAction {
   readonly blockedReason: BlockedReasonEnum | NullEnum | null;
 }
 
+/**
+ * * `none` - No bots
+ * `basic` - Basic bots
+ */
+export type GameBotKindEnum =
+  (typeof GameBotKindEnum)[keyof typeof GameBotKindEnum];
+
+export const GameBotKindEnum = {
+  none: "none",
+  basic: "basic",
+} as const;
+
 export interface GameCloneToSandbox {
   readonly id: string;
 }
@@ -565,6 +577,7 @@ export interface GameCreate {
   private: boolean;
   anonymous?: boolean;
   ranked?: boolean;
+  botKind?: GameBotKindEnum;
   gameMaster?: boolean;
   deadlineMode?: DeadlineModeEnum;
   /** @nullable */
@@ -743,6 +756,7 @@ export interface GameList {
   readonly private: boolean;
   readonly anonymous: boolean;
   readonly ranked: boolean;
+  readonly botKind: string;
   /** @nullable */
   readonly movementPhaseDuration: string | null;
   /** @nullable */
@@ -816,6 +830,7 @@ export interface GameRetrieve {
   readonly private: boolean;
   readonly anonymous: boolean;
   readonly ranked: boolean;
+  readonly botKind: string;
   readonly isPaused: boolean;
   /** @nullable */
   readonly pausedAt: string | null;

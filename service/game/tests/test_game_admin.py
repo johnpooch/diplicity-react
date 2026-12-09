@@ -136,6 +136,20 @@ class TestReassignAdmin:
         assert game.admin == original_admin
         assert not _admin_reassigned_notifications().exists()
 
+    @pytest.mark.django_db
+    def test_never_reassigns_to_bot(
+        self, pending_game_factory, bot_user, in_memory_procrastinate
+    ):
+        game = pending_game_factory()
+        original_admin = game.admin
+        game.members.create(user=bot_user)
+
+        game.reassign_admin()
+
+        game.refresh_from_db()
+        assert game.admin == original_admin
+        assert not _admin_reassigned_notifications().exists()
+
 
 class TestMemberIsAdminField:
 

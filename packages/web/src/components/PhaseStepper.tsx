@@ -52,10 +52,12 @@ const PhaseStepperTitle: React.FC = () => {
       if (newPhaseId) {
         toast.success("A new phase has started", {
           duration: 10000,
-          action: {
-            label: "Jump to newest",
-            onClick: () => goTo(newPhaseId),
-          },
+          ...(Number(phaseId) !== prevId && {
+            action: {
+              label: "Jump to newest",
+              onClick: () => goTo(newPhaseId),
+            },
+          }),
         });
       }
     }

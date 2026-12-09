@@ -305,7 +305,7 @@ BOT_ANTHROPIC_API_KEY = os.getenv("BOT_ANTHROPIC_API_KEY", "")
 BOT_LLM_MODEL = os.getenv("BOT_LLM_MODEL", "claude-haiku-4-5")
 BOT_LLM_STRUCTURED_OUTPUTS = os.getenv("BOT_LLM_STRUCTURED_OUTPUTS", "True") == "True"
 
-CHAT_MESSAGE_MAX_CHARS = int(os.getenv("CHAT_MESSAGE_MAX_CHARS", "500"))
+CHAT_MESSAGE_MAX_CHARS = int(os.getenv("CHAT_MESSAGE_MAX_CHARS", "2000"))
 
 
 REST_FRAMEWORK = {
@@ -367,7 +367,9 @@ SPECTACULAR_SETTINGS = {
     ],
     "ENUM_NAME_OVERRIDES": {
         "BlockedReasonEnum": "common.constants.ActionBlockedReason.REASON_CHOICES",
+        "BotKindEnum": "bot.constants.BotKind.KIND_CHOICES",
         "CommitmentEventKindEnum": "common.constants.CommitmentEvent.KIND_CHOICES",
+        "GameBotKindEnum": "common.constants.GameBotKind.BOT_KIND_CHOICES",
         "KindEnum": "common.constants.MyGameStateKind.KIND_CHOICES",
         "ReasonEnum": "report.constants.ReportReason.REASON_CHOICES",
         "ReportStatusEnum": "report.constants.ReportStatus.STATUS_CHOICES",
