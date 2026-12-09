@@ -46,13 +46,20 @@ class MemberQuerySet(models.QuerySet):
         return self.filter(kind=MemberKind.PLAYER)
 
     def humans(self):
-        return self.filter(user__bot__isnull=True)
+        return self.filter(user__isnull=False, user__bot__isnull=True)
 
     def vacant(self):
         return self.not_replaced().filter(
             models.Q(civil_disorder_at__isnull=False)
             | models.Q(removed_at__isnull=False)
             | models.Q(withdrawn_at__isnull=False)
+        )
+
+    def occupied(self):
+        return self.not_replaced().filter(
+            civil_disorder_at__isnull=True,
+            removed_at__isnull=True,
+            withdrawn_at__isnull=True,
         )
 
     def holding_seat(self):

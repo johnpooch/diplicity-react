@@ -541,6 +541,25 @@ class TestChannelRetrieveUpdateView:
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
     @pytest.mark.django_db
+    @pytest.mark.parametrize(
+        "departure", ["withdrawn_at", "removed_at", "civil_disorder_at"]
+    )
+    def test_retrieve_private_channel_as_departed_member_not_found(
+        self, authenticated_client, active_game_with_private_channel, departure
+    ):
+        game = active_game_with_private_channel
+        channel = game.channels.get()
+        game.members.filter(user__username="primaryuser").update(
+            **{departure: timezone.now()}
+        )
+
+        response = authenticated_client.get(
+            reverse("channel-update", args=[game.id, channel.id])
+        )
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    @pytest.mark.django_db
     def test_retrieve_private_channel_unauthenticated_not_found(
         self, unauthenticated_client, active_game_with_channels
     ):
@@ -834,7 +853,7 @@ class TestChannelRetrieveUpdateView:
         assert response["ETag"] != first["ETag"]
 
     @pytest.mark.django_db
-    def test_retrieve_channel_returns_200_after_requester_is_kicked(
+    def test_retrieve_channel_returns_404_after_requester_is_kicked(
         self, authenticated_client, active_game_with_private_channel
     ):
         game = active_game_with_private_channel
@@ -847,8 +866,7 @@ class TestChannelRetrieveUpdateView:
 
         response = authenticated_client.get(url, HTTP_IF_NONE_MATCH=etag)
 
-        assert response.status_code == status.HTTP_200_OK
-        assert response.data["can_rename"] is False
+        assert response.status_code == status.HTTP_404_NOT_FOUND
 
     @pytest.mark.django_db
     def test_retrieve_channel_returns_200_when_a_timed_mute_expires(
@@ -1115,6 +1133,50 @@ class TestChannelPreviewListView:
         )
 
         assert [preview["name"] for preview in response.data] == ["Public Channel"]
+
+    @pytest.mark.django_db
+    @pytest.mark.parametrize(
+        "departure", ["withdrawn_at", "removed_at", "civil_disorder_at"]
+    )
+    def test_list_channel_previews_as_departed_member_hides_private_channels(
+        self, authenticated_client, active_game_with_channels, departure
+    ):
+        game = active_game_with_channels
+        game.members.filter(user__username="primaryuser").update(
+            **{departure: timezone.now()}
+        )
+
+        response = authenticated_client.get(
+            reverse("channel-preview-list", args=[game.id])
+        )
+
+        assert [preview["name"] for preview in response.data] == ["Public Channel"]
+
+    @pytest.mark.django_db
+    def test_list_channel_previews_after_handing_over_seat(
+        self,
+        authenticated_client,
+        authenticated_client_for_tertiary_user,
+        active_game_with_channels,
+        tertiary_user,
+    ):
+        game = active_game_with_channels
+        Member.objects.hand_over_seat(
+            game.members.get(user__username="primaryuser"), tertiary_user
+        )
+
+        departed = authenticated_client.get(
+            reverse("channel-preview-list", args=[game.id])
+        )
+        replacement = authenticated_client_for_tertiary_user.get(
+            reverse("channel-preview-list", args=[game.id])
+        )
+
+        assert [preview["name"] for preview in departed.data] == ["Public Channel"]
+        assert [preview["name"] for preview in replacement.data] == [
+            "Public Channel",
+            "England",
+        ]
 
     @pytest.mark.django_db
     def test_list_channel_previews_unauthenticated(
@@ -1470,6 +1532,27 @@ class TestChannelMessageListView:
 
         assert response.status_code == status.HTTP_200_OK
         assert response.data == {"results": [], "has_older": False, "has_newer": False}
+
+    @pytest.mark.django_db
+    def test_list_channel_messages_after_handing_over_seat_not_found(
+        self, authenticated_client, active_game_with_private_channel, tertiary_user
+    ):
+        game = active_game_with_private_channel
+        channel = game.channels.get()
+        Member.objects.hand_over_seat(
+            game.members.get(user__username="primaryuser"), tertiary_user
+        )
+        ChannelMessage.objects.create(
+            channel=channel,
+            sender=game.members.get(user=tertiary_user),
+            body="Sent after the handover",
+        )
+
+        response = authenticated_client.get(
+            reverse("channel-message-list", args=[game.id, channel.id])
+        )
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
 
     @pytest.mark.django_db
     def test_list_channel_messages_response_fields(
@@ -3133,6 +3216,64 @@ class TestGameRetrieveUnreadCount:
         assert response.data["total_unread_message_count"] == 0
 
     @pytest.mark.django_db
+    @pytest.mark.parametrize(
+        "departure", ["withdrawn_at", "removed_at", "civil_disorder_at"]
+    )
+    def test_game_retrieve_unread_count_excludes_private_channels_after_departure(
+        self, authenticated_client, game_with_public_channel_and_messages, departure
+    ):
+        game = game_with_public_channel_and_messages
+        primary_member = game.members.get(user__username="primaryuser")
+        secondary_member = game.members.exclude(id=primary_member.id).get()
+        private_channel = Channel.objects.create(
+            game=game, name="Private Channel", private=True
+        )
+        private_channel.members.add(primary_member, secondary_member)
+        ChannelMessage.objects.create(
+            channel=private_channel, sender=secondary_member, body="Private msg"
+        )
+        url = reverse("game-retrieve", args=[game.id])
+        before = authenticated_client.get(url)
+        Member.objects.filter(id=primary_member.id).update(
+            **{departure: timezone.now()}
+        )
+
+        response = authenticated_client.get(url)
+
+        assert before.data["total_unread_message_count"] == 3
+        assert response.data["total_unread_message_count"] == 2
+
+    @pytest.mark.django_db
+    def test_game_retrieve_unread_count_after_handing_over_seat(
+        self,
+        authenticated_client,
+        authenticated_client_for_tertiary_user,
+        game_with_public_channel_and_messages,
+        tertiary_user,
+    ):
+        game = game_with_public_channel_and_messages
+        primary_member = game.members.get(user__username="primaryuser")
+        secondary_member = game.members.exclude(id=primary_member.id).get()
+        private_channel = Channel.objects.create(
+            game=game, name="Private Channel", private=True
+        )
+        private_channel.members.add(primary_member, secondary_member)
+        Member.objects.hand_over_seat(primary_member, tertiary_user)
+        ChannelMember.objects.filter(
+            member__user=tertiary_user, channel=private_channel
+        ).update(last_read_at=timezone.now() - timedelta(days=1))
+        ChannelMessage.objects.create(
+            channel=private_channel, sender=secondary_member, body="Private msg"
+        )
+        url = reverse("game-retrieve", args=[game.id])
+
+        departed = authenticated_client.get(url)
+        replacement = authenticated_client_for_tertiary_user.get(url)
+
+        assert departed.data["total_unread_message_count"] == 2
+        assert replacement.data["total_unread_message_count"] == 1
+
+    @pytest.mark.django_db
     def test_own_messages_not_counted_in_total_unread(
         self, authenticated_client, game_with_public_channel_and_messages
     ):
@@ -3186,7 +3327,6 @@ class TestChannelMessageCharLimit:
         authenticated_client,
         active_game_with_private_channel,
         in_memory_procrastinate,
-        settings,
     ):
         channel = Channel.objects.get(
             game=active_game_with_private_channel, private=True
@@ -3195,12 +3335,10 @@ class TestChannelMessageCharLimit:
             "channel-message-create",
             args=[active_game_with_private_channel.id, channel.id],
         )
-        response = authenticated_client.post(
-            url, {"body": "x" * (settings.CHAT_MESSAGE_MAX_CHARS + 1)}, format="json"
-        )
+        response = authenticated_client.post(url, {"body": "x" * 2001}, format="json")
         assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert (
-            f"{settings.CHAT_MESSAGE_MAX_CHARS} characters" in response.data["body"][0]
+        assert response.data["body"][0] == (
+            "Messages cannot be longer than 2000 characters."
         )
 
     @pytest.mark.django_db
@@ -3209,7 +3347,6 @@ class TestChannelMessageCharLimit:
         authenticated_client,
         active_game_with_private_channel,
         in_memory_procrastinate,
-        settings,
     ):
         channel = Channel.objects.get(
             game=active_game_with_private_channel, private=True
@@ -3218,9 +3355,7 @@ class TestChannelMessageCharLimit:
             "channel-message-create",
             args=[active_game_with_private_channel.id, channel.id],
         )
-        response = authenticated_client.post(
-            url, {"body": "x" * settings.CHAT_MESSAGE_MAX_CHARS}, format="json"
-        )
+        response = authenticated_client.post(url, {"body": "x" * 2000}, format="json")
         assert response.status_code == status.HTTP_201_CREATED
 
 

@@ -1,10 +1,13 @@
 import json
+from contextlib import contextmanager
+from types import SimpleNamespace
+from unittest.mock import patch
 from phase.utils import transform_options
 import pytest
 from django.urls import reverse
 from django.utils import timezone
 from django.test.utils import override_settings
-from django.db import connection
+from django.db import connection, transaction
 from django.test import TestCase
 from django.core import exceptions
 from rest_framework import status
@@ -159,6 +162,43 @@ class TestOrderListView:
         france_order = orders_by_nation["France"]
         assert france_order["resolution"]["status"] == "Bounced"
         assert france_order["resolution"]["by"]["id"] == "bur"
+
+    @pytest.mark.django_db
+    def test_list_orders_query_count(
+        self,
+        authenticated_client,
+        order_active_game,
+        primary_user,
+        classical_variant,
+        django_assert_num_queries,
+    ):
+        game = order_active_game
+        phase = game.current_phase
+        phase_state = phase.phase_states.get(member__user=primary_user)
+        provinces = list(classical_variant.provinces.filter(parent__isnull=True))
+        for index in range(8):
+            order = Order.objects.create(
+                phase_state=phase_state,
+                order_type=OrderType.SUPPORT,
+                source=provinces[index],
+                target=provinces[index + 8],
+                aux=provinces[index + 16],
+            )
+            OrderResolution.objects.create(
+                order=order,
+                status=OrderResolutionStatus.BOUNCED,
+                by=provinces[index + 24],
+            )
+
+        url = reverse("order-list", args=[game.id, phase.id])
+        with django_assert_num_queries(10):
+            response = authenticated_client.get(url)
+
+        assert response.status_code == status.HTTP_200_OK
+        assert len(response.data) == 8
+        assert {order["resolution"]["by"]["id"] for order in response.data} == {
+            province.province_id for province in provinces[24:32]
+        }
 
     @pytest.mark.django_db
     def test_list_orders_invalid_phase(self, authenticated_client, order_active_game):
@@ -411,6 +451,29 @@ class TestOrderCreateView:
         assert response.data["resolution"] is None
         assert response.data["step"] == OrderCreationStep.SELECT_TARGET
         assert response.data["title"] == "Select province to move Budapest to"
+
+    @pytest.mark.django_db
+    def test_order_create_succeeds_when_competing_submission_deletes_after_commit(
+        self, authenticated_client, game_with_options, primary_user
+    ):
+        real_atomic = transaction.atomic
+
+        @contextmanager
+        def atomic_then_competing_delete():
+            with real_atomic():
+                yield
+            Order.objects.all().delete()
+
+        url = reverse("order-create", args=[game_with_options.id])
+        data = {"selected": ["bud", "Move", "gal"]}
+        with patch(
+            "order.serializers.transaction",
+            SimpleNamespace(atomic=atomic_then_competing_delete),
+        ):
+            response = authenticated_client.post(url, data, format="json")
+
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["selected"] == ["bud", "Move", "gal"]
 
     def test_order_create_move_with_source_and_target(
         self, authenticated_client, game_with_options, primary_user

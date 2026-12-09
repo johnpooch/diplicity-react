@@ -1,5 +1,6 @@
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 
 from channel.models import Channel, ChannelMessage
@@ -63,3 +64,23 @@ class TestGamesListUnreadCount:
 
         assert response.status_code == status.HTTP_200_OK
         assert _find_game(response, game.id)["total_unread_message_count"] == 0
+
+    @pytest.mark.django_db
+    def test_games_list_unread_count_excludes_private_channels_after_withdrawal(
+        self, authenticated_client, game_with_public_channel_and_messages
+    ):
+        game = game_with_public_channel_and_messages
+        primary_member = game.members.get(user__username="primaryuser")
+        secondary_member = game.members.exclude(id=primary_member.id).get()
+        private_channel = Channel.objects.create(
+            game=game, name="Private Channel", private=True
+        )
+        private_channel.members.add(primary_member, secondary_member)
+        ChannelMessage.objects.create(
+            channel=private_channel, sender=secondary_member, body="Private msg"
+        )
+        game.members.filter(id=primary_member.id).update(withdrawn_at=timezone.now())
+
+        response = authenticated_client.get(reverse("game-list") + "?mine=1")
+
+        assert _find_game(response, game.id)["total_unread_message_count"] == 2
