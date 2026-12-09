@@ -16,6 +16,7 @@ import { ForgotPassword } from "./screens/ForgotPassword";
 import { VerifyEmail } from "./screens/VerifyEmail";
 import { ResetPassword } from "./screens/ResetPassword";
 import { CodeOfConduct } from "./screens/CodeOfConduct";
+import { DeleteAccountInfo } from "./screens/DeleteAccountInfo";
 import {
   Blog,
   GameDetail,
@@ -117,6 +118,14 @@ const BlogLayoutWrapper: React.FC = () => {
 const CodeOfConductLayoutWrapper: React.FC = () => {
   return (
     <PublicPageLayout title="Code of Conduct" titleTo="/code-of-conduct">
+      <Outlet />
+    </PublicPageLayout>
+  );
+};
+
+const DeleteAccountInfoLayoutWrapper: React.FC = () => {
+  return (
+    <PublicPageLayout title="Delete Account" titleTo="/delete-account">
       <Outlet />
     </PublicPageLayout>
   );
@@ -552,6 +561,12 @@ export const createUnauthenticatedRoutes = (): RouteObject[] => [
     ],
   },
   ...publicRoutes,
+  {
+    path: "/delete-account",
+    element: <DeleteAccountInfoLayoutWrapper />,
+    errorElement: <RootErrorBoundary />,
+    children: [{ index: true, element: <DeleteAccountInfo /> }],
+  },
   {
     path: "*",
     loader: ({ request }) => {
