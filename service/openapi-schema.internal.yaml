@@ -2376,6 +2376,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicUserProfile'
           description: ''
+  /users/{user_id}/games/:
+    get:
+      operationId: users_games_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPublicUserGameList'
+          description: ''
   /variants/:
     get:
       operationId: variants_list
@@ -5096,6 +5128,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MyGame'
+    PaginatedPublicUserGameList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicUserGame'
     ParticipationStatusEnum:
       enum:
       - game_master
@@ -5436,6 +5491,47 @@ components:
       - parent_id
       - supply_center
       - type
+    PublicUserGame:
+      type: object
+      properties:
+        game_id:
+          type: string
+          readOnly: true
+        game_name:
+          type: string
+          readOnly: true
+        variant_id:
+          type: string
+          readOnly: true
+        variant_name:
+          type: string
+          readOnly: true
+        nation:
+          type: string
+          readOnly: true
+          nullable: true
+        participation_status:
+          allOf:
+          - $ref: '#/components/schemas/ParticipationStatusEnum'
+          readOnly: true
+        rating_change:
+          type: integer
+          nullable: true
+          readOnly: true
+        finished_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - finished_at
+      - game_id
+      - game_name
+      - nation
+      - participation_status
+      - rating_change
+      - variant_id
+      - variant_name
     PublicUserProfile:
       type: object
       properties:

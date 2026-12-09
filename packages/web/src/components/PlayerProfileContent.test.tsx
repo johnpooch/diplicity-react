@@ -1,9 +1,12 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   CommitmentSquare,
+  PaginatedPublicUserGameList,
+  PublicUserGame,
   PublicUserProfile,
 } from "@/api/generated/endpoints";
 import { PlayerProfileContent } from "./PlayerProfileContent";
@@ -22,11 +25,39 @@ const square = (
 });
 
 let profile: PublicUserProfile;
+let queryClient: QueryClient;
+const usersGamesList = vi.fn<() => Promise<PaginatedPublicUserGameList>>();
 
 vi.mock("@/api/generated/endpoints", async importOriginal => ({
   ...(await importOriginal<typeof import("@/api/generated/endpoints")>()),
   useUsersRetrieveSuspense: () => ({ data: profile }),
+  usersGamesList: () => usersGamesList(),
 }));
+
+const Wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <QueryClientProvider client={queryClient}>
+    <MemoryRouter>{children}</MemoryRouter>
+  </QueryClientProvider>
+);
+
+const game = (overrides: Partial<PublicUserGame> = {}): PublicUserGame => ({
+  gameId: "concert-of-europe",
+  gameName: "Concert of Europe",
+  variantId: "classical",
+  variantName: "Classical",
+  nation: "England",
+  participationStatus: "won",
+  ratingChange: null,
+  finishedAt: "2026-11-01T00:00:00Z",
+  ...overrides,
+});
+
+const gamesPage = (results: PublicUserGame[]): PaginatedPublicUserGameList => ({
+  count: results.length,
+  next: null,
+  previous: null,
+  results,
+});
 
 const buildProfile = (
   overrides: Partial<PublicUserProfile> = {}
@@ -60,10 +91,19 @@ describe("PlayerProfileContent", () => {
 
   beforeEach(() => {
     profile = buildProfile();
+    queryClient = new QueryClient();
+    usersGamesList.mockResolvedValue(gamesPage([]));
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    );
   });
 
   it("shows the profile and game counts", () => {
-    render(<PlayerProfileContent userId={1} />, { wrapper: MemoryRouter });
+    render(<PlayerProfileContent userId={1} />, { wrapper: Wrapper });
 
     expect(
       screen.getByRole("heading", { name: "Jane Doe" })
@@ -80,7 +120,7 @@ describe("PlayerProfileContent", () => {
       createdAt: null,
     });
 
-    render(<PlayerProfileContent userId={1} />, { wrapper: MemoryRouter });
+    render(<PlayerProfileContent userId={1} />, { wrapper: Wrapper });
 
     expect(
       screen.getByRole("heading", { name: "Automaton 1" })
@@ -103,7 +143,7 @@ describe("PlayerProfileContent", () => {
   it("labels an inference bot as an AI bot", () => {
     profile = buildProfile({ name: "Claude", botKind: "ai", createdAt: null });
 
-    render(<PlayerProfileContent userId={1} />, { wrapper: MemoryRouter });
+    render(<PlayerProfileContent userId={1} />, { wrapper: Wrapper });
 
     expect(screen.getByText("AI bot")).toBeInTheDocument();
   });
@@ -126,7 +166,7 @@ describe("PlayerProfileContent", () => {
       ],
     });
 
-    render(<PlayerProfileContent userId={1} />, { wrapper: MemoryRouter });
+    render(<PlayerProfileContent userId={1} />, { wrapper: Wrapper });
 
     expect(rowValue("Commitment")).toBe("+434");
     expect(rowValue("Missed orders")).toBe("1%");
@@ -136,7 +176,7 @@ describe("PlayerProfileContent", () => {
   it("shows a negative total with a minus sign and no rate without phases", () => {
     profile = buildProfile({ commitmentTotal: -15 });
 
-    render(<PlayerProfileContent userId={1} />, { wrapper: MemoryRouter });
+    render(<PlayerProfileContent userId={1} />, { wrapper: Wrapper });
 
     expect(rowValue("Commitment")).toBe("−15");
     expect(rowValue("Missed orders")).toBe("—");
@@ -149,7 +189,7 @@ describe("PlayerProfileContent", () => {
       ),
     });
 
-    render(<PlayerProfileContent userId={1} />, { wrapper: MemoryRouter });
+    render(<PlayerProfileContent userId={1} />, { wrapper: Wrapper });
 
     const squares = screen.getAllByRole("img");
     expect(squares).toHaveLength(48);
@@ -173,7 +213,7 @@ describe("PlayerProfileContent", () => {
       ],
     });
 
-    render(<PlayerProfileContent userId={1} />, { wrapper: MemoryRouter });
+    render(<PlayerProfileContent userId={1} />, { wrapper: Wrapper });
     await userEvent.click(
       screen.getByRole("button", {
         name: "Concert of Europe: Submitted 35 phases +35, Missed orders ×1 −2",
@@ -201,7 +241,7 @@ describe("PlayerProfileContent", () => {
       ],
     });
 
-    render(<PlayerProfileContent userId={1} />, { wrapper: MemoryRouter });
+    render(<PlayerProfileContent userId={1} />, { wrapper: Wrapper });
     await userEvent.click(
       screen.getByRole("button", { name: "Anonymous game: +5" })
     );
@@ -213,7 +253,7 @@ describe("PlayerProfileContent", () => {
   });
 
   it("says the player has no ranked games", () => {
-    render(<PlayerProfileContent userId={1} />, { wrapper: MemoryRouter });
+    render(<PlayerProfileContent userId={1} />, { wrapper: Wrapper });
 
     expect(screen.getByRole("heading", { name: "Rating" })).toBeInTheDocument();
     expect(screen.getByText("No ranked games yet")).toBeInTheDocument();
@@ -224,7 +264,7 @@ describe("PlayerProfileContent", () => {
       rating: { rating: 1562, rank: 12, won: 4, drew: 7, lost: 9 },
     });
 
-    render(<PlayerProfileContent userId={1} />, { wrapper: MemoryRouter });
+    render(<PlayerProfileContent userId={1} />, { wrapper: Wrapper });
 
     expect(screen.queryByText("No ranked games yet")).not.toBeInTheDocument();
     expect(rowValue("Rating")).toBe("1,562");
@@ -243,14 +283,14 @@ describe("PlayerProfileContent", () => {
       rating: { rating: 1531, rank: null, won: 1, drew: 0, lost: 0 },
     });
 
-    render(<PlayerProfileContent userId={1} />, { wrapper: MemoryRouter });
+    render(<PlayerProfileContent userId={1} />, { wrapper: Wrapper });
 
     expect(rowValue("Leaderboard")).toBe("Not ranked yet");
     expect(screen.queryByRole("link", { name: /Leaderboard/ })).not.toBeInTheDocument();
   });
 
   it("says there is no bad conduct when the player has no marks", () => {
-    render(<PlayerProfileContent userId={1} />, { wrapper: MemoryRouter });
+    render(<PlayerProfileContent userId={1} />, { wrapper: Wrapper });
 
     expect(
       screen.getByRole("heading", { name: "Conduct history" })
@@ -266,10 +306,58 @@ describe("PlayerProfileContent", () => {
       ],
     });
 
-    render(<PlayerProfileContent userId={1} />, { wrapper: MemoryRouter });
+    render(<PlayerProfileContent userId={1} />, { wrapper: Wrapper });
 
     expect(screen.queryByText("No bad conduct")).not.toBeInTheDocument();
     expect(rowValue("Abuse and harassment")).toBe("Nov 1, 2026");
     expect(rowValue("Other conduct violation")).toBe("Aug 14, 2026");
+  });
+
+  it("lists completed games with their result and rating change, linking to each game", async () => {
+    usersGamesList.mockResolvedValue(
+      gamesPage([
+        game({ ratingChange: 31 }),
+        game({
+          gameId: "long-war",
+          gameName: "Long War",
+          nation: "France",
+          participationStatus: "playing",
+          ratingChange: -12,
+        }),
+        game({
+          gameId: "casual",
+          gameName: "Casual",
+          nation: "Italy",
+          participationStatus: "eliminated",
+        }),
+      ])
+    );
+
+    render(<PlayerProfileContent userId={1} />, { wrapper: Wrapper });
+
+    await screen.findByRole("link", { name: /Concert of Europe/ });
+    const links = screen
+      .getAllByRole("link")
+      .filter(link => link.getAttribute("href")?.startsWith("/game/"));
+    expect(links.map(link => link.getAttribute("href"))).toEqual([
+      "/game/concert-of-europe",
+      "/game/long-war",
+      "/game/casual",
+    ]);
+    expect(links[0]).toHaveTextContent("Concert of Europe");
+    expect(links[0]).toHaveTextContent("Classical · England · Won");
+    expect(links[0]).toHaveTextContent("+31");
+    expect(links[1]).toHaveTextContent("Classical · France · Survived");
+    expect(links[1]).toHaveTextContent("−12");
+    expect(links[2]).toHaveTextContent("Classical · Italy · Eliminated");
+    expect(links[2]).not.toHaveTextContent(/[+−]\d/);
+  });
+
+  it("says the player has no completed games", async () => {
+    render(<PlayerProfileContent userId={1} />, { wrapper: Wrapper });
+
+    expect(
+      await screen.findByText("No completed games yet")
+    ).toBeInTheDocument();
   });
 });

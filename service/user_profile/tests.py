@@ -5,6 +5,8 @@ import pytest
 from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -1610,6 +1612,172 @@ class TestPublicUserProfileRetrieveView:
 
         assert response.status_code == status.HTTP_200_OK
         assert response.data["name"] == secondary_user.profile.name
+
+
+class TestPublicUserGameList:
+
+    def _list(self, client, user):
+        return client.get(reverse("public-user-game-list", kwargs={"user_id": user.id}))
+
+    def _game(self, variant, name, days_ago=0, **fields):
+        return Game.objects.create(
+            variant=variant,
+            name=name,
+            status=GameStatus.COMPLETED,
+            finished_at=timezone.now() - timedelta(days=days_ago),
+            **fields,
+        )
+
+    @pytest.mark.django_db
+    def test_lists_completed_games_newest_first_with_result_and_rating_change(
+        self, authenticated_client, secondary_user, classical_variant
+    ):
+        england = classical_variant.nations.get(name="England")
+        france = classical_variant.nations.get(name="France")
+        rated = self._game(classical_variant, "Rated Game", days_ago=1, ranked=True)
+        member = rated.members.create(user=secondary_user, nation=england)
+        phase = Phase.objects.create(
+            game=rated,
+            variant=classical_variant,
+            season="Fall",
+            year=1905,
+            type=PhaseType.ADJUSTMENT,
+            ordinal=1,
+        )
+        Victory.objects.create(game=rated, winning_phase=phase).members.set([member])
+        RatingResult.objects.create(
+            member=member,
+            rating_before=1500.4,
+            deviation_before=350,
+            rating_after=1531.2,
+            deviation_after=310,
+            handicap=0,
+        )
+        unrated = self._game(classical_variant, "Unrated Game")
+        unrated.members.create(
+            user=secondary_user, nation=france, eliminated_at=timezone.now()
+        )
+        withdrawn = self._game(classical_variant, "Withdrawn Game", days_ago=2)
+        withdrawn.members.create(
+            user=secondary_user,
+            nation=england,
+            withdrawn_at=timezone.now(),
+            replaced_by=withdrawn.members.create(nation=england),
+        )
+
+        response = self._list(authenticated_client, secondary_user)
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["count"] == 3
+        assert [dict(row) for row in response.data["results"]] == [
+            {
+                "game_id": unrated.id,
+                "game_name": "Unrated Game",
+                "variant_id": classical_variant.id,
+                "variant_name": classical_variant.name,
+                "nation": "France",
+                "participation_status": "eliminated",
+                "rating_change": None,
+                "finished_at": unrated.finished_at.isoformat().replace("+00:00", "Z"),
+            },
+            {
+                "game_id": rated.id,
+                "game_name": "Rated Game",
+                "variant_id": classical_variant.id,
+                "variant_name": classical_variant.name,
+                "nation": "England",
+                "participation_status": "won",
+                "rating_change": 31,
+                "finished_at": rated.finished_at.isoformat().replace("+00:00", "Z"),
+            },
+            {
+                "game_id": withdrawn.id,
+                "game_name": "Withdrawn Game",
+                "variant_id": classical_variant.id,
+                "variant_name": classical_variant.name,
+                "nation": "England",
+                "participation_status": "replaced",
+                "rating_change": None,
+                "finished_at": withdrawn.finished_at.isoformat().replace(
+                    "+00:00", "Z"
+                ),
+            },
+        ]
+
+    @pytest.mark.django_db
+    def test_excludes_games_not_shown_on_profile(
+        self, authenticated_client, secondary_user, classical_variant
+    ):
+        self._game(classical_variant, "Anonymous Game", anonymous=True).members.create(
+            user=secondary_user
+        )
+        self._game(classical_variant, "Sandbox Game", sandbox=True).members.create(
+            user=secondary_user
+        )
+        self._game(classical_variant, "Managed Game").members.create(
+            user=secondary_user, kind=MemberKind.GAME_MASTER
+        )
+        self._game(classical_variant, "Kicked Game").members.create(
+            user=secondary_user, removed_at=timezone.now()
+        )
+        replaced = self._game(classical_variant, "Replaced Game")
+        replaced.members.create(
+            user=secondary_user, replaced_by=replaced.members.create()
+        )
+        Game.objects.create(
+            variant=classical_variant, name="Active Game", status=GameStatus.ACTIVE
+        ).members.create(user=secondary_user)
+        self._game(classical_variant, "Other Player Game").members.create()
+
+        response = self._list(authenticated_client, secondary_user)
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["results"] == []
+
+    @pytest.mark.django_db
+    def test_query_count_does_not_grow_with_games(
+        self, authenticated_client, secondary_user, classical_variant
+    ):
+        england = classical_variant.nations.get(name="England")
+
+        def add_won_rated_game(name):
+            game = self._game(classical_variant, name, ranked=True)
+            member = game.members.create(user=secondary_user, nation=england)
+            phase = Phase.objects.create(
+                game=game,
+                variant=classical_variant,
+                season="Fall",
+                year=1905,
+                type=PhaseType.ADJUSTMENT,
+                ordinal=1,
+            )
+            Victory.objects.create(game=game, winning_phase=phase).members.set(
+                [member]
+            )
+            RatingResult.objects.create(
+                member=member,
+                rating_before=1500,
+                deviation_before=350,
+                rating_after=1520,
+                deviation_after=310,
+                handicap=0,
+            )
+
+        add_won_rated_game("First Game")
+        with CaptureQueriesContext(connection) as one_game:
+            self._list(authenticated_client, secondary_user)
+        add_won_rated_game("Second Game")
+        with CaptureQueriesContext(connection) as two_games:
+            response = self._list(authenticated_client, secondary_user)
+
+        assert response.data["count"] == 2
+        assert len(two_games.captured_queries) == len(one_game.captured_queries)
+
+    @pytest.mark.django_db
+    def test_requires_authentication(self, unauthenticated_client, secondary_user):
+        response = self._list(unauthenticated_client, secondary_user)
+
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
 
 class TestCanCreateCommittedGame:

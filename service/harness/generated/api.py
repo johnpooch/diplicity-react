@@ -428,6 +428,17 @@ class Province(TypedDict):
     named_coast_ids: list[str]
 
 
+class PublicUserGame(TypedDict):
+    game_id: str
+    game_name: str
+    variant_id: str
+    variant_name: str
+    nation: str | None
+    participation_status: ParticipationStatusEnum
+    rating_change: int | None
+    finished_at: str | None
+
+
 class RatingOpponent(TypedDict):
     id: int
     user_id: int | None
@@ -872,6 +883,13 @@ class MyGameState(TypedDict):
 class OrderResolution(TypedDict):
     status: str
     by: Province | None
+
+
+class PaginatedPublicUserGameList(TypedDict):
+    count: int
+    next: NotRequired[str | None]
+    previous: NotRequired[str | None]
+    results: list[PublicUserGame]
 
 
 class PatchedMemberWithdraw(TypedDict):

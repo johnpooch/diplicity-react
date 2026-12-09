@@ -1371,6 +1371,29 @@ export interface PaginatedMyGameList {
   results: MyGame[];
 }
 
+export interface PublicUserGame {
+  readonly gameId: string;
+  readonly gameName: string;
+  readonly variantId: string;
+  readonly variantName: string;
+  /** @nullable */
+  readonly nation: string | null;
+  readonly participationStatus: ParticipationStatusEnum;
+  /** @nullable */
+  readonly ratingChange: number | null;
+  /** @nullable */
+  readonly finishedAt: string | null;
+}
+
+export interface PaginatedPublicUserGameList {
+  count: number;
+  /** @nullable */
+  next?: string | null;
+  /** @nullable */
+  previous?: string | null;
+  results: PublicUserGame[];
+}
+
 export interface PasswordReset {
   email: string;
 }
@@ -1999,6 +2022,17 @@ export const ModerationReportsListStatus = {
   pending: "pending",
   rejected: "rejected",
 } as const;
+
+export type UsersGamesListParams = {
+  /**
+   * A page number within the paginated result set.
+   */
+  page?: number;
+  /**
+   * Number of results to return per page.
+   */
+  page_size?: number;
+};
 
 /**
  * OpenApi3 schema for this API. Format can be selected via content negotiation.
@@ -14913,6 +14947,281 @@ export function useUsersRetrieveSuspense<
   queryKey: DataTag<QueryKey, TData, TError>;
 } {
   const queryOptions = getUsersRetrieveSuspenseQueryOptions(userId, options);
+
+  const query = useSuspenseQuery(
+    queryOptions,
+    queryClient
+  ) as UseSuspenseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const usersGamesList = (
+  userId: number,
+  params?: UsersGamesListParams,
+  signal?: AbortSignal
+) => {
+  return customInstance<PaginatedPublicUserGameList>({
+    url: `/users/${userId}/games/`,
+    method: "GET",
+    params,
+    signal,
+  });
+};
+
+export const getUsersGamesListQueryKey = (
+  userId: number,
+  params?: UsersGamesListParams
+) => {
+  return [`/users/${userId}/games/`, ...(params ? [params] : [])] as const;
+};
+
+export const getUsersGamesListQueryOptions = <
+  TData = Awaited<ReturnType<typeof usersGamesList>>,
+  TError = unknown,
+>(
+  userId: number,
+  params?: UsersGamesListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof usersGamesList>>, TError, TData>
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getUsersGamesListQueryKey(userId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof usersGamesList>>> = ({
+    signal,
+  }) => usersGamesList(userId, params, signal);
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!userId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof usersGamesList>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type UsersGamesListQueryResult = NonNullable<
+  Awaited<ReturnType<typeof usersGamesList>>
+>;
+export type UsersGamesListQueryError = unknown;
+
+export function useUsersGamesList<
+  TData = Awaited<ReturnType<typeof usersGamesList>>,
+  TError = unknown,
+>(
+  userId: number,
+  params: undefined | UsersGamesListParams,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof usersGamesList>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof usersGamesList>>,
+          TError,
+          Awaited<ReturnType<typeof usersGamesList>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useUsersGamesList<
+  TData = Awaited<ReturnType<typeof usersGamesList>>,
+  TError = unknown,
+>(
+  userId: number,
+  params?: UsersGamesListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof usersGamesList>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof usersGamesList>>,
+          TError,
+          Awaited<ReturnType<typeof usersGamesList>>
+        >,
+        "initialData"
+      >;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useUsersGamesList<
+  TData = Awaited<ReturnType<typeof usersGamesList>>,
+  TError = unknown,
+>(
+  userId: number,
+  params?: UsersGamesListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof usersGamesList>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useUsersGamesList<
+  TData = Awaited<ReturnType<typeof usersGamesList>>,
+  TError = unknown,
+>(
+  userId: number,
+  params?: UsersGamesListParams,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof usersGamesList>>, TError, TData>
+    >;
+  },
+  queryClient?: QueryClient
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getUsersGamesListQueryOptions(userId, params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getUsersGamesListSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof usersGamesList>>,
+  TError = unknown,
+>(
+  userId: number,
+  params?: UsersGamesListParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof usersGamesList>>,
+        TError,
+        TData
+      >
+    >;
+  }
+) => {
+  const { query: queryOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getUsersGamesListQueryKey(userId, params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof usersGamesList>>> = ({
+    signal,
+  }) => usersGamesList(userId, params, signal);
+
+  return { queryKey, queryFn, ...queryOptions } as UseSuspenseQueryOptions<
+    Awaited<ReturnType<typeof usersGamesList>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type UsersGamesListSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof usersGamesList>>
+>;
+export type UsersGamesListSuspenseQueryError = unknown;
+
+export function useUsersGamesListSuspense<
+  TData = Awaited<ReturnType<typeof usersGamesList>>,
+  TError = unknown,
+>(
+  userId: number,
+  params: undefined | UsersGamesListParams,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof usersGamesList>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useUsersGamesListSuspense<
+  TData = Awaited<ReturnType<typeof usersGamesList>>,
+  TError = unknown,
+>(
+  userId: number,
+  params?: UsersGamesListParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof usersGamesList>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+export function useUsersGamesListSuspense<
+  TData = Awaited<ReturnType<typeof usersGamesList>>,
+  TError = unknown,
+>(
+  userId: number,
+  params?: UsersGamesListParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof usersGamesList>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+};
+
+export function useUsersGamesListSuspense<
+  TData = Awaited<ReturnType<typeof usersGamesList>>,
+  TError = unknown,
+>(
+  userId: number,
+  params?: UsersGamesListParams,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<
+        Awaited<ReturnType<typeof usersGamesList>>,
+        TError,
+        TData
+      >
+    >;
+  },
+  queryClient?: QueryClient
+): UseSuspenseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, TData, TError>;
+} {
+  const queryOptions = getUsersGamesListSuspenseQueryOptions(
+    userId,
+    params,
+    options
+  );
 
   const query = useSuspenseQuery(
     queryOptions,
