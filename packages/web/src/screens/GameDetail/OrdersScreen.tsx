@@ -2,6 +2,7 @@ import React, { Suspense, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import {
+  AlertTriangle,
   Trash2,
   CheckSquare,
   Play,
@@ -239,7 +240,21 @@ const OrderRow: React.FC<{
     <ListItem
       leading={<OrderMedia order={item.order} isActivePhase={isActivePhase} />}
       title={title}
-      subtitle={item.order ? item.order.summary : "Order not provided"}
+      subtitle={
+        item.order ? (
+          <>
+            {item.order.summary}
+            {item.order.warning && (
+              <span className="flex items-center gap-1 text-amber-600">
+                <AlertTriangle className="size-3 shrink-0" aria-hidden />
+                <span className="truncate">{item.order.warning}</span>
+              </span>
+            )}
+          </>
+        ) : (
+          "Order not provided"
+        )
+      }
       muted={!item.order && isActivePhase}
       trailing={
         resolutionStatus && (

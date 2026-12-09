@@ -132,6 +132,7 @@ function order(variant: Variant, spec: OrderSpec): Order {
     step: "completed",
     title,
     summary: title,
+    warning: null,
   };
 }
 
