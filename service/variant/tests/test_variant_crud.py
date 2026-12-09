@@ -291,6 +291,26 @@ def test_create_variant_with_only_nation_targets(
             "UNKNOWN_NATION",
             id="unknown_nation",
         ),
+        pytest.param(
+            [
+                {
+                    "type": "supply-center-lead",
+                    "schedule": [{"in": 2002, "lead": 3}, {"in": 2002, "lead": 4}],
+                }
+            ],
+            "DUPLICATE_LEAD_YEAR",
+            id="duplicate_lead_in_year",
+        ),
+        pytest.param(
+            [
+                {
+                    "type": "supply-center-lead",
+                    "schedule": [{"from": 2002, "lead": 3}, {"from": 2002, "lead": 4}],
+                }
+            ],
+            "DUPLICATE_LEAD_YEAR",
+            id="duplicate_lead_from_year",
+        ),
     ],
 )
 def test_create_variant_rejects_invalid_supply_center_targets(
@@ -307,6 +327,27 @@ def test_create_variant_rejects_invalid_supply_center_targets(
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert [error["code"] for error in response.data["dvar"]] == [code]
     assert not Variant.objects.filter(id__endswith="invalid-targets").exists()
+
+
+@pytest.mark.django_db
+def test_create_variant_accepts_supply_center_lead(
+    authenticated_client, classical_dvar, classical_dsvg
+):
+    dvar = copy.deepcopy(classical_dvar)
+    dvar["id"] = "lead-schedule"
+    dvar["victoryConditions"] = [
+        {"type": "supply-center-majority", "supplyCenters": 18},
+        {
+            "type": "supply-center-lead",
+            "schedule": [{"from": 2001, "lead": 20}, {"in": 2001, "lead": 5}],
+        },
+    ]
+    response = authenticated_client.post(
+        reverse("variant-list"),
+        _dvar_upload(dvar, classical_dsvg),
+        format="multipart",
+    )
+    assert response.status_code == status.HTTP_201_CREATED, response.data
 
 
 @pytest.mark.django_db
