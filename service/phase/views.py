@@ -11,13 +11,14 @@ from common.permissions import (
 )
 from common.views import (
     CompletedPhaseCacheMixin,
+    LoaderDetailView,
+    LoaderListView,
     SelectedGameMixin,
     SelectedPhaseMixin,
     CurrentGameMemberMixin,
 )
 from rest_framework.response import Response
-from member.models import Member
-from province.models import Province
+from .loaders import PhaseStateLoader
 from .models import Phase
 from .serializers import (
     PhaseStateSerializer,
@@ -46,27 +47,26 @@ class PhaseStateUpdateView(
         game = self.get_game()
         member = self.get_current_game_member()
         current_phase = game.current_phase
-        return current_phase.phase_states.with_member_data().get(member=member)
+        return current_phase.phase_states.get(member=member)
+
+    def perform_update(self, serializer):
+        super().perform_update(serializer)
+        serializer.instance = PhaseStateLoader.get(
+            serializer.instance.pk, self.request.user
+        )
 
 
-class PhaseStateListView(SelectedGameMixin, generics.ListAPIView):
+class PhaseStateListView(SelectedGameMixin, LoaderListView):
     permission_classes = [permissions.IsAuthenticated]
     serializer_class = PhaseStateSerializer
 
     def get_queryset(self):
-        game = self.get_game()
-        current_phase = game.current_phase
-        return current_phase.phase_states.filter(
-            member__user=self.request.user
-        ).with_member_data()
-
-    def list(self, request, *args, **kwargs):
-        phase_states = list(self.get_queryset())
-        Member.objects.hydrate_commitment_totals(
-            [phase_state.member for phase_state in phase_states]
+        current_phase = self.get_game().current_phase
+        return (
+            super()
+            .get_queryset()
+            .filter(phase_id=current_phase.id, member__user=self.request.user)
         )
-        serializer = self.get_serializer(phase_states, many=True)
-        return Response(serializer.data)
 
 
 class PhaseListView(SelectedGameMixin, generics.ListAPIView):
@@ -91,9 +91,7 @@ class PhaseListView(SelectedGameMixin, generics.ListAPIView):
         )
 
 
-class PhaseRetrieveView(
-    CompletedPhaseCacheMixin, SelectedPhaseMixin, generics.RetrieveAPIView
-):
+class PhaseRetrieveView(CompletedPhaseCacheMixin, SelectedPhaseMixin, LoaderDetailView):
     """Retrieve a phase with its units, supply centers and province ownership."""
 
     permission_classes = [permissions.AllowAny]
@@ -101,14 +99,6 @@ class PhaseRetrieveView(
     lookup_field = "id"
     lookup_url_kwarg = "phase_id"
     completed_phase_etag_salt = "phase"
-
-    def get_queryset(self):
-        return Phase.objects.with_retrieve_data()
-
-    def get_object(self):
-        phase = super().get_object()
-        phase.variant_provinces = Province.objects.cached_for_variant(phase.variant)
-        return phase
 
 
 class PhaseResolveView(SelectedGameMixin, views.APIView):

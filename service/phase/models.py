@@ -37,6 +37,9 @@ from emit import emit
 
 
 class PhaseQuerySet(models.QuerySet):
+    def visible_to(self, actor):
+        return self
+
     def with_related_data(self):
         return self.select_related("variant", "game").prefetch_related(
             "units__nation__flag",
@@ -1120,14 +1123,8 @@ class Phase(BaseModel):
 
 
 class PhaseStateQuerySet(models.QuerySet):
-    def with_member_data(self):
-        return self.select_related(
-            "member__nation",
-            "member__game",
-            "member__user__profile__uploaded_picture",
-            "member__user__bot",
-            "member__rating_result",
-        ).prefetch_related("member__nation_preferences__nation")
+    def visible_to(self, actor):
+        return self
 
 
 class PhaseState(BaseModel):
@@ -1154,6 +1151,12 @@ class PhaseState(BaseModel):
     def __str__(self):
         username = self.member.user.username if self.member.user else "Deleted User"
         return f"{username} - {self.phase.name}"
+
+    @property
+    def max_orders(self) -> int | None:
+        if self.phase.type != PhaseType.ADJUSTMENT:
+            return None
+        return self.max_allowed_adjustment_orders()
 
     def max_allowed_adjustment_orders(self):
         if self.phase.type != PhaseType.ADJUSTMENT:
