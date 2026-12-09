@@ -1,3 +1,4 @@
+from django.apps import apps
 from django.db import IntegrityError, models, transaction
 from django.db.models import (
     Q,
@@ -29,7 +30,7 @@ class ChannelQuerySet(models.QuerySet):
 
     def accessible_to_member(self, member, game):
         queryset = self.filter(game=game)
-        if member is None:
+        if member is None or not member.occupied:
             return queryset.filter(private=False)
         return queryset.filter(Q(private=False) | Q(members=member)).distinct()
 
@@ -283,7 +284,10 @@ class ChannelMessageQuerySet(models.QuerySet):
                 member__user=user,
             ).values("last_read_at")[:1]
         )
+        Member = apps.get_model("member", "Member")
         return self.filter(
+            Q(channel__private=False)
+            | Q(channel__member_channels__member__in=Member.objects.occupied()),
             channel__member_channels__member__user=user,
             created_at__gt=last_read_subquery,
         ).exclude(sender__user=user)
