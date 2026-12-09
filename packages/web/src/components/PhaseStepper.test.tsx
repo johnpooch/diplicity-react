@@ -75,4 +75,15 @@ describe("PhaseStepperStatus", () => {
     expect(screen.getByText("Resolved")).toBeInTheDocument();
     expect(screen.queryByText(/remaining/)).not.toBeInTheDocument();
   });
+
+  it("shows paused in place of the countdown on a resolved phase", () => {
+    useGameRetrieveSuspense.mockReturnValue({
+      data: { isPaused: true, currentPhaseId: 2 },
+    });
+    renderStatus(1);
+
+    expect(screen.getByText("Resolved")).toBeInTheDocument();
+    expect(screen.getByText("Paused")).toBeInTheDocument();
+    expect(screen.queryByText(/remaining/)).not.toBeInTheDocument();
+  });
 });
