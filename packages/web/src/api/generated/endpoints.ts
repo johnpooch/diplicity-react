@@ -136,7 +136,7 @@ export interface ChannelMember {
 
 export interface ChannelMessage {
   readonly id: number;
-  /** @maxLength 500 */
+  /** @maxLength 2000 */
   body: string;
   /** @nullable */
   clientMessageId?: string | null;
