@@ -253,6 +253,7 @@ export const CommitmentBandEnum = {
  * `early_withdrawal` - Early withdrawal
  * `late_withdrawal` - Late withdrawal
  * `muster_no_show` - Muster no-show
+ * `against_bots_only` - Against bots only
  */
 export type CommitmentEventKindEnum =
   (typeof CommitmentEventKindEnum)[keyof typeof CommitmentEventKindEnum];
@@ -264,6 +265,7 @@ export const CommitmentEventKindEnum = {
   early_withdrawal: "early_withdrawal",
   late_withdrawal: "late_withdrawal",
   muster_no_show: "muster_no_show",
+  against_bots_only: "against_bots_only",
 } as const;
 
 export interface CommitmentBreakdown {

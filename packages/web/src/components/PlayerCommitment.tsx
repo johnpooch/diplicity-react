@@ -44,6 +44,8 @@ const breakdownLabel = ({ kind, count }: CommitmentBreakdown) => {
       return "Withdrew early";
     case "late_withdrawal":
       return "Withdrew late";
+    case "against_bots_only":
+      return "Against bots only";
   }
 };
 

@@ -2971,6 +2971,20 @@ class TestMemberWithdrawView:
         ]
 
     @pytest.mark.django_db
+    def test_withdrawal_with_no_other_human_playing_records_against_bots_only(
+        self, active_game_factory
+    ):
+        game = active_game_factory()
+        member = _non_admin_player(game)
+        game.members.exclude(id=member.id).update(withdrawn_at=timezone.now())
+
+        _withdraw(game, member)
+
+        assert list(member.commitment_entries.values_list("kind", flat=True)) == [
+            CommitmentEvent.AGAINST_BOTS_ONLY
+        ]
+
+    @pytest.mark.django_db
     def test_withdrawal_records_no_commitment_in_a_private_game(
         self, active_game_factory
     ):
