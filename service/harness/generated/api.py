@@ -394,6 +394,7 @@ class PatchedUserProfile(TypedDict):
     email: NotRequired[str]
     can_create_bot_games: NotRequired[bool]
     is_moderator: NotRequired[bool]
+    etiquette_guide_seen: NotRequired[bool]
     can_create_committed_game: NotRequired[bool]
 
 
@@ -570,6 +571,7 @@ class UserProfile(TypedDict):
     email: str
     can_create_bot_games: bool
     is_moderator: bool
+    etiquette_guide_seen: NotRequired[bool]
     can_create_committed_game: bool
 
 

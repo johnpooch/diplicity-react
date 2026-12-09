@@ -77,6 +77,7 @@ class TestGoogleAuthView:
         user_profile = UserProfile.objects.get(user__email="test@example.com")
         assert user_profile.picture == "http://example.com/picture.jpg"
         assert user_profile.name == "Test User"
+        assert user_profile.etiquette_guide_seen is False
 
     def test_existing_user_sign_in(
         self, unauthenticated_client, mock_google_auth, mock_refresh_token
@@ -982,6 +983,7 @@ class TestRegisterView:
 
         profile = UserProfile.objects.get(user=user)
         assert profile.name == "New Player"
+        assert profile.etiquette_guide_seen is False
 
     def test_duplicate_email_returns_400(self, unauthenticated_client, mock_send_email):
         User.objects.create_user(

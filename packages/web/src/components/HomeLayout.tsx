@@ -18,6 +18,7 @@ import { Navigation } from "@/components/Navigation";
 import { SidebarUserArea } from "@/components/SidebarUserArea";
 import { SafeAreaView } from "@/components/SafeAreaView";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { EtiquetteGuideDialog } from "@/components/EtiquetteGuideDialog";
 import { useUserRetrieveSuspense } from "@/api/generated/endpoints";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
@@ -110,6 +111,9 @@ const HomeLayout: React.FC<HomeLayoutProps> = ({ children, className }) => {
         )}
       >
         <OfflineBanner />
+        <Suspense fallback={null}>
+          <EtiquetteGuideDialog />
+        </Suspense>
         <div className="flex items-stretch flex-1 min-h-0 w-full">
           {/* Left Sidebar - ShadCN Sidebar with collapsible functionality */}
           <Sidebar collapsible="icon">

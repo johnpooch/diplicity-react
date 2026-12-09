@@ -55,6 +55,7 @@ class UserProfile(BaseModel):
         default=UserKind.HUMAN,
     )
     is_moderator = models.BooleanField(default=False, db_default=False)
+    etiquette_guide_seen = models.BooleanField(default=False, db_default=True)
 
     @property
     def is_bot(self):

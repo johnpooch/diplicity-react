@@ -1415,6 +1415,7 @@ export interface PatchedUserProfile {
   readonly email?: string;
   readonly canCreateBotGames?: boolean;
   readonly isModerator?: boolean;
+  etiquetteGuideSeen?: boolean;
   readonly canCreateCommittedGame?: boolean;
 }
 
@@ -1632,6 +1633,7 @@ export interface UserProfile {
   readonly email: string;
   readonly canCreateBotGames: boolean;
   readonly isModerator: boolean;
+  etiquetteGuideSeen?: boolean;
   readonly canCreateCommittedGame: boolean;
 }
 

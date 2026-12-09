@@ -5,6 +5,7 @@ import pytest
 from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -62,6 +63,29 @@ class TestUserProfileRetrieveView:
 
         assert response.status_code == status.HTTP_200_OK
         assert response.data["is_moderator"] is True
+
+    @pytest.mark.django_db
+    def test_new_account_has_not_seen_etiquette_guide(
+        self, user_factory, authenticated_client_factory
+    ):
+        user = user_factory()
+
+        response = authenticated_client_factory(user).get(reverse("user-profile"))
+
+        assert response.data["etiquette_guide_seen"] is False
+
+    @pytest.mark.django_db
+    def test_account_from_before_the_guide_has_seen_it(self):
+        user = User.objects.create_user(username="veteran", password="testpass123")
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "INSERT INTO user_profile_userprofile "
+                "(user_id, name, kind, created_at, updated_at) "
+                "VALUES (%s, 'Veteran', 'human', NOW(), NOW())",
+                [user.id],
+            )
+
+        assert UserProfile.objects.get(user=user).etiquette_guide_seen is True
 
     @pytest.mark.django_db
     def test_retrieve_user_profile_unauthenticated(self, unauthenticated_client):
@@ -540,6 +564,30 @@ class TestUserProfileUpdateView:
             response = authenticated_client.patch(url, {"name": name}, format="json")
             assert response.status_code == status.HTTP_200_OK
             assert response.data["name"] == name
+
+    @pytest.mark.django_db
+    def test_dismissing_etiquette_guide_records_it_on_the_account(
+        self, user_factory, authenticated_client_factory
+    ):
+        user = user_factory()
+        client = authenticated_client_factory(user)
+
+        response = client.patch(
+            reverse("user-profile-update"),
+            {"etiquette_guide_seen": True},
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["etiquette_guide_seen"] is True
+        user.profile.refresh_from_db()
+        assert user.profile.etiquette_guide_seen is True
+        assert (
+            authenticated_client_factory(user)
+            .get(reverse("user-profile"))
+            .data["etiquette_guide_seen"]
+            is True
+        )
 
     @pytest.mark.django_db
     def test_update_user_profile_unauthenticated(self, unauthenticated_client):

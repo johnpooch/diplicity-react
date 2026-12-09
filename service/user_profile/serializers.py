@@ -34,6 +34,7 @@ class UserProfileSerializer(PictureUrlMixin, serializers.Serializer):
     email = serializers.CharField(source="user.email", read_only=True)
     can_create_bot_games = serializers.SerializerMethodField()
     is_moderator = serializers.BooleanField(read_only=True)
+    etiquette_guide_seen = serializers.BooleanField(required=False)
     can_create_committed_game = serializers.SerializerMethodField()
 
     @extend_schema_field(serializers.BooleanField)
@@ -60,6 +61,9 @@ class UserProfileSerializer(PictureUrlMixin, serializers.Serializer):
 
     def update(self, instance, validated_data):
         instance.name = validated_data.get("name", instance.name)
+        instance.etiquette_guide_seen = validated_data.get(
+            "etiquette_guide_seen", instance.etiquette_guide_seen
+        )
         instance.save()
         return instance
 
