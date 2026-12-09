@@ -185,7 +185,7 @@ export const PlayerProfileContent: React.FC<PlayerProfileContentProps> = ({
         name={
           <div className="flex items-center gap-2">
             <h2 className="font-medium truncate">{profile.name}</h2>
-            {isBot && <BotBadge />}
+            {isBot && <BotBadge botKind={profile.botKind} />}
           </div>
         }
         joined={

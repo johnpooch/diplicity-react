@@ -170,7 +170,7 @@ const PlayerCard: React.FC<PlayerCardProps> = ({ member, profilePath }) => {
         {subtitle && (
           <p className="text-sm text-muted-foreground truncate">{subtitle}</p>
         )}
-        {member.isBot && <BotBadge className="mt-1" />}
+        {member.isBot && <BotBadge botKind={member.botKind} className="mt-1" />}
       </div>
       {member.supplyCenterCount !== null && member.unitCount !== null && (
         <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
