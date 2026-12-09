@@ -1225,9 +1225,6 @@ class Game(BaseModel):
         if self.sandbox:
             return False
 
-        if self.game_master_id is not None and not hasattr(self.game_master, "bot"):
-            return False
-
         remaining = list(
             self.members.players()
             .not_replaced()
@@ -1237,7 +1234,10 @@ class Game(BaseModel):
         if not remaining:
             return False
 
-        return all(m.vacant or m.is_bot for m in remaining)
+        human_game_master = self.game_master_id is not None and not hasattr(
+            self.game_master, "bot"
+        )
+        return all(m.vacant or (m.is_bot and not human_game_master) for m in remaining)
 
     def winner_members(self):
         victory = Victory.objects.filter(game=self).prefetch_related("members").first()
