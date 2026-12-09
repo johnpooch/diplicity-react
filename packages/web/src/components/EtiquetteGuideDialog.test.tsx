@@ -11,6 +11,7 @@ import { EtiquetteGuideDialog } from "./EtiquetteGuideDialog";
 
 const updateProfile = vi.fn();
 const userProfile = vi.fn();
+let isPending: boolean;
 
 const profile: UserProfile = {
   id: 1,
@@ -27,7 +28,7 @@ const profile: UserProfile = {
 vi.mock("@/api/generated/endpoints", async importOriginal => ({
   ...(await importOriginal<typeof import("@/api/generated/endpoints")>()),
   useUserRetrieveSuspense: () => ({ data: userProfile() }),
-  useUserUpdatePartialUpdate: () => ({ mutateAsync: updateProfile }),
+  useUserUpdatePartialUpdate: () => ({ mutateAsync: updateProfile, isPending }),
 }));
 
 const renderDialog = (queryClient = new QueryClient()) =>
@@ -42,6 +43,7 @@ const renderDialog = (queryClient = new QueryClient()) =>
 describe("EtiquetteGuideDialog", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    isPending = false;
     userProfile.mockReturnValue(profile);
     updateProfile.mockResolvedValue({ ...profile, etiquetteGuideSeen: true });
   });
@@ -78,5 +80,12 @@ describe("EtiquetteGuideDialog", () => {
         queryClient.getQueryData<UserProfile>(getUserRetrieveQueryKey())
       ).toMatchObject({ etiquetteGuideSeen: true })
     );
+  });
+
+  it("disables dismissing while the save is in flight", () => {
+    isPending = true;
+    renderDialog();
+
+    expect(screen.getByRole("button", { name: "Got it" })).toBeDisabled();
   });
 });

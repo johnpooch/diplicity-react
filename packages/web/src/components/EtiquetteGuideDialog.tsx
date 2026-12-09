@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -59,7 +60,15 @@ export const EtiquetteGuideDialog: React.FC = () => {
           for what is and isn't allowed.
         </p>
         <AlertDialogFooter>
-          <AlertDialogAction onClick={handleDismiss}>Got it</AlertDialogAction>
+          <AlertDialogAction
+            disabled={updateProfileMutation.isPending}
+            onClick={handleDismiss}
+          >
+            {updateProfileMutation.isPending && (
+              <Loader2 className="size-4 animate-spin" />
+            )}
+            Got it
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

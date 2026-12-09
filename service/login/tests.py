@@ -477,6 +477,7 @@ class TestAppleAuthView:
 
         user_profile = UserProfile.objects.get(user__email="apple@example.com")
         assert user_profile.name == "John Doe"
+        assert user_profile.etiquette_guide_seen is False
 
     def test_creates_new_user_without_name(
         self, unauthenticated_client, mock_apple_auth, mock_refresh_token
