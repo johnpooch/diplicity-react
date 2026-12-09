@@ -3327,7 +3327,6 @@ class TestChannelMessageCharLimit:
         authenticated_client,
         active_game_with_private_channel,
         in_memory_procrastinate,
-        settings,
     ):
         channel = Channel.objects.get(
             game=active_game_with_private_channel, private=True
@@ -3336,12 +3335,10 @@ class TestChannelMessageCharLimit:
             "channel-message-create",
             args=[active_game_with_private_channel.id, channel.id],
         )
-        response = authenticated_client.post(
-            url, {"body": "x" * (settings.CHAT_MESSAGE_MAX_CHARS + 1)}, format="json"
-        )
+        response = authenticated_client.post(url, {"body": "x" * 2001}, format="json")
         assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert (
-            f"{settings.CHAT_MESSAGE_MAX_CHARS} characters" in response.data["body"][0]
+        assert response.data["body"][0] == (
+            "Messages cannot be longer than 2000 characters."
         )
 
     @pytest.mark.django_db
@@ -3350,7 +3347,6 @@ class TestChannelMessageCharLimit:
         authenticated_client,
         active_game_with_private_channel,
         in_memory_procrastinate,
-        settings,
     ):
         channel = Channel.objects.get(
             game=active_game_with_private_channel, private=True
@@ -3359,9 +3355,7 @@ class TestChannelMessageCharLimit:
             "channel-message-create",
             args=[active_game_with_private_channel.id, channel.id],
         )
-        response = authenticated_client.post(
-            url, {"body": "x" * settings.CHAT_MESSAGE_MAX_CHARS}, format="json"
-        )
+        response = authenticated_client.post(url, {"body": "x" * 2000}, format="json")
         assert response.status_code == status.HTTP_201_CREATED
 
 
