@@ -1189,7 +1189,7 @@ class Game(BaseModel):
         candidates = [
             member
             for member in self.members.players()
-            .filter(user__isnull=False)
+            .humans()
             .exclude(user_id=self.admin_id)
             if member.occupied
         ]
@@ -1226,12 +1226,15 @@ class Game(BaseModel):
             return False
 
         remaining = list(
-            self.members.players().not_replaced().filter(eliminated_at__isnull=True)
+            self.members.players()
+            .not_replaced()
+            .filter(eliminated_at__isnull=True)
+            .select_related("user__bot")
         )
         if not remaining:
             return False
 
-        return all(m.vacant for m in remaining)
+        return all(m.vacant or m.is_bot for m in remaining)
 
     def winner_members(self):
         victory = Victory.objects.filter(game=self).prefetch_related("members").first()
