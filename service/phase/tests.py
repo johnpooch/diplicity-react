@@ -6108,7 +6108,22 @@ class TestCommitmentLedger:
         self._resolve(italy_vs_germany_phase_with_orders, mock_adjudication_data_basic)
 
         assert self._ledger(germany) == ([], 0, 0)
-        assert self._ledger(italy) == ([CommitmentEvent.SUBMITTED], 1, 1)
+        assert self._ledger(italy) == ([], 0, 0)
+
+    @pytest.mark.django_db
+    @pytest.mark.parametrize(
+        "departure", ["civil_disorder_at", "withdrawn_at", "eliminated_at"]
+    )
+    def test_phase_with_no_other_human_playing_is_not_recorded(
+        self, italy_vs_germany_phase_with_orders, mock_adjudication_data_basic, departure
+    ):
+        italy, germany = self._rate(italy_vs_germany_phase_with_orders)
+        Member.objects.filter(id=germany.id).update(**{departure: timezone.now()})
+        Order.objects.filter(phase_state__member=italy).delete()
+
+        self._resolve(italy_vs_germany_phase_with_orders, mock_adjudication_data_basic)
+
+        assert self._ledger(italy) == ([], 0, 0)
 
     @pytest.mark.django_db
     def test_total_sums_squares_across_games(
