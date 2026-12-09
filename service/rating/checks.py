@@ -1,8 +1,9 @@
-from django.db.models import Max, Min
+from django.db.models import Count, Max, Min
 
 from common.checks import Check
 
 MINIMUM_YEARS = 2
+MINIMUM_HUMAN_SEATS = 2
 
 
 class HasPlayedMinimumYearsCheck(Check):
@@ -11,6 +12,16 @@ class HasPlayedMinimumYearsCheck(Check):
         if years["first"] is None:
             return False
         return years["last"] - years["first"] >= MINIMUM_YEARS
+
+
+class HasMinimumHumanSeatsCheck(Check):
+    def check(self, game, actor):
+        seats = (
+            game.members.players()
+            .humans()
+            .aggregate(seats=Count("nation", distinct=True))
+        )
+        return seats["seats"] >= MINIMUM_HUMAN_SEATS
 
 
 class IsUnratedCheck(Check):
