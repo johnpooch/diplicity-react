@@ -7,6 +7,7 @@ import type {
   ChannelMember,
   ChannelMessage,
   GameRetrieve,
+  Member,
 } from "@/api/generated/endpoints";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ChannelScreen } from "./ChannelScreen";
@@ -35,7 +36,7 @@ const game = {
   pressType: "full_press",
   variantId: "classical",
   gameMaster: null,
-  members: [],
+  members: [{ isCurrentUser: true, nation: "England" } as Partial<Member> as Member],
 } as Partial<GameRetrieve> as GameRetrieve;
 
 vi.mock("@/api/generated/endpoints", async importOriginal => ({
@@ -142,5 +143,12 @@ describe("ChannelScreen", () => {
     await screen.findByText("Hello from Alice");
     expect(container.querySelector('img[src="/england.svg"]')).toBeInTheDocument();
     expect(container.querySelector('img[src="/alice.png"]')).not.toBeInTheDocument();
+  });
+
+  it("limits messages to 2000 characters", async () => {
+    messages = [];
+    renderScreen();
+
+    expect(await screen.findByPlaceholderText("Type a message")).toHaveAttribute("maxLength", "2000");
   });
 });
