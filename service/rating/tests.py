@@ -575,6 +575,21 @@ class TestRateGame:
         assert not RatingResult.objects.exists()
 
     @pytest.mark.django_db
+    def test_skips_games_whose_only_human_seat_changed_hands(
+        self, ranked_game_factory, user_factory
+    ):
+        game = ranked_game_factory()
+        [winner] = _victors(game)
+        bots = Bot.objects.filter(kind=BotKind.BASIC)
+        for member, bot in zip(_losers(game), bots):
+            member.user = bot.user
+            member.save(update_fields=["user"])
+        _replace(winner, user_factory)
+
+        assert RatingResult.objects.rate_game(game) is None
+        assert not RatingResult.objects.exists()
+
+    @pytest.mark.django_db
     def test_counts_the_seat_of_a_human_who_left(
         self, ranked_game_factory, user_factory
     ):
