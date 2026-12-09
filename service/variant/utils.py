@@ -1291,10 +1291,16 @@ def update_variant_from_dvar(variant, dvar):
     from nation.models import Nation, NationFlag
     from phase.models import Phase
     from province.models import Province
+    from rating.models import NationHandicap
 
     flag_snapshot = dict(
         NationFlag.objects.filter(nation__variant=variant).values_list(
             "nation__nation_id", "svg"
+        )
+    )
+    handicap_snapshot = dict(
+        NationHandicap.objects.filter(nation__variant=variant).values_list(
+            "nation__nation_id", "offset"
         )
     )
 
@@ -1332,6 +1338,13 @@ def update_variant_from_dvar(variant, dvar):
             if nation is not None:
                 NationFlag.objects.create(nation=nation, svg=svg)
 
+    NationHandicap.objects.bulk_create(
+        NationHandicap(nation=nation, offset=handicap_snapshot[nation.nation_id])
+        for nation in Nation.objects.filter(
+            variant=variant, nation_id__in=handicap_snapshot.keys()
+        )
+    )
+
     return variant
 
 
@@ -1342,6 +1355,7 @@ class SafeReplacementError:
 
 
 def validate_safe_replacement(variant, dvar):
+    from game.models import Game
     from supply_center.models import SupplyCenter
     from unit.models import Unit
 
@@ -1375,6 +1389,20 @@ def validate_safe_replacement(variant, dvar):
                 f"Nation '{nation_id}' exists in the variant but is missing from the new DVAR.",
             )
         )
+
+    if Game.objects.filter(variant=variant).exists():
+        old_nation_names = dict(variant.nations.values_list("nation_id", "name"))
+        for nation in sorted(dvar["nations"], key=lambda nation: nation["id"]):
+            old_name = old_nation_names.get(nation["id"])
+            if old_name is not None and old_name != nation["name"]:
+                errors.append(
+                    SafeReplacementError(
+                        "NATION_RENAMED",
+                        f"Nation '{nation['id']}' is used by games; "
+                        f"its name cannot change "
+                        f"(was {old_name!r}, now {nation['name']!r}).",
+                    )
+                )
 
     old_provinces = {
         province.province_id: province for province in variant.provinces.all()

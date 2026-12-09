@@ -4,6 +4,7 @@ from django.apps import apps
 from common.constants import GameStatus, PressType, VariantStatus
 from common.policies import Refused
 from common.views import resolve_game
+from game.checks import HasNoSharedGamesCheck
 from member.checks import MeetsCommitmentRequirementCheck
 from user_profile.utils import user_can_use_bot_opponent
 
@@ -301,3 +302,13 @@ class IsOwnedDraftForWrite(BasePermission):
             and variant.owner_id is not None
             and variant.owner_id == request.user.id
         )
+
+
+class HasNoSharedGames(BasePermission):
+    def has_object_permission(self, request, view, obj):
+        if request.method in SAFE_METHODS:
+            return True
+        decision = HasNoSharedGamesCheck.decide(obj, request.user)
+        if not decision:
+            raise Refused(decision)
+        return True
