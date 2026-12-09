@@ -475,6 +475,36 @@ def test_update_own_draft_with_shared_game_refused(
 
 
 @pytest.mark.django_db
+def test_update_own_draft_deletes_sandbox_games(
+    authenticated_client, primary_user, classical_dvar, classical_dsvg
+):
+    from game.models import Game
+
+    dvar = copy.deepcopy(classical_dvar)
+    dvar["id"] = "sandbox-update"
+    create_response = authenticated_client.post(
+        reverse("variant-list"),
+        _dvar_upload(dvar, classical_dsvg),
+        format="multipart",
+    )
+    variant_id = create_response.data["id"]
+    Game.objects.create_sandbox(
+        user=primary_user,
+        name="Test Sandbox",
+        variant=Variant.objects.get(id=variant_id),
+    )
+
+    update_response = authenticated_client.put(
+        reverse("variant-detail", kwargs={"pk": variant_id}),
+        _dvar_upload(dvar, classical_dsvg),
+        format="multipart",
+    )
+
+    assert update_response.status_code == status.HTTP_200_OK, update_response.data
+    assert not Game.objects.filter(variant_id=variant_id).exists()
+
+
+@pytest.mark.django_db
 def test_delete_published_variant_forbidden(authenticated_client):
     response = authenticated_client.delete(
         reverse("variant-detail", kwargs={"pk": "classical"}),
