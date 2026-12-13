@@ -1335,6 +1335,8 @@ export interface Order {
   readonly title: string | null;
   /** @nullable */
   readonly summary: string | null;
+  /** @nullable */
+  readonly warning: string | null;
   selected?: string[];
 }
 

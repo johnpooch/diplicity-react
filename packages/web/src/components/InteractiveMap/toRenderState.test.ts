@@ -56,6 +56,7 @@ const baseOrder: Order = {
   step: null,
   title: null,
   summary: null,
+  warning: null,
 };
 
 describe("toRenderState", () => {

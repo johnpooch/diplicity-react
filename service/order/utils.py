@@ -132,6 +132,35 @@ def build_move_coast_lookup(orders):
     return lookup
 
 
+def _unit_nation_id_at(order, province_id):
+    for unit in order.phase.units.all():
+        if province_id in (unit.province_id, unit.province.parent_id):
+            return unit.nation_id
+    return None
+
+
+def build_order_warnings(orders):
+    moves = {
+        (order.phase_state.member.nation_id, order.source_id): order.target_id
+        for order in orders
+        if order.order_type in (OrderType.MOVE, OrderType.MOVE_VIA_CONVOY)
+    }
+    warnings = {}
+    for order in orders:
+        if order.order_type not in (OrderType.SUPPORT, OrderType.CONVOY):
+            continue
+        if order.aux_id is None or order.aux_id == order.target_id:
+            continue
+        nation_id = order.phase_state.member.nation_id
+        if _unit_nation_id_at(order, order.aux_id) != nation_id:
+            continue
+        if moves.get((nation_id, order.aux_id)) != order.target_id:
+            warnings[order.id] = (
+                f"{order.aux.name} is not ordered to move to {order.target.name}"
+            )
+    return warnings
+
+
 def get_order_data_from_selected(selected):
     if not selected:
         return {}
