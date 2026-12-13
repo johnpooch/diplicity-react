@@ -8,6 +8,7 @@ from common.constants import (
     CommitmentEvent,
     CommitmentRequirement,
     CommitmentShade,
+    ParticipationStatus,
 )
 from game.models import Game
 from member.checks import MeetsCommitmentRequirementCheck
@@ -187,6 +188,30 @@ class PublicUserProfileSerializer(PictureUrlMixin, serializers.Serializer):
         stats = get_player_stats(instance.user)
         data.update(stats)
         return data
+
+
+class PublicUserGameSerializer(serializers.Serializer):
+    game_id = serializers.CharField(source="game.id", read_only=True)
+    game_name = serializers.CharField(source="game.name", read_only=True)
+    variant_id = serializers.CharField(source="game.variant_id", read_only=True)
+    variant_name = serializers.CharField(source="game.variant.name", read_only=True)
+    nation = serializers.CharField(
+        source="nation.name", allow_null=True, read_only=True
+    )
+    participation_status = serializers.ChoiceField(
+        choices=ParticipationStatus.STATUS_CHOICES, read_only=True
+    )
+    rating_change = serializers.SerializerMethodField()
+    finished_at = serializers.DateTimeField(
+        source="game.finished_at", allow_null=True, read_only=True
+    )
+
+    @extend_schema_field(serializers.IntegerField(allow_null=True))
+    def get_rating_change(self, obj):
+        result = getattr(obj, "rating_result", None)
+        if result is None:
+            return None
+        return round(result.rating_after) - round(result.rating_before)
 
 
 class UserProfilePictureSerializer(serializers.Serializer):
