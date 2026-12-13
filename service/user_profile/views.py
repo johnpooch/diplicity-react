@@ -102,7 +102,6 @@ class PublicUserGameListView(generics.ListAPIView):
                 user_id=self.kwargs["user_id"],
                 game__status=GameStatus.COMPLETED,
                 game__sandbox=False,
-                game__anonymous=False,
             )
             .select_related("game__variant", "game__victory", "nation", "rating_result")
             .prefetch_related("game__victory__members")

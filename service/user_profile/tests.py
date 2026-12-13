@@ -1705,12 +1705,21 @@ class TestPublicUserGameList:
         ]
 
     @pytest.mark.django_db
+    def test_includes_finished_anonymous_games(
+        self, authenticated_client, secondary_user, classical_variant
+    ):
+        game = self._game(classical_variant, "Anonymous Game", anonymous=True)
+        game.members.create(user=secondary_user)
+
+        response = self._list(authenticated_client, secondary_user)
+
+        assert response.status_code == status.HTTP_200_OK
+        assert [row["game_id"] for row in response.data["results"]] == [game.id]
+
+    @pytest.mark.django_db
     def test_excludes_games_not_shown_on_profile(
         self, authenticated_client, secondary_user, classical_variant
     ):
-        self._game(classical_variant, "Anonymous Game", anonymous=True).members.create(
-            user=secondary_user
-        )
         self._game(classical_variant, "Sandbox Game", sandbox=True).members.create(
             user=secondary_user
         )
