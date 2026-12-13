@@ -43,6 +43,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ListItem, ListSection } from "@/components/ui/list";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Notice } from "@/components/Notice";
 import { NationFlag, findNationFlagUrl, findNationColor } from "@/components/NationFlag";
 import { NationBadge } from "@/components/NationBadge";
@@ -227,6 +228,34 @@ const OrderMedia: React.FC<{ order?: Order; isActivePhase: boolean }> = ({
   );
 };
 
+interface OrderWarningProps {
+  warning: string;
+}
+
+const OrderWarning: React.FC<OrderWarningProps> = ({ warning }) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <Tooltip open={isOpen} onOpenChange={setIsOpen}>
+      <TooltipTrigger asChild>
+        <span
+          role="img"
+          aria-label={warning}
+          tabIndex={0}
+          className="shrink-0 text-amber-600"
+          onClick={event => {
+            event.preventDefault();
+            setIsOpen(true);
+          }}
+        >
+          <AlertTriangle className="size-4" aria-hidden />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-xs">{warning}</TooltipContent>
+    </Tooltip>
+  );
+};
+
 const OrderRow: React.FC<{
   item: NationGroup["items"][number];
   isActivePhase: boolean;
@@ -243,15 +272,10 @@ const OrderRow: React.FC<{
       title={title}
       subtitle={
         item.order ? (
-          <>
-            {item.order.summary}
-            {item.order.warning && (
-              <span className="flex items-center gap-1 text-amber-600">
-                <AlertTriangle className="size-3 shrink-0" aria-hidden />
-                <span className="truncate">{item.order.warning}</span>
-              </span>
-            )}
-          </>
+          <span className="flex items-center gap-1">
+            <span className="truncate">{item.order.summary}</span>
+            {item.order.warning && <OrderWarning warning={item.order.warning} />}
+          </span>
         ) : (
           "Order not provided"
         )
