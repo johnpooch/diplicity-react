@@ -56,3 +56,14 @@ jobs:
         DATABASE_HOST: localhost
         DATABASE_PORT: 5432
         DJANGO_DEBUG: 'True'
+
+    - name: Run basic bot variant playthroughs
+      run: python -m pytest integration/test_basic_bot_variants.py -v --timeout=60 -n auto
+      working-directory: service
+      env:
+        DATABASE_NAME: diplicity
+        DATABASE_USER: postgres
+        DATABASE_PASSWORD: postgres
+        DATABASE_HOST: localhost
+        DATABASE_PORT: 5432
+        DJANGO_DEBUG: 'True'

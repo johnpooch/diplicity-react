@@ -52,17 +52,11 @@ def _create_bot_game(client, variant_id):
     return game, bot_user
 
 
-@pytest.fixture
-def allowlisted_human(authenticated_client, primary_user, settings):
-    settings.BOT_OPPONENT_ALLOWLIST = [primary_user.email.lower()]
-    return authenticated_client
-
-
 @pytest.mark.django_db
 def test_bot_game_starts_on_creation_and_plays_phase(
-    allowlisted_human, italy_vs_germany_variant
+    bot_allowlisted_client, italy_vs_germany_variant
 ):
-    human_client = allowlisted_human
+    human_client = bot_allowlisted_client
     game, bot_user = _create_bot_game(human_client, italy_vs_germany_variant.id)
 
     assert game.status == GameStatus.ACTIVE
@@ -93,9 +87,9 @@ def test_bot_game_starts_on_creation_and_plays_phase(
 
 @pytest.mark.django_db
 def test_dump_phase_writes_render_state_and_fixture_stubs(
-    allowlisted_human, italy_vs_germany_variant, tmp_path
+    bot_allowlisted_client, italy_vs_germany_variant, tmp_path
 ):
-    human_client = allowlisted_human
+    human_client = bot_allowlisted_client
     game, bot_user = _create_bot_game(human_client, italy_vs_germany_variant.id)
     phase = game.current_phase
     _submit_first_legal_orders(human_client, game.id)
@@ -121,10 +115,10 @@ def test_dump_phase_writes_render_state_and_fixture_stubs(
 
 @pytest.mark.django_db
 def test_bot_plans_when_variant_has_no_adjacencies(
-    allowlisted_human, italy_vs_germany_variant
+    bot_allowlisted_client, italy_vs_germany_variant
 ):
     Province.objects.filter(variant=italy_vs_germany_variant).update(adjacencies=[])
-    human_client = allowlisted_human
+    human_client = bot_allowlisted_client
     game, bot_user = _create_bot_game(human_client, italy_vs_germany_variant.id)
 
     tasks.plan(user_id=bot_user.id, game_id=game.id)
@@ -134,8 +128,8 @@ def test_bot_plans_when_variant_has_no_adjacencies(
 
 
 @pytest.mark.django_db
-def test_bot_can_play_the_next_phase(allowlisted_human, italy_vs_germany_variant):
-    human_client = allowlisted_human
+def test_bot_can_play_the_next_phase(bot_allowlisted_client, italy_vs_germany_variant):
+    human_client = bot_allowlisted_client
     game, bot_user = _create_bot_game(human_client, italy_vs_germany_variant.id)
     first_phase = game.current_phase
 

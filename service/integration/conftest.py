@@ -35,3 +35,9 @@ def authenticated_clients_4_through_7(_extra_users):
         client.force_authenticate(user=user)
         clients.append(client)
     return clients
+
+
+@pytest.fixture
+def bot_allowlisted_client(authenticated_client, primary_user, settings):
+    settings.BOT_OPPONENT_ALLOWLIST = [primary_user.email.lower()]
+    return authenticated_client
