@@ -16,8 +16,8 @@ RUN apt-get update && apt-get install -y \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Install dependencies
-COPY ./requirements.txt ./dev_requirements.txt /app/
-RUN pip install --no-cache-dir -r requirements.txt -r dev_requirements.txt
+COPY ./requirements.txt /app/
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy the application code
 COPY . /app/
@@ -30,6 +30,8 @@ FROM base AS development
 
 # Use the default root user for development
 USER root
+
+RUN pip install --no-cache-dir -r requirements.txt -r dev_requirements.txt
 
 EXPOSE 8000
 
