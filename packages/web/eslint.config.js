@@ -3,6 +3,7 @@ import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
+import mapTestsOnly from "./eslint-rules/map-tests-only.js";
 import noComponentTests from "./eslint-rules/no-component-tests.js";
 
 export default tseslint.config(
@@ -17,11 +18,17 @@ export default tseslint.config(
     plugins: {
       "react-hooks": reactHooks,
       "react-refresh": reactRefresh,
-      local: { rules: { "no-component-tests": noComponentTests } },
+      local: {
+        rules: {
+          "map-tests-only": mapTestsOnly,
+          "no-component-tests": noComponentTests,
+        },
+      },
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
       "react-refresh/only-export-components": "off",
+      "local/map-tests-only": "error",
       "local/no-component-tests": "error",
     },
   }

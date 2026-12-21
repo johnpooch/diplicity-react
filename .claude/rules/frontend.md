@@ -228,7 +228,7 @@ Use `parseOnlyInDev` for API parsing so a schema mismatch does not crash product
 
 ## Tests
 
-Frontend tests are unit tests of plain TypeScript logic in `.test.ts` files; component tests are not allowed, and `local/no-component-tests` enforces this.
+Do not write frontend tests, except for map logic in `src/components/GameMapCanvas/` and `src/components/InteractiveMap/`. Those are unit tests of plain TypeScript logic in `.test.ts` files. Do not extract code from a component, or move it into a map folder, to test it. `local/map-tests-only` and `local/no-component-tests` enforce this.
 
 ## Before submitting
 
