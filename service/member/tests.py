@@ -1716,7 +1716,7 @@ class TestCivilDisorderRecoveryView:
         ]
 
     @pytest.mark.django_db
-    def test_reclaim_restores_the_players_vote_on_a_pending_draw(
+    def test_reclaim_resets_the_players_vote_on_a_pending_draw(
         self, active_game_factory
     ):
         game = active_game_factory()

@@ -66,8 +66,8 @@ class DrawProposalManager(Manager.from_queryset(DrawProposalQuerySet)):
         return phase
 
     @command()
-    def restore_member(self, phase, member):
+    def reset_member(self, phase, member):
         for proposal in phase.draw_proposals.pending():
             for vote in proposal.votes.filter(member=member):
-                vote.restore()
+                vote.reset()
         return phase

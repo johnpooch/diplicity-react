@@ -127,7 +127,7 @@ class DrawVote(BaseModel):
         self.included = False
         self.save(update_fields=["accepted", "included", "updated_at"])
 
-    def restore(self):
+    def reset(self):
         self.accepted = None
         self.included = True
         self.save(update_fields=["accepted", "included", "updated_at"])

@@ -298,7 +298,7 @@ class MemberManager(models.Manager.from_queryset(MemberQuerySet)):
 
             phase.phase_states.filter(member=member).update(orders_confirmed=False)
             Phase.objects.arm_resolution(phase)
-            DrawProposal.objects.restore_member(phase, member)
+            DrawProposal.objects.reset_member(phase, member)
 
             emit(
                 "civil_disorder_recovery",
