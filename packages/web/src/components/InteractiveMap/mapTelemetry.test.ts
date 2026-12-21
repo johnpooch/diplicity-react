@@ -15,12 +15,25 @@ vi.mock("@opentelemetry/api", () => ({
   trace: { getTracer: () => ({ startSpan: startSpanSpy }) },
 }));
 
-import { recordInitialRender, recordGesture, recordRasterFailure } from "./mapTelemetry";
+const captureMessage = vi.fn();
+
+vi.mock("@sentry/react", () => ({
+  captureMessage: (...args: unknown[]) => captureMessage(...args),
+}));
+
+import { AxiosError, AxiosHeaders } from "axios";
+import {
+  recordInitialRender,
+  recordGesture,
+  recordRasterFailure,
+  recordDsvgFailure,
+} from "./mapTelemetry";
 
 describe("mapTelemetry", () => {
   beforeEach(() => {
     startSpanSpy.mockClear();
     endSpy.mockClear();
+    captureMessage.mockClear();
   });
 
   it("emits a map.initial_render span with render time and variant", () => {
@@ -115,5 +128,62 @@ describe("mapTelemetry", () => {
     });
 
     expect(startSpanSpy).not.toHaveBeenCalled();
+  });
+
+  it("emits a map.dsvg_failure span and a Sentry event when the SVG fails to load", () => {
+    const svgUrl = "https://api.example/variants/classical/svg/abc.svg";
+    recordDsvgFailure({ svgUrl, error: new Error("Network Error") });
+
+    expect(startSpanSpy).toHaveBeenCalledWith(
+      "map.dsvg_failure",
+      expect.objectContaining({
+        attributes: expect.objectContaining({
+          "map.svg_url": svgUrl,
+          "map.error_message": "Network Error",
+        }),
+      })
+    );
+    expect(endSpy).toHaveBeenCalledTimes(1);
+    expect(captureMessage).toHaveBeenCalledWith("Map SVG failed to load", {
+      level: "error",
+      fingerprint: ["map.dsvg_failure"],
+      tags: { "map.svg_url": svgUrl },
+      extra: { errorMessage: "Network Error", httpStatus: undefined },
+    });
+  });
+
+  it("records the HTTP status of a failed SVG response", () => {
+    const svgUrl = "https://api.example/variants/classical/svg/abc.svg";
+    const error = new AxiosError(
+      "Request failed with status code 404",
+      "ERR_BAD_REQUEST",
+      undefined,
+      undefined,
+      {
+        status: 404,
+        statusText: "Not Found",
+        data: "",
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+      }
+    );
+
+    recordDsvgFailure({ svgUrl, error });
+
+    expect(startSpanSpy).toHaveBeenCalledWith(
+      "map.dsvg_failure",
+      expect.objectContaining({
+        attributes: expect.objectContaining({ "http.status_code": 404 }),
+      })
+    );
+    expect(captureMessage).toHaveBeenCalledWith(
+      "Map SVG failed to load",
+      expect.objectContaining({
+        extra: {
+          errorMessage: "Request failed with status code 404",
+          httpStatus: 404,
+        },
+      })
+    );
   });
 });
