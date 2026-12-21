@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useAuthPasswordResetCreate } from "@/api/generated/endpoints";
 import { isRateLimitedError, RATE_LIMITED_MESSAGE } from "@/utils/network";
 import { AuthLayout } from "@/components/AuthLayout";
+import { ScreenFooter } from "@/components/ScreenFooter";
 import { PrimaryButton } from "@/components/ui/role-buttons";
 import { Input } from "@/components/ui/input";
 import {
@@ -68,6 +69,7 @@ const ForgotPassword: React.FC = () => {
 
           <Form {...form}>
             <form
+              id="forgot-password-form"
               onSubmit={form.handleSubmit(handleSubmit)}
               className="w-full space-y-4"
             >
@@ -88,13 +90,16 @@ const ForgotPassword: React.FC = () => {
                   </FormItem>
                 )}
               />
-              <PrimaryButton
-                type="submit"
-                className="w-full"
-                disabled={mutation.isPending}
-              >
-                Send Reset Link
-              </PrimaryButton>
+              <ScreenFooter>
+                <PrimaryButton
+                  type="submit"
+                  form="forgot-password-form"
+                  className="w-full"
+                  disabled={mutation.isPending}
+                >
+                  Send Reset Link
+                </PrimaryButton>
+              </ScreenFooter>
             </form>
           </Form>
         </>

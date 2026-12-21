@@ -20,8 +20,14 @@ import {
 import { useGameVariant } from "@/hooks/useGameVariant";
 import { useRequiredParams } from "@/hooks";
 
+interface NationPreferenceSections {
+  content: React.ReactNode;
+  saveButton?: React.ReactNode;
+}
+
 interface NationPreferenceContentProps {
   savedPath: string;
+  children: (sections: NationPreferenceSections) => React.ReactNode;
 }
 
 interface NationPreferenceFormProps extends NationPreferenceContentProps {
@@ -33,6 +39,7 @@ const NationPreferenceForm: React.FC<NationPreferenceFormProps> = ({
   gameId,
   game,
   savedPath,
+  children,
 }) => {
   const navigate = useNavigate();
   const variant = useGameVariant(game);
@@ -76,42 +83,45 @@ const NationPreferenceForm: React.FC<NationPreferenceFormProps> = ({
     }
   };
 
-  return (
-    <>
-      <p className="text-sm text-muted-foreground">
-        Tap nations in the order you would most like to play them.
-      </p>
+  return children({
+    content: (
+      <>
+        <p className="text-sm text-muted-foreground">
+          Tap nations in the order you would most like to play them.
+        </p>
 
-      <ScreenCard>
-        <ScreenCardContent className="divide-y">
-          {playableNations.map(n => {
-            const rank = rankedIds.indexOf(n.nationId);
-            return (
-              <button
-                key={n.nationId}
-                onClick={() => toggleNation(n.nationId)}
-                className="flex items-center gap-4 py-4 first:pt-0 last:pb-0 w-full text-left"
-                aria-pressed={rank !== -1}
-              >
-                <NationFlag
-                  flagUrl={n.flagUrl}
-                  alt={n.name}
-                  size="lg"
-                  className="size-8"
-                  color={n.color}
-                />
-                <span className="flex-1 font-medium">{n.name}</span>
-                {rank !== -1 ? (
-                  <Badge>{rank + 1}</Badge>
-                ) : (
-                  <div className="size-5 rounded-full border border-dashed border-muted-foreground/50" />
-                )}
-              </button>
-            );
-          })}
-        </ScreenCardContent>
-      </ScreenCard>
-
+        <ScreenCard>
+          <ScreenCardContent className="divide-y">
+            {playableNations.map(n => {
+              const rank = rankedIds.indexOf(n.nationId);
+              return (
+                <button
+                  key={n.nationId}
+                  onClick={() => toggleNation(n.nationId)}
+                  className="flex items-center gap-4 py-4 first:pt-0 last:pb-0 w-full text-left"
+                  aria-pressed={rank !== -1}
+                >
+                  <NationFlag
+                    flagUrl={n.flagUrl}
+                    alt={n.name}
+                    size="lg"
+                    className="size-8"
+                    color={n.color}
+                  />
+                  <span className="flex-1 font-medium">{n.name}</span>
+                  {rank !== -1 ? (
+                    <Badge>{rank + 1}</Badge>
+                  ) : (
+                    <div className="size-5 rounded-full border border-dashed border-muted-foreground/50" />
+                  )}
+                </button>
+              );
+            })}
+          </ScreenCardContent>
+        </ScreenCard>
+      </>
+    ),
+    saveButton: (
       <PrimaryButton
         onClick={handleSave}
         disabled={updateMutation.isPending}
@@ -119,13 +129,13 @@ const NationPreferenceForm: React.FC<NationPreferenceFormProps> = ({
       >
         Save preferences
       </PrimaryButton>
-    </>
-  );
+    ),
+  });
 };
 
 export const NationPreferenceContent: React.FC<
   NationPreferenceContentProps
-> = ({ savedPath }) => {
+> = ({ savedPath, children }) => {
   const { gameId } = useRequiredParams<{ gameId: string }>();
   const { data: game } = useGameRetrieveSuspense(gameId);
 
@@ -135,26 +145,32 @@ export const NationPreferenceContent: React.FC<
   );
 
   if (assignedNation) {
-    return (
-      <Notice
-        icon={Flag}
-        title={`The Game Master assigned you ${assignedNation}`}
-        message="Your nation is already set, so preferences do not apply to this game."
-      />
-    );
+    return children({
+      content: (
+        <Notice
+          icon={Flag}
+          title={`The Game Master assigned you ${assignedNation}`}
+          message="Your nation is already set, so preferences do not apply to this game."
+        />
+      ),
+    });
   }
 
   if (!canEditNationPreferences) {
-    return (
-      <Notice
-        icon={Lock}
-        title="Nation preferences are closed"
-        message="This game has started, so preferences no longer apply."
-      />
-    );
+    return children({
+      content: (
+        <Notice
+          icon={Lock}
+          title="Nation preferences are closed"
+          message="This game has started, so preferences no longer apply."
+        />
+      ),
+    });
   }
 
   return (
-    <NationPreferenceForm gameId={gameId} game={game} savedPath={savedPath} />
+    <NationPreferenceForm gameId={gameId} game={game} savedPath={savedPath}>
+      {children}
+    </NationPreferenceForm>
   );
 };

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useAuthRegisterCreate } from "../api/generated/endpoints";
 import { isRateLimitedError, RATE_LIMITED_MESSAGE } from "../utils/network";
 import { AuthLayout } from "@/components/AuthLayout";
+import { ScreenFooter } from "@/components/ScreenFooter";
 import { PrimaryButton } from "@/components/ui/role-buttons";
 import { Input } from "@/components/ui/input";
 import {
@@ -77,6 +78,7 @@ const Register: React.FC = () => {
 
       <Form {...form}>
         <form
+          id="register-form"
           onSubmit={form.handleSubmit(handleRegister)}
           className="w-full space-y-4"
         >
@@ -136,13 +138,16 @@ const Register: React.FC = () => {
               </FormItem>
             )}
           />
-          <PrimaryButton
-            type="submit"
-            className="w-full"
-            disabled={registerMutation.isPending}
-          >
-            Register
-          </PrimaryButton>
+          <ScreenFooter>
+            <PrimaryButton
+              type="submit"
+              form="register-form"
+              className="w-full"
+              disabled={registerMutation.isPending}
+            >
+              Register
+            </PrimaryButton>
+          </ScreenFooter>
           <p className="text-xs text-muted-foreground">
             By signing up you agree to the{" "}
             <Link

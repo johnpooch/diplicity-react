@@ -169,12 +169,12 @@ const ChannelCreateScreen: React.FC = () => {
       />
       <div className="flex-1 overflow-y-auto">
         <Panel>
-          <Panel.Content>
-            <Form {...form}>
-              <form
-                onSubmit={form.handleSubmit(handleCreateChannel)}
-                className="flex flex-col gap-4 px-3 py-4 md:p-2"
-              >
+          <Form {...form}>
+            <form
+              onSubmit={form.handleSubmit(handleCreateChannel)}
+              className="flex min-h-0 flex-1 flex-col"
+            >
+              <Panel.Content className="flex flex-col gap-4 px-3 py-4 md:p-2">
                 <FormField
                   control={form.control}
                   name="title"
@@ -238,6 +238,8 @@ const ChannelCreateScreen: React.FC = () => {
                     </FormItem>
                   )}
                 />
+              </Panel.Content>
+              <Panel.Footer>
                 <PrimaryButton
                   type="submit"
                   className="w-full"
@@ -245,9 +247,9 @@ const ChannelCreateScreen: React.FC = () => {
                 >
                   Create channel
                 </PrimaryButton>
-              </form>
-            </Form>
-          </Panel.Content>
+              </Panel.Footer>
+            </form>
+          </Form>
         </Panel>
       </div>
     </div>

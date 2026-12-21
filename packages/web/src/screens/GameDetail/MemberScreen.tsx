@@ -265,93 +265,103 @@ const MemberContent: React.FC = () => {
   ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <ActionList
-        gameId={gameId}
-        actions={member.actions}
-        member={member}
-        onMemberGone={() =>
-          navigate(`/game/${gameId}/phase/${phaseId}/player-info`)
-        }
-      >
-        <PlayerCard
-          member={member}
-          profilePath={`/game/${gameId}/phase/${phaseId}/player/${member.userId}?member=${member.id}`}
-        />
-        <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-medium text-muted-foreground">
-            In this game
-          </h2>
-          <SettingsTable rows={gameRows} />
-        </section>
-        {showsHistory && member.userId !== null && (
-          <Suspense fallback={<PlayerCommitmentSectionSkeleton />}>
-            <PlayerCommitmentSection userId={member.userId} />
-          </Suspense>
-        )}
-        {member.rated && (
-          <Suspense fallback={<RatingSectionSkeleton />}>
-            <RatingSection memberId={member.id} />
-          </Suspense>
-        )}
-        {showsHistory && member.userId !== null && (
-          <Suspense fallback={<PlayerConductSectionSkeleton />}>
-            <PlayerConductSection userId={member.userId} />
-          </Suspense>
-        )}
-        {member.nationPreferences !== null && (
-          <section className="flex flex-col gap-2">
-            <h2 className="text-sm font-medium text-muted-foreground">
-              Your settings
-            </h2>
-            <Card className="overflow-hidden py-0">
-              <Link
-                to={`/game/${gameId}/phase/${phaseId}/nation-preference`}
-                className="flex items-center justify-between gap-4 px-6 py-3 text-sm hover:bg-accent/50"
-              >
-                <span>Nation preferences</span>
-                <span className="flex min-w-0 items-center gap-1 text-muted-foreground">
-                  <span className="truncate">
-                    {member.nationPreferences.length > 0
-                      ? member.nationPreferences.join(", ")
-                      : "Not set"}
-                  </span>
-                  <ChevronRight className="size-4 shrink-0" />
-                </span>
-              </Link>
-            </Card>
-          </section>
-        )}
-      </ActionList>
-      {member.canReport && (
-        <SecondaryButton asChild>
-          <Link
-            to={`/game/${gameId}/phase/${phaseId}/member/${member.id}/report`}
-          >
-            <Flag />
-            Report player
-          </Link>
-        </SecondaryButton>
+    <ActionList
+      gameId={gameId}
+      actions={member.actions}
+      member={member}
+      onMemberGone={() =>
+        navigate(`/game/${gameId}/phase/${phaseId}/player-info`)
+      }
+    >
+      {({ primaryActions, rowActions }) => (
+        <>
+          <Panel.Content className="px-3 py-4 md:p-2">
+            <div className="flex flex-col gap-4">
+              <PlayerCard
+                member={member}
+                profilePath={`/game/${gameId}/phase/${phaseId}/player/${member.userId}?member=${member.id}`}
+              />
+              <section className="flex flex-col gap-2">
+                <h2 className="text-sm font-medium text-muted-foreground">
+                  In this game
+                </h2>
+                <SettingsTable rows={gameRows} />
+              </section>
+              {showsHistory && member.userId !== null && (
+                <Suspense fallback={<PlayerCommitmentSectionSkeleton />}>
+                  <PlayerCommitmentSection userId={member.userId} />
+                </Suspense>
+              )}
+              {member.rated && (
+                <Suspense fallback={<RatingSectionSkeleton />}>
+                  <RatingSection memberId={member.id} />
+                </Suspense>
+              )}
+              {showsHistory && member.userId !== null && (
+                <Suspense fallback={<PlayerConductSectionSkeleton />}>
+                  <PlayerConductSection userId={member.userId} />
+                </Suspense>
+              )}
+              {member.nationPreferences !== null && (
+                <section className="flex flex-col gap-2">
+                  <h2 className="text-sm font-medium text-muted-foreground">
+                    Your settings
+                  </h2>
+                  <Card className="overflow-hidden py-0">
+                    <Link
+                      to={`/game/${gameId}/phase/${phaseId}/nation-preference`}
+                      className="flex items-center justify-between gap-4 px-6 py-3 text-sm hover:bg-accent/50"
+                    >
+                      <span>Nation preferences</span>
+                      <span className="flex min-w-0 items-center gap-1 text-muted-foreground">
+                        <span className="truncate">
+                          {member.nationPreferences.length > 0
+                            ? member.nationPreferences.join(", ")
+                            : "Not set"}
+                        </span>
+                        <ChevronRight className="size-4 shrink-0" />
+                      </span>
+                    </Link>
+                  </Card>
+                </section>
+              )}
+              {rowActions}
+              {member.canReport && (
+                <SecondaryButton asChild>
+                  <Link
+                    to={`/game/${gameId}/phase/${phaseId}/member/${member.id}/report`}
+                  >
+                    <Flag />
+                    Report player
+                  </Link>
+                </SecondaryButton>
+              )}
+              {member.alreadyReported && (
+                <SecondaryButton disabled>
+                  <Flag />
+                  Report player
+                </SecondaryButton>
+              )}
+            </div>
+          </Panel.Content>
+          {primaryActions && <Panel.Footer>{primaryActions}</Panel.Footer>}
+        </>
       )}
-      {member.alreadyReported && (
-        <SecondaryButton disabled>
-          <Flag />
-          Report player
-        </SecondaryButton>
-      )}
-    </div>
+    </ActionList>
   );
 };
 
 const MemberContentSkeleton: React.FC = () => (
-  <div className="flex flex-col gap-4">
-    <Skeleton className="h-[74px] w-full rounded-xl" />
-    <div className="flex flex-col gap-2">
-      <Skeleton className="h-4 w-24" />
-      <Skeleton className="h-[136px] w-full rounded-xl" />
+  <Panel.Content className="px-3 py-4 md:p-2">
+    <div className="flex flex-col gap-4">
+      <Skeleton className="h-[74px] w-full rounded-xl" />
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-[136px] w-full rounded-xl" />
+      </div>
+      <Skeleton className="h-9 w-full" />
     </div>
-    <Skeleton className="h-9 w-full" />
-  </div>
+  </Panel.Content>
 );
 
 const MemberScreen: React.FC = () => {
@@ -372,13 +382,11 @@ const MemberScreen: React.FC = () => {
       />
       <div className="flex-1 overflow-y-auto">
         <Panel>
-          <Panel.Content className="px-3 py-4 md:p-2">
-            <QueryErrorBoundary>
-              <Suspense fallback={<MemberContentSkeleton />}>
-                <MemberContent />
-              </Suspense>
-            </QueryErrorBoundary>
-          </Panel.Content>
+          <QueryErrorBoundary>
+            <Suspense fallback={<MemberContentSkeleton />}>
+              <MemberContent />
+            </Suspense>
+          </QueryErrorBoundary>
         </Panel>
       </div>
     </div>

@@ -22,6 +22,7 @@ import { useGameVariant } from "@/hooks/useGameVariant";
 import { getCurrentPhaseId } from "@/util";
 import { ScreenHeader } from "@/components/ui/screen-header";
 import { ScreenContainer } from "@/components/ui/screen-container";
+import { ScreenFooter } from "@/components/ScreenFooter";
 import { AddBotSheet } from "@/components/AddBotSheet";
 import { GameInfoContent } from "@/components/GameInfoContent";
 import { ExpandableMapPreview } from "@/components/ExpandableMapPreview";
@@ -106,51 +107,51 @@ const GameInfo: React.FC = () => {
     userProfile.canCreateBotGames &&
     openSeats > 0;
 
-  const pendingAction =
-    game.status === "pending" ? (
-      game.canJoin ? (
-        <PrimaryButton
-          onClick={handleClickJoinGame}
-          disabled={joinGameMutation.isPending}
-          className="w-full sm:w-auto"
-        >
+  const joinButton =
+    game.status !== "pending" ? null : game.canJoin ? (
+      <PrimaryButton
+        onClick={handleClickJoinGame}
+        disabled={joinGameMutation.isPending}
+        className="w-full"
+      >
+        Join game
+      </PrimaryButton>
+    ) : game.joinBlockedReason === "commitment_too_low" ? (
+      <LockedJoinTooltip className="w-full">
+        <PrimaryButton disabled className="w-full">
           Join game
         </PrimaryButton>
-      ) : game.joinBlockedReason === "commitment_too_low" ? (
-        <LockedJoinTooltip className="w-full sm:w-auto">
-          <PrimaryButton disabled className="w-full">
-            Join game
-          </PrimaryButton>
-        </LockedJoinTooltip>
-      ) : game.canLeave || canAddBots ? (
-        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-          {canAddBots && (
-            <PrimaryButton
-              onClick={() => setAddBotOpen(true)}
-              className="flex-1 sm:flex-none"
-            >
-              <Bot className="size-4" />
-              Add AI player
-            </PrimaryButton>
-          )}
-          {game.canLeave && (
-            <SecondaryButton
-              onClick={handleLeaveGame}
-              disabled={leaveGameMutation.isPending}
-              className="flex-1 sm:flex-none"
-            >
-              Leave
-            </SecondaryButton>
-          )}
-          <SecondaryButton
+      </LockedJoinTooltip>
+    ) : null;
+
+  const pendingAction =
+    game.status === "pending" &&
+    !joinButton &&
+    (game.canLeave || canAddBots) ? (
+      <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+        {canAddBots && (
+          <PrimaryButton
+            onClick={() => setAddBotOpen(true)}
             className="flex-1 sm:flex-none"
-            onClick={handleShare}
           >
-            <Share className="size-4" />
-            Share &amp; invite
+            <Bot className="size-4" />
+            Add AI player
+          </PrimaryButton>
+        )}
+        {game.canLeave && (
+          <SecondaryButton
+            onClick={handleLeaveGame}
+            disabled={leaveGameMutation.isPending}
+            className="flex-1 sm:flex-none"
+          >
+            Leave
           </SecondaryButton>
-        </div>
-      ) : null
+        )}
+        <SecondaryButton className="flex-1 sm:flex-none" onClick={handleShare}>
+          <Share className="size-4" />
+          Share &amp; invite
+        </SecondaryButton>
+      </div>
     ) : null;
 
   return (
@@ -190,6 +191,7 @@ const GameInfo: React.FC = () => {
         onOpenChange={setShowJoinWarning}
         onConfirm={handleJoinGame}
       />
+      <ScreenFooter>{joinButton}</ScreenFooter>
     </ScreenContainer>
   );
 };

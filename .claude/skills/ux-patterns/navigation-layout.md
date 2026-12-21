@@ -62,7 +62,8 @@ When a Sheet or Dialog opens, focus moves to the first interactive element (Radi
 ### Action placement
 
 - **Screen header (top right)**: global or screen-level actions — Add, Filter, Settings icon
-- **Bottom of content**: primary form submission — Next, Create Game, Save Changes
+- **Pinned footer**: the screen's primary action, on mobile and desktop — Join game, Next, Create Game, Submit report. Use `Panel.Footer` when the screen sits in a `Panel`, otherwise `ScreenFooter`. The content scrolls and the button stays visible
+- **In the content**: secondary and destructive actions — Leave, Withdraw, Delete game, Invite replacement
 - **Inline with content**: contextual row-level actions — Edit pencil, join button on a game card
 
 ### Button layout by context

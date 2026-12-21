@@ -44,16 +44,28 @@ const GameInfoScreen: React.FC = () => {
       />
       <div className="flex-1 overflow-y-auto">
         <Panel>
-          <Panel.Content className="px-3 py-4 md:p-2">
-            <ActionList gameId={gameId} actions={game.actions}>
-              <GameInfoContent
-                showTitle={false}
-                onOpenVariantDetails={() =>
-                  navigate(`/game/${gameId}/phase/${phaseId}/game-info/variant`)
-                }
-              />
-            </ActionList>
-          </Panel.Content>
+          <ActionList gameId={gameId} actions={game.actions}>
+            {({ primaryActions, rowActions }) => (
+              <>
+                <Panel.Content className="px-3 py-4 md:p-2">
+                  <div className="flex flex-col gap-4">
+                    <GameInfoContent
+                      showTitle={false}
+                      onOpenVariantDetails={() =>
+                        navigate(
+                          `/game/${gameId}/phase/${phaseId}/game-info/variant`
+                        )
+                      }
+                    />
+                    {rowActions}
+                  </div>
+                </Panel.Content>
+                {primaryActions && (
+                  <Panel.Footer>{primaryActions}</Panel.Footer>
+                )}
+              </>
+            )}
+          </ActionList>
         </Panel>
       </div>
     </div>
