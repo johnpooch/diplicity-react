@@ -226,10 +226,14 @@ Do not add a success toast unless one is explicitly asked for — by the user, t
 
 Use `parseOnlyInDev` for API parsing so a schema mismatch does not crash production. Define Zod schemas first and infer TypeScript types with `z.infer`. Never use `any`.
 
+## Tests
+
+Frontend tests are unit tests of plain TypeScript logic in `.test.ts` files; component tests are not allowed, and `local/no-component-tests` enforces this.
+
 ## Before submitting
 
 - `npm run lint` in `packages/web` (changed files only where possible)
 - `npx tsc -b --noEmit` in `packages/web` (required after codegen or type changes)
 - `npm run test`
 
-Fix violations properly; never disable a rule.
+Fix violations properly; never disable a rule. `eslint-suppressions.json` is the ratchet for grandfathered violations: never add entries to it; it only shrinks, by running `npx eslint . --prune-suppressions` after a violation is fixed.

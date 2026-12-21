@@ -20,3 +20,6 @@ jobs:
       run: |
         docker build -t diplicity-web -f packages/web/Dockerfile packages/web
         docker run --rm diplicity-web npm run test -- --run
+
+    - name: Lint
+      run: docker run --rm diplicity-web npm run lint
