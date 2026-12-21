@@ -34,11 +34,13 @@ import {
   useGameMemberWithdrawPartialUpdate,
   useGameMusterCreate,
   useGamePauseUpdate,
+  useGameRecoverFromCivilDisorderCreate,
   useGameRetrieveSuspense,
   useGameUnpausePartialUpdate,
   getGameAddableUserListQueryKey,
   getGameMemberRetrieveQueryKey,
   getGamePhaseRetrieveQueryKey,
+  getGamePhaseStatesListQueryKey,
   getGamePhasesListQueryKey,
   getGameRetrieveQueryKey,
   getGamesListQueryKey,
@@ -92,6 +94,7 @@ export const ActionList: React.FC<ActionListProps> = ({
   const musterMutation = useGameMusterCreate();
   const leaveMutation = useGameLeaveDestroy();
   const withdrawMutation = useGameMemberWithdrawPartialUpdate();
+  const reclaimMutation = useGameRecoverFromCivilDisorderCreate();
   const pauseMutation = useGamePauseUpdate();
   const unpauseMutation = useGameUnpausePartialUpdate();
   const extendDeadlineMutation = useGameExtendDeadlineUpdate();
@@ -119,6 +122,8 @@ export const ActionList: React.FC<ActionListProps> = ({
           gameId,
           data: { reason: input.reason },
         });
+      case "reclaim_seat":
+        return reclaimMutation.mutateAsync({ gameId });
       case "pause":
         return pauseMutation.mutateAsync({ gameId });
       case "unpause":
@@ -159,6 +164,9 @@ export const ActionList: React.FC<ActionListProps> = ({
               ? [[...getGamePhaseRetrieveQueryKey(gameId, Number(phaseId))]]
               : []),
           ]
+        : []),
+      ...(key === "reclaim_seat"
+        ? [[...getGamePhaseStatesListQueryKey(gameId)]]
         : []),
       ...(key === "remove_from_lobby"
         ? [[...getGameAddableUserListQueryKey(gameId)]]

@@ -1133,6 +1133,9 @@ class Game(BaseModel):
     def seat_actions_for(self, user):
         return self._actions_from(user, GameActionKey.SEAT_KEYS)
 
+    def orders_actions_for(self, user):
+        return self._actions_from(user, GameActionKey.ORDERS_KEYS)
+
     def _actions_from(self, user, keys):
         if not user.is_authenticated:
             return []
@@ -1179,6 +1182,11 @@ class Game(BaseModel):
             GameActionKey.CLONE_TO_SANDBOX: active and not self.sandbox and is_player,
             GameActionKey.LEAVE: self.can_leave(user),
             GameActionKey.WITHDRAW: self.can_withdraw(user),
+            GameActionKey.RECLAIM_SEAT: active
+            and any(
+                member.user_id == user.id and member.reclaimable
+                for member in self.members.all()
+            ),
             GameActionKey.DELETE: self.can_delete(user),
         }
 

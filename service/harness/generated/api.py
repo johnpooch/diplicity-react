@@ -136,6 +136,7 @@ type GameActionKeyEnum = Literal[
     'clone_to_sandbox',
     'leave',
     'withdraw',
+    'reclaim_seat',
     'delete',
 ]
 
@@ -227,6 +228,7 @@ type MemberActionKeyEnum = Literal[
     'clone_to_sandbox',
     'leave',
     'withdraw',
+    'reclaim_seat',
     'delete',
     'take_over',
     'share_replacement_link',
@@ -1101,6 +1103,7 @@ class GameRetrieve(TypedDict):
     total_unread_message_count: int
     actions: list[GameAction]
     player_list_actions: list[GameAction]
+    orders_actions: list[GameAction]
 
 
 class ModerationReportOutput(TypedDict):

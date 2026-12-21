@@ -312,6 +312,24 @@ class MemberWithdrawSerializer(serializers.Serializer):
         return MemberSerializer(instance, context=self.context).data
 
 
+class MemberReclaimSerializer(serializers.Serializer):
+
+    def update(self, instance, validated_data):
+        with transaction.atomic():
+            member = Member.objects.select_for_update().get(pk=instance.pk)
+            if not member.reclaimable:
+                raise serializers.ValidationError("This seat can no longer be reclaimed.")
+            reclaimed = Member.objects.reclaim_seat(member)
+            if reclaimed is None:
+                raise serializers.ValidationError(
+                    "This phase is resolving. Try again in a moment."
+                )
+        return reclaimed
+
+    def to_representation(self, instance):
+        return MemberSerializer(instance, context=self.context).data
+
+
 class MemberCreateSerializer(serializers.Serializer):
     user_id = serializers.IntegerField(write_only=True)
 
