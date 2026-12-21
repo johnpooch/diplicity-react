@@ -868,7 +868,8 @@ class GameCloneToSandboxSerializer(serializers.Serializer):
                 name=f"{source_game.name} (Sandbox)",
             )
 
-        game = Game.objects.all().with_related_data().get(id=game.id)
+        game = Game.objects.all().with_retrieve_data().get(id=game.id)
+        Game.objects.hydrate_retrieve_phases([game])
         Game.objects.hydrate_member_commitment_totals([game])
         return game
 
