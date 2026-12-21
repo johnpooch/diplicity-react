@@ -2,14 +2,7 @@ import React, { Suspense } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  Clock,
-  Loader2,
-  MessageSquare,
-  MessageSquareOff,
-  Star,
-  UserX,
-} from "lucide-react";
+import { Clock, Loader2, MessageSquare, MessageSquareOff, Star, UserX } from "lucide-react";
 
 import { GameDetailAppBar } from "./AppBar";
 import { Panel } from "@/components/Panel";
