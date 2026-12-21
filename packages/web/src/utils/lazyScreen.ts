@@ -49,13 +49,19 @@ export const healLazyImport = async <T>(
     throw error;
   }
   if (!component) {
-    return heal("missing_module", new Error(`Missing module for chunk ${chunk}`));
+    return heal(
+      "missing_module",
+      new Error(`Missing module for chunk ${chunk}`)
+    );
   }
   recordChunkLoad({ chunk, startedAt, outcome: "loaded", navigationWaiting });
   return { default: component };
 };
 
-export const resolveScreenModule = <K extends string, M extends Record<K, ComponentType>>(
+export const resolveScreenModule = <
+  K extends string,
+  M extends Record<K, ComponentType>,
+>(
   factory: () => Promise<M>,
   name: K,
   options?: LoadOptions
@@ -71,7 +77,10 @@ export type LazyScreen = LazyExoticComponent<ComponentType> & {
   preload: () => Promise<void>;
 };
 
-export const lazyScreen = <K extends string, M extends Record<K, ComponentType>>(
+export const lazyScreen = <
+  K extends string,
+  M extends Record<K, ComponentType>,
+>(
   factory: () => Promise<M>,
   name: K
 ): LazyScreen => {
@@ -87,7 +96,13 @@ export const lazyScreen = <K extends string, M extends Record<K, ComponentType>>
   };
   return Object.assign(
     lazy(() => pending?.catch(() => load(true)) ?? load(true)),
-    { preload: () => load(false).then(() => undefined, () => undefined) }
+    {
+      preload: () =>
+        load(false).then(
+          () => undefined,
+          () => undefined
+        ),
+    }
   );
 };
 

@@ -11,8 +11,16 @@ const cubicPoint = (
 ): Point => {
   const mt = 1 - t;
   return {
-    x: mt ** 3 * p0.x + 3 * mt ** 2 * t * p1.x + 3 * mt * t ** 2 * p2.x + t ** 3 * p3.x,
-    y: mt ** 3 * p0.y + 3 * mt ** 2 * t * p1.y + 3 * mt * t ** 2 * p2.y + t ** 3 * p3.y,
+    x:
+      mt ** 3 * p0.x +
+      3 * mt ** 2 * t * p1.x +
+      3 * mt * t ** 2 * p2.x +
+      t ** 3 * p3.x,
+    y:
+      mt ** 3 * p0.y +
+      3 * mt ** 2 * t * p1.y +
+      3 * mt * t ** 2 * p2.y +
+      t ** 3 * p3.y,
   };
 };
 
@@ -32,9 +40,15 @@ const smoothControl = (previous: Point | null, current: Point): Point =>
     ? { x: 2 * current.x - previous.x, y: 2 * current.y - previous.y }
     : current;
 
-const angleBetween = (ux: number, uy: number, vx: number, vy: number): number => {
+const angleBetween = (
+  ux: number,
+  uy: number,
+  vx: number,
+  vy: number
+): number => {
   const sign = ux * vy - uy * vx < 0 ? -1 : 1;
-  const cosine = (ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy));
+  const cosine =
+    (ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy));
   return sign * Math.acos(Math.min(1, Math.max(-1, cosine)));
 };
 
@@ -73,8 +87,7 @@ const arcPoints = (
     ry *= scale;
   }
 
-  const numerator =
-    rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1;
+  const numerator = rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1;
   const denominator = rx * rx * y1 * y1 + ry * ry * x1 * x1;
   const factor =
     (largeArc === sweep ? -1 : 1) *

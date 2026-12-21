@@ -7,7 +7,15 @@ import mapTestsOnly from "./eslint-rules/map-tests-only.js";
 import noComponentTests from "./eslint-rules/no-component-tests.js";
 
 export default tseslint.config(
-  { ignores: ["dist", "node_modules", "src/api/generated/**", "ios/**", "android/**"] },
+  {
+    ignores: [
+      "dist",
+      "node_modules",
+      "src/api/generated/**",
+      "ios/**",
+      "android/**",
+    ],
+  },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],

@@ -43,9 +43,17 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ListItem, ListSection } from "@/components/ui/list";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Notice } from "@/components/Notice";
-import { NationFlag, findNationFlagUrl, findNationColor } from "@/components/NationFlag";
+import {
+  NationFlag,
+  findNationFlagUrl,
+  findNationColor,
+} from "@/components/NationFlag";
 import { NationBadge } from "@/components/NationBadge";
 import { ConfirmOrdersButton } from "@/components/ConfirmOrdersButton";
 import { GameDetailAppBar } from "./AppBar";
@@ -116,7 +124,8 @@ const findOrderForUnit = (
   unit: Unit
 ): Order | undefined =>
   orders.find(
-    o => o.source.id === unit.province.id || o.source.id === unit.province.parentId
+    o =>
+      o.source.id === unit.province.id || o.source.id === unit.province.parentId
   );
 
 const buildNationGroups = (
@@ -263,8 +272,11 @@ const OrderRow: React.FC<{
   deletePending: boolean;
   onDelete: () => void;
 }> = ({ item, isActivePhase, canDelete, deletePending, onDelete }) => {
-  const title = `${item.unit?.type ?? ""} ${item.unit?.province.name ?? item.province.name}`.trim();
-  const resolutionStatus = !isActivePhase ? item.order?.resolution?.status : undefined;
+  const title =
+    `${item.unit?.type ?? ""} ${item.unit?.province.name ?? item.province.name}`.trim();
+  const resolutionStatus = !isActivePhase
+    ? item.order?.resolution?.status
+    : undefined;
 
   return (
     <ListItem
@@ -274,7 +286,9 @@ const OrderRow: React.FC<{
         item.order ? (
           <span className="flex items-center gap-1">
             <span className="truncate">{item.order.summary}</span>
-            {item.order.warning && <OrderWarning warning={item.order.warning} />}
+            {item.order.warning && (
+              <OrderWarning warning={item.order.warning} />
+            )}
           </span>
         ) : (
           "Order not provided"
@@ -286,7 +300,9 @@ const OrderRow: React.FC<{
           <span
             className={cn(
               "text-xs",
-              resolutionStatus === "Succeeded" ? "text-green-600" : "text-red-600"
+              resolutionStatus === "Succeeded"
+                ? "text-green-600"
+                : "text-red-600"
             )}
           >
             {resolutionStatus}
@@ -336,11 +352,19 @@ const NationHeading: React.FC<{
       <span className="flex min-w-0 items-center gap-2">
         {collapsible && (
           <ChevronRight
-            className={cn("size-4 shrink-0 transition-transform", open && "rotate-90")}
+            className={cn(
+              "size-4 shrink-0 transition-transform",
+              open && "rotate-90"
+            )}
             aria-hidden
           />
         )}
-        <NationFlag flagUrl={flagUrl} alt={nation} size="sm" color={nationColor} />
+        <NationFlag
+          flagUrl={flagUrl}
+          alt={nation}
+          size="sm"
+          color={nationColor}
+        />
         <span className="truncate">{nation}</span>
         {isCurrentUser && (
           <NationBadge nations={variantNations} nation={nation}>
@@ -401,8 +425,8 @@ const NationOrdersSections: React.FC<{
   getUnitCount,
 }) => {
   const collapsible = nationGroups.length > 1;
-  const orderedGroups = [...nationGroups].sort((a, b) =>
-    Number(b.member.isCurrentUser) - Number(a.member.isCurrentUser)
+  const orderedGroups = [...nationGroups].sort(
+    (a, b) => Number(b.member.isCurrentUser) - Number(a.member.isCurrentUser)
   );
   const [openNations, setOpenNations] = useState<string[]>(() =>
     nationGroups.filter(g => g.member.isCurrentUser).map(g => g.nation)
@@ -455,14 +479,15 @@ const NationOrdersSections: React.FC<{
   );
 };
 
-const DrawProposalsBadge: React.FC<{ gameId: string; currentMemberId?: number }> = ({
-  gameId,
-  currentMemberId,
-}) => {
+const DrawProposalsBadge: React.FC<{
+  gameId: string;
+  currentMemberId?: number;
+}> = ({ gameId, currentMemberId }) => {
   const { data: proposals } = useGamesDrawProposalsListSuspense(gameId);
   if (currentMemberId === undefined) return null;
   const count = proposals.filter(
-    p => p.status === "pending" && p.myVote !== null && p.myVote.accepted === null
+    p =>
+      p.status === "pending" && p.myVote !== null && p.myVote.accepted === null
   ).length;
   if (count === 0) return null;
   return (
@@ -480,7 +505,10 @@ interface RevertPhaseButtonProps {
   phase: PhaseRetrieve;
 }
 
-const RevertPhaseButton: React.FC<RevertPhaseButtonProps> = ({ gameId, phase }) => {
+const RevertPhaseButton: React.FC<RevertPhaseButtonProps> = ({
+  gameId,
+  phase,
+}) => {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const queryClient = useQueryClient();
   const revertPhaseMutation = useGamePhaseRevertUpdate();
@@ -624,11 +652,15 @@ const OrdersScreen: React.FC = () => {
     game.sandbox && game.status === "active" && !isSpectator && !isActivePhase;
 
   const rightFooterButton = (() => {
-    if (canRevertToPhase) return <RevertPhaseButton gameId={gameId} phase={phase} />;
+    if (canRevertToPhase)
+      return <RevertPhaseButton gameId={gameId} phase={phase} />;
     if (!canModifyOrders) return null;
     if (game.sandbox)
       return (
-        <PrimaryButton disabled={resolvePhaseMutation.isPending} onClick={handleResolvePhase}>
+        <PrimaryButton
+          disabled={resolvePhaseMutation.isPending}
+          onClick={handleResolvePhase}
+        >
           <Play className="size-4" />
           Resolve phase
         </PrimaryButton>
@@ -692,18 +724,28 @@ const OrdersScreen: React.FC = () => {
               <section className="flex flex-col gap-2">
                 <NationHeading
                   nation={currentMember?.nation ?? ""}
-                  flagUrl={findNationFlagUrl(variant.nations, currentMember?.nation)}
-                  nationColor={findNationColor(variant.nations, currentMember?.nation)}
+                  flagUrl={findNationFlagUrl(
+                    variant.nations,
+                    currentMember?.nation
+                  )}
+                  nationColor={findNationColor(
+                    variant.nations,
+                    currentMember?.nation
+                  )}
                   variantNations={variant.nations}
                   isCurrentUser={false}
-                  supplyCenterCount={getSupplyCenterCount(currentMember?.nation ?? "")}
+                  supplyCenterCount={getSupplyCenterCount(
+                    currentMember?.nation ?? ""
+                  )}
                   unitCount={getUnitCount(currentMember?.nation ?? "")}
                   collapsible={false}
                   open
                   onToggle={() => {}}
                 />
                 <div className="px-1 py-6">
-                  <p className="font-semibold leading-tight">No orders required</p>
+                  <p className="font-semibold leading-tight">
+                    No orders required
+                  </p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     You do not need to submit any orders during this phase.
                   </p>
@@ -727,29 +769,29 @@ const OrdersScreen: React.FC = () => {
           {!isCurrentMemberInCivilDisorder &&
             !isCurrentMemberWithdrawn &&
             (rightFooterButton || showDrawProposalsButton) && (
-            <Panel.Footer>
-              <div className="flex w-full items-center">
-                <div className="flex-1">
-                  {showDrawProposalsButton && (
-                    <SecondaryButton
-                      onClick={handleNavigateToDrawProposals}
-                      className="relative"
-                    >
-                      <Handshake className="size-4" />
-                      Draw proposals
-                      <Suspense fallback={null}>
-                        <DrawProposalsBadge
-                          gameId={gameId}
-                          currentMemberId={currentMember?.id}
-                        />
-                      </Suspense>
-                    </SecondaryButton>
-                  )}
+              <Panel.Footer>
+                <div className="flex w-full items-center">
+                  <div className="flex-1">
+                    {showDrawProposalsButton && (
+                      <SecondaryButton
+                        onClick={handleNavigateToDrawProposals}
+                        className="relative"
+                      >
+                        <Handshake className="size-4" />
+                        Draw proposals
+                        <Suspense fallback={null}>
+                          <DrawProposalsBadge
+                            gameId={gameId}
+                            currentMemberId={currentMember?.id}
+                          />
+                        </Suspense>
+                      </SecondaryButton>
+                    )}
+                  </div>
+                  {rightFooterButton}
                 </div>
-                {rightFooterButton}
-              </div>
-            </Panel.Footer>
-          )}
+              </Panel.Footer>
+            )}
         </Panel>
       </div>
     </div>

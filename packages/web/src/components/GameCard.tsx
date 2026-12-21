@@ -57,7 +57,12 @@ export interface GameCardProps {
 
 const ORDER_STATUS_CONFIG: Record<
   string,
-  { label: string; badgeClassName: string; icon: React.ReactNode; tooltip: string }
+  {
+    label: string;
+    badgeClassName: string;
+    icon: React.ReactNode;
+    tooltip: string;
+  }
 > = {
   orders_required: {
     label: "Orders required",
@@ -146,7 +151,11 @@ const GameCard: React.FC<GameCardProps> = ({ game, variant, map }) => {
   const joinGameButton = game.canJoin ? (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button onClick={handleClickJoinGame} variant="outline" aria-label="Join game">
+        <Button
+          onClick={handleClickJoinGame}
+          variant="outline"
+          aria-label="Join game"
+        >
           <UserPlus className="size-4" />
         </Button>
       </TooltipTrigger>
@@ -176,7 +185,9 @@ const GameCard: React.FC<GameCardProps> = ({ game, variant, map }) => {
           aria-label="Gunboat"
         />
       </TooltipTrigger>
-      <TooltipContent>No private messaging is allowed in this game</TooltipContent>
+      <TooltipContent>
+        No private messaging is allowed in this game
+      </TooltipContent>
     </Tooltip>
   );
 
@@ -302,7 +313,8 @@ const GameCard: React.FC<GameCardProps> = ({ game, variant, map }) => {
 
   const seatPillPosition = "absolute bottom-2 left-2 md:left-auto md:right-2";
 
-  const nationPill = !game.sandbox &&
+  const nationPill =
+    !game.sandbox &&
     currentMember &&
     (isPending || isMustering ? (
       <NationSeatPill
@@ -329,7 +341,9 @@ const GameCard: React.FC<GameCardProps> = ({ game, variant, map }) => {
     game.totalUnreadMessageCount > 0 && (
       <Badge variant="default" className="gap-1">
         <Mail className="size-3" />
-        <span className="relative top-px">{game.totalUnreadMessageCount} new</span>
+        <span className="relative top-px">
+          {game.totalUnreadMessageCount} new
+        </span>
       </Badge>
     );
 
@@ -388,8 +402,13 @@ const GameCard: React.FC<GameCardProps> = ({ game, variant, map }) => {
                 {game.sandbox
                   ? "Resolve when ready"
                   : game.deadlineMode === "fixed_time"
-                  ? ({ hourly: "Hourly", daily: "Daily", every_2_days: "Every 2 days", weekly: "Weekly" }[game.movementFrequency ?? ""] ?? "Fixed time")
-                  : (game.movementPhaseDuration || "Resolve when ready")}
+                    ? ({
+                        hourly: "Hourly",
+                        daily: "Daily",
+                        every_2_days: "Every 2 days",
+                        weekly: "Weekly",
+                      }[game.movementFrequency ?? ""] ?? "Fixed time")
+                    : game.movementPhaseDuration || "Resolve when ready"}
               </span>
             </div>
             {isPending ? (
@@ -418,7 +437,6 @@ const GameCard: React.FC<GameCardProps> = ({ game, variant, map }) => {
               <Skeleton className="w-24 h-4" />
             )}
           </CardDescription>
-
         </CardHeader>
 
         {(game.sandbox || isActive || isFinished) && badgeCluster}
@@ -434,7 +452,9 @@ const GameCard: React.FC<GameCardProps> = ({ game, variant, map }) => {
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Avatar className="h-8 w-8 border-2 border-background ring-2 ring-amber-400">
-                        <AvatarImage src={game.gameMaster.picture ?? undefined} />
+                        <AvatarImage
+                          src={game.gameMaster.picture ?? undefined}
+                        />
                         <AvatarFallback>
                           {game.gameMaster.name?.[0]?.toUpperCase() ?? "?"}
                         </AvatarFallback>

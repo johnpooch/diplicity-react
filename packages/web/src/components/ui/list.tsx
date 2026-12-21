@@ -1,10 +1,10 @@
-import { Link } from "react-router"
-import { cn } from "@/lib/utils"
+import { Link } from "react-router";
+import { cn } from "@/lib/utils";
 
 interface ListSectionProps {
-  header?: React.ReactNode
-  children: React.ReactNode
-  className?: string
+  header?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
 }
 
 function ListSection({ header, children, className }: ListSectionProps) {
@@ -20,26 +20,26 @@ function ListSection({ header, children, className }: ListSectionProps) {
         ))}
       <ul className="rounded-xl border bg-card">{children}</ul>
     </section>
-  )
+  );
 }
 
 interface ListItemProps {
-  leading?: React.ReactNode
-  title: React.ReactNode
-  subtitle?: React.ReactNode
-  trailing?: React.ReactNode
-  trailingAction?: React.ReactNode
-  href?: string
-  onClick?: () => void
-  muted?: boolean
-  ariaLabel?: string
-  className?: string
+  leading?: React.ReactNode;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  trailing?: React.ReactNode;
+  trailingAction?: React.ReactNode;
+  href?: string;
+  onClick?: () => void;
+  muted?: boolean;
+  ariaLabel?: string;
+  className?: string;
 }
 
 const primaryClassName =
-  "flex min-h-11 min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left outline-none focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+  "flex min-h-11 min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left outline-none focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
-const interactivePrimaryClassName = cn(primaryClassName, "cursor-pointer")
+const interactivePrimaryClassName = cn(primaryClassName, "cursor-pointer");
 
 function ListItem({
   leading,
@@ -53,7 +53,7 @@ function ListItem({
   ariaLabel,
   className,
 }: ListItemProps) {
-  const interactive = href != null || onClick != null
+  const interactive = href != null || onClick != null;
   const body = (
     <>
       {leading != null && <div className="shrink-0">{leading}</div>}
@@ -72,7 +72,7 @@ function ListItem({
       </div>
       {trailing != null && <div className="shrink-0">{trailing}</div>}
     </>
-  )
+  );
 
   const primary = href ? (
     <Link
@@ -93,7 +93,7 @@ function ListItem({
     </button>
   ) : (
     <div className={primaryClassName}>{body}</div>
-  )
+  );
 
   return (
     <li
@@ -110,7 +110,7 @@ function ListItem({
         </div>
       )}
     </li>
-  )
+  );
 }
 
-export { ListSection, ListItem }
+export { ListSection, ListItem };

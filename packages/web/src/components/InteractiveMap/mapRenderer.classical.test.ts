@@ -63,18 +63,48 @@ const CLASSICAL_SCENE: RenderState = {
   ],
   orders: [
     { type: "MoveViaConvoy", nation: "England", source: "yor", target: "nwy" },
-    { type: "Convoy", nation: "England", source: "nth", aux: "yor", target: "nwy" },
+    {
+      type: "Convoy",
+      nation: "England",
+      source: "nth",
+      aux: "yor",
+      target: "nwy",
+    },
     { type: "Move", nation: "England", source: "eng", target: "iri" },
     { type: "Hold", nation: "France", source: "par" },
     { type: "Move", nation: "France", source: "bur", target: "mun" },
-    { type: "Support", nation: "France", source: "bre", aux: "par", target: "par" },
+    {
+      type: "Support",
+      nation: "France",
+      source: "bre",
+      aux: "par",
+      target: "par",
+    },
     { type: "Move", nation: "Germany", source: "mun", target: "bur" },
-    { type: "Support", nation: "Germany", source: "ruh", aux: "mun", target: "bur" },
+    {
+      type: "Support",
+      nation: "Germany",
+      source: "ruh",
+      aux: "mun",
+      target: "bur",
+    },
     { type: "Hold", nation: "Germany", source: "kie" },
     { type: "Move", nation: "Austria", source: "vie", target: "gal" },
-    { type: "Support", nation: "Austria", source: "bud", aux: "vie", target: "gal" },
+    {
+      type: "Support",
+      nation: "Austria",
+      source: "bud",
+      aux: "vie",
+      target: "gal",
+    },
     { type: "Hold", nation: "Austria", source: "tri", failed: true },
-    { type: "Move", nation: "Italy", source: "ven", target: "tyr", failed: true },
+    {
+      type: "Move",
+      nation: "Italy",
+      source: "ven",
+      target: "tyr",
+      failed: true,
+    },
     { type: "Move", nation: "Italy", source: "rom", target: "ven" },
     { type: "Move", nation: "Russia", source: "war", target: "sil" },
     { type: "Move", nation: "Russia", source: "sev", target: "bla" },
@@ -91,11 +121,13 @@ const CLASSICAL_SCENE: RenderState = {
 
 describe("DiplicityMap classical board", () => {
   test("places every unit in the scene on the real map", () => {
-    const svg = new DiplicityMap(parseDsvg(CLASSICAL_DSVG)).render(CLASSICAL_SCENE);
+    const svg = new DiplicityMap(parseDsvg(CLASSICAL_DSVG)).render(
+      CLASSICAL_SCENE
+    );
     expect(svg).toContain('id="units"');
     // One token per unit, plus a ghost token for each Build order.
     const builds = CLASSICAL_SCENE.orders!.filter(
-      (order) => order.type === "Build"
+      order => order.type === "Build"
     ).length;
     expect((svg.match(/<text [^>]*>[AF]<\/text>/g) ?? []).length).toBe(
       CLASSICAL_SCENE.units!.length + builds
@@ -103,7 +135,9 @@ describe("DiplicityMap classical board", () => {
   });
 
   test("draws every order type", () => {
-    const svg = new DiplicityMap(parseDsvg(CLASSICAL_DSVG)).render(CLASSICAL_SCENE);
+    const svg = new DiplicityMap(parseDsvg(CLASSICAL_DSVG)).render(
+      CLASSICAL_SCENE
+    );
     expect(svg).toContain('id="orders"');
     expect(svg).toContain("<polygon"); // Hold octagons
     expect(svg).toContain(" Q "); // head-to-head bur<->mun curves
@@ -112,7 +146,11 @@ describe("DiplicityMap classical board", () => {
   });
 
   test("matches the committed classical board artifact", async () => {
-    const svg = new DiplicityMap(parseDsvg(CLASSICAL_DSVG)).render(CLASSICAL_SCENE);
-    await expect(svg).toMatchFileSnapshot("./__artifacts__/classical-board.svg");
+    const svg = new DiplicityMap(parseDsvg(CLASSICAL_DSVG)).render(
+      CLASSICAL_SCENE
+    );
+    await expect(svg).toMatchFileSnapshot(
+      "./__artifacts__/classical-board.svg"
+    );
   });
 });

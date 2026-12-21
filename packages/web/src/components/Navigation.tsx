@@ -58,9 +58,7 @@ const NavigationItem: React.FC<NavigationItemProps> = ({
     ),
     bottom: cn(
       "flex-col items-center justify-center gap-0.5 py-1 px-3",
-      isActive
-        ? "text-primary"
-        : "text-muted-foreground hover:text-foreground"
+      isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
     ),
   };
 

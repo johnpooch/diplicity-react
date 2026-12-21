@@ -58,17 +58,17 @@ describe("shortestWaypointOrder", () => {
     ];
     const ordered = shortestWaypointOrder(
       fleets,
-      (fleet) => fleet.point,
+      fleet => fleet.point,
       { x: 0, y: 0 },
       { x: 30, y: 0 }
     );
-    expect(ordered.map((fleet) => fleet.id)).toEqual(["near", "far"]);
+    expect(ordered.map(fleet => fleet.id)).toEqual(["near", "far"]);
   });
 
   test("returns a single item unchanged", () => {
     const items = [{ id: "only", point: { x: 5, y: 5 } }];
     expect(
-      shortestWaypointOrder(items, (i) => i.point, { x: 0, y: 0 }, { x: 9, y: 9 })
+      shortestWaypointOrder(items, i => i.point, { x: 0, y: 0 }, { x: 9, y: 9 })
     ).toBe(items);
   });
 });
@@ -82,9 +82,10 @@ describe("headToHeadControlPoint", () => {
 
 describe("staggeredSupportEnd", () => {
   test("staggers along the aux-to-target line without a move control point", () => {
-    expect(
-      staggeredSupportEnd({ x: 0, y: 0 }, { x: 10, y: 0 }, 0)
-    ).toEqual({ x: 5.625, y: 0 });
+    expect(staggeredSupportEnd({ x: 0, y: 0 }, { x: 10, y: 0 }, 0)).toEqual({
+      x: 5.625,
+      y: 0,
+    });
   });
 
   test("staggers along the move's arrival tangent when given a control point", () => {
@@ -96,14 +97,10 @@ describe("staggeredSupportEnd", () => {
 
 describe("buildConvoyRoute", () => {
   test("threads waypoints through ordered fleets with attachment points", () => {
-    const route = buildConvoyRoute(
-      { x: 0, y: 0 },
-      { x: 30, y: 0 },
-      [
-        { id: "f2", point: { x: 20, y: 0 } },
-        { id: "f1", point: { x: 10, y: 0 } },
-      ]
-    );
+    const route = buildConvoyRoute({ x: 0, y: 0 }, { x: 30, y: 0 }, [
+      { id: "f2", point: { x: 20, y: 0 } },
+      { id: "f1", point: { x: 10, y: 0 } },
+    ]);
     expect(route.waypoints).toEqual([
       { x: 0, y: 0 },
       { x: 10, y: 0 },

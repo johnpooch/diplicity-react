@@ -23,7 +23,10 @@ export type ParsedDsvg = {
 
 const findLayer = (root: Element, id: string): Element | null => {
   for (const child of Array.from(root.children)) {
-    if (child.tagName.toLowerCase() === "g" && child.getAttribute("id") === id) {
+    if (
+      child.tagName.toLowerCase() === "g" &&
+      child.getAttribute("id") === id
+    ) {
       return child;
     }
   }
@@ -35,7 +38,10 @@ const parseViewBox = (root: Element): ViewBox => {
   if (!raw) {
     throw new Error("dSVG is missing a viewBox");
   }
-  const parts = raw.trim().split(/[\s,]+/).map(Number);
+  const parts = raw
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number);
   if (parts.length !== 4 || parts.some(Number.isNaN)) {
     throw new Error(`dSVG has an invalid viewBox: "${raw}"`);
   }

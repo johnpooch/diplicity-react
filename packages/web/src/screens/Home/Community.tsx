@@ -40,7 +40,8 @@ const GitHubIcon: React.FC<{ className?: string }> = ({ className }) => (
   </svg>
 );
 
-const openDiscord = () => window.open(DISCORD_URL, "_blank", "noopener,noreferrer");
+const openDiscord = () =>
+  window.open(DISCORD_URL, "_blank", "noopener,noreferrer");
 const openVariantCreator = () =>
   window.open(VARIANT_CREATOR_URL, "_blank", "noopener,noreferrer");
 const openDiscussions = () =>
@@ -75,9 +76,8 @@ const Community: React.FC = () => {
             <h2 className="text-lg font-semibold">Leaderboard</h2>
           </div>
           <p className="text-sm text-muted-foreground">
-            See how the strongest players rank by rating. Ratings change only
-            in ranked games, and players appear once their rating is
-            established.
+            See how the strongest players rank by rating. Ratings change only in
+            ranked games, and players appear once their rating is established.
           </p>
           <PrimaryButton asChild className="w-full">
             <Link to="/leaderboard">
@@ -95,8 +95,8 @@ const Community: React.FC = () => {
             <h2 className="text-lg font-semibold">Create your own variant</h2>
           </div>
           <p className="text-sm text-muted-foreground">
-            Contribute by making your own custom variant. If you know how to
-            use an image editing app, you can make a variant using the Variant
+            Contribute by making your own custom variant. If you know how to use
+            an image editing app, you can make a variant using the Variant
             Creator tool. This allows you to create private games on this
             variant, and it might be added to the official variant pool! It is
             strongly advised to join the Discord so you can get guidance and

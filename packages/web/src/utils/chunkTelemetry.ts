@@ -3,9 +3,7 @@ import { trace } from "@opentelemetry/api";
 const tracer = trace.getTracer("chunk-loading");
 
 export type StaleChunkSource =
-  | "missing_module"
-  | "import_error"
-  | "preload_error";
+  "missing_module" | "import_error" | "preload_error";
 
 export const recordChunkLoad = (params: {
   chunk: string;

@@ -28,35 +28,33 @@ const VerifyEmail: React.FC = () => {
 
   return (
     <AuthLayout>
-        {status === "verifying" && (
-          <p className="text-sm text-muted-foreground">
-            Verifying your email...
+      {status === "verifying" && (
+        <p className="text-sm text-muted-foreground">Verifying your email...</p>
+      )}
+
+      {status === "success" && (
+        <>
+          <h1 className="text-base">Email verified!</h1>
+          <p className="text-sm text-muted-foreground text-center">
+            Your account is now active. You can sign in.
           </p>
-        )}
+          <Link to="/" className="text-sm text-primary hover:underline">
+            Sign In
+          </Link>
+        </>
+      )}
 
-        {status === "success" && (
-          <>
-            <h1 className="text-base">Email verified!</h1>
-            <p className="text-sm text-muted-foreground text-center">
-              Your account is now active. You can sign in.
-            </p>
-            <Link to="/" className="text-sm text-primary hover:underline">
-              Sign In
-            </Link>
-          </>
-        )}
-
-        {status === "error" && (
-          <>
-            <h1 className="text-base">Verification failed</h1>
-            <p className="text-sm text-muted-foreground text-center">
-              The verification link is invalid or has expired.
-            </p>
-            <Link to="/" className="text-sm text-primary hover:underline">
-              Back to Sign In
-            </Link>
-          </>
-        )}
+      {status === "error" && (
+        <>
+          <h1 className="text-base">Verification failed</h1>
+          <p className="text-sm text-muted-foreground text-center">
+            The verification link is invalid or has expired.
+          </p>
+          <Link to="/" className="text-sm text-primary hover:underline">
+            Back to Sign In
+          </Link>
+        </>
+      )}
     </AuthLayout>
   );
 };

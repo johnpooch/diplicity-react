@@ -32,13 +32,16 @@ export const getMessageSenderLabel = (sender: ChannelMember): string => {
 // non-hex values (e.g. rgb()) so callers can safely concatenate an alpha byte.
 export const toHex6 = (color: string): string => {
   const short = /^#([0-9a-fA-F])([0-9a-fA-F])([0-9a-fA-F])$/.exec(color);
-  if (short) return `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`;
+  if (short)
+    return `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`;
   if (/^#[0-9a-fA-F]{6}$/.test(color)) return color;
   return "#808080";
 };
 
 export const brightnessByColor = (hex: string): number => {
-  const match = /^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/.exec(toHex6(hex));
+  const match = /^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/.exec(
+    toHex6(hex)
+  );
   if (!match) return 128;
   const r = parseInt(match[1], 16);
   const g = parseInt(match[2], 16);
@@ -106,16 +109,26 @@ const getChannelNationNames = (
       .filter((n): n is string => n !== null);
   }
   const others = getOtherNationNames(channel, currentNationName);
-  return others.length > 0 ? others : getAllChannelNationNames(channel, members);
+  return others.length > 0
+    ? others
+    : getAllChannelNationNames(channel, members);
 };
 
 export const getChannelFlagUrls = (
   channel: ChannelIdentity,
   members: readonly Member[],
   currentNationName: string | undefined,
-  variantNations: ReadonlyArray<{ name: string; flagUrl: string | null; color: string }>
+  variantNations: ReadonlyArray<{
+    name: string;
+    flagUrl: string | null;
+    color: string;
+  }>
 ): ChannelNation[] => {
-  const nationNames = getChannelNationNames(channel, members, currentNationName);
+  const nationNames = getChannelNationNames(
+    channel,
+    members,
+    currentNationName
+  );
   return nationNames.map(name => {
     const vn = variantNations.find(n => n.name === name);
     return { flagUrl: vn?.flagUrl ?? null, color: vn?.color ?? "#808080" };

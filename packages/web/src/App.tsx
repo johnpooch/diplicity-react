@@ -90,12 +90,12 @@ function App() {
   useEffect(() => {
     if (!isNativePlatform()) return;
 
-    const listener = CapacitorApp.addListener("appUrlOpen", (event) => {
+    const listener = CapacitorApp.addListener("appUrlOpen", event => {
       const path = parseDeepLinkUrl(event.url);
       if (path) deepLinkStorage.setPendingPath(path);
     });
 
-    CapacitorApp.getLaunchUrl().then((result) => {
+    CapacitorApp.getLaunchUrl().then(result => {
       if (result?.url) {
         const path = parseDeepLinkUrl(result.url);
         if (path) deepLinkStorage.setPendingPath(path);
@@ -103,7 +103,7 @@ function App() {
     });
 
     return () => {
-      listener.then((handle) => handle.remove());
+      listener.then(handle => handle.remove());
     };
   }, []);
 
@@ -118,7 +118,7 @@ function App() {
         }
       );
       return () => {
-        listener.then((l) => l.remove());
+        listener.then(l => l.remove());
       };
     }
 
@@ -140,7 +140,7 @@ function App() {
     if (isNativePlatform()) {
       const listener = addNotificationTapListener(handleLink);
       return () => {
-        listener.then((l) => l.remove());
+        listener.then(l => l.remove());
       };
     } else {
       return onNotificationClick(handleLink);
@@ -162,7 +162,9 @@ function App() {
                   closeButton
                   richColors
                   duration={1200}
-                  mobileOffset={{ top: "calc(72px + env(safe-area-inset-top, 0px))" }}
+                  mobileOffset={{
+                    top: "calc(72px + env(safe-area-inset-top, 0px))",
+                  }}
                 />
               </AuthProvider>
             </UpdateGate>

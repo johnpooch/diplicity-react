@@ -8,7 +8,12 @@ import React, {
 } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, SendHorizontal, MessageCircle, MessageSquareOff } from "lucide-react";
+import {
+  ChevronRight,
+  SendHorizontal,
+  MessageCircle,
+  MessageSquareOff,
+} from "lucide-react";
 import { useDraft, useRequiredParams } from "@/hooks";
 import { useIsDesktopWeb } from "@/hooks/use-platform";
 import { useChannelMessages } from "@/hooks/useChannelMessages";
@@ -24,7 +29,11 @@ import {
   MessageTimestamp,
 } from "@/components/ui/message";
 import { Notice } from "@/components/Notice";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { NationFlag, findNationFlagUrl } from "@/components/NationFlag";
 import { cn } from "@/lib/utils";
@@ -120,7 +129,10 @@ const TruncatedTooltipLabel: React.FC<{
       <TooltipTrigger asChild>
         <span
           ref={labelRef}
-          className={cn("inline-block max-w-full truncate align-bottom", className)}
+          className={cn(
+            "inline-block max-w-full truncate align-bottom",
+            className
+          )}
           tabIndex={isTruncated ? 0 : undefined}
           onClick={() => isTruncated && setIsOpen(true)}
         >
@@ -139,7 +151,10 @@ const formatMessageTime = (createdAt: string): string => {
     date.getFullYear() === today.getFullYear() &&
     date.getMonth() === today.getMonth() &&
     date.getDate() === today.getDate();
-  const time = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const time = date.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   if (isToday) return time;
   return `${date.toLocaleDateString([], { month: "short", day: "numeric" })} ${time}`;
 };
@@ -199,7 +214,9 @@ const ThreadEventNotice: React.FC<{ text: string }> = ({ text }) => (
 const NewMessagesDivider: React.FC = () => (
   <div className="flex items-center gap-2 my-1">
     <div className="flex-1 h-px bg-border" />
-    <span className="text-xs text-muted-foreground font-medium">New messages</span>
+    <span className="text-xs text-muted-foreground font-medium">
+      New messages
+    </span>
     <div className="flex-1 h-px bg-border" />
   </div>
 );
@@ -247,9 +264,10 @@ const ThreadMessage: React.FC<ThreadMessageProps> = ({
         className={`py-1.5 px-2 ${item.isCurrentUser ? "rounded-tr-none" : "rounded-tl-none"}`}
         style={{
           backgroundColor: toHex6(item.sender.nationColor) + BUBBLE_ALPHA_HEX,
-          border: brightnessByColor(item.sender.nationColor) > 128
-            ? `1px solid ${item.sender.nationColor}`
-            : undefined,
+          border:
+            brightnessByColor(item.sender.nationColor) > 128
+              ? `1px solid ${item.sender.nationColor}`
+              : undefined,
         }}
       >
         {item.showAvatar && showSenderLabel && (
@@ -408,11 +426,14 @@ const ChannelScreen: React.FC = () => {
   const [firstUnreadMessageId] = useState(channel.firstUnreadMessageId);
 
   useEffect(() => {
-    setSearchParams(prev => {
-      const next = new URLSearchParams(prev);
-      next.set("channelId", channelId);
-      return next;
-    }, { replace: true });
+    setSearchParams(
+      prev => {
+        const next = new URLSearchParams(prev);
+        next.set("channelId", channelId);
+        return next;
+      },
+      { replace: true }
+    );
   }, [channelId, setSearchParams]);
 
   const currentMember = game.members.find(m => m.isCurrentUser);
@@ -420,9 +441,17 @@ const ChannelScreen: React.FC = () => {
     !!game.gameMaster && game.gameMaster.userId === userProfile.userId;
   const canPost = !!currentMember || (isGameMaster && !channel.private);
   const currentNationName = currentMember?.nation ?? undefined;
-  const showSenderLabels = isGroupChannel(channel, game.members, currentNationName);
+  const showSenderLabels = isGroupChannel(
+    channel,
+    game.members,
+    currentNationName
+  );
   const channelDisplayName = getChannelDisplayName(channel, currentNationName);
-  const channelSubtitle = getChannelSubtitle(channel, game.members, currentNationName);
+  const channelSubtitle = getChannelSubtitle(
+    channel,
+    game.members,
+    currentNationName
+  );
   const channelTitleContent = (
     <>
       <div className="flex min-w-0 items-center gap-1">
@@ -454,22 +483,25 @@ const ChannelScreen: React.FC = () => {
 
   useEffect(() => {
     if (!canPost) return;
-    markReadMutation.mutateAsync({
-      gameId,
-      channelId: numericChannelId,
-    }).then(() => {
-      queryClient.invalidateQueries({
-        queryKey: getGamesChannelsRetrieveQueryKey(gameId, numericChannelId),
+    markReadMutation
+      .mutateAsync({
+        gameId,
+        channelId: numericChannelId,
+      })
+      .then(() => {
+        queryClient.invalidateQueries({
+          queryKey: getGamesChannelsRetrieveQueryKey(gameId, numericChannelId),
+        });
+        queryClient.invalidateQueries({
+          queryKey: getGamesChannelPreviewsListQueryKey(gameId),
+        });
+        queryClient.invalidateQueries({
+          queryKey: getGameRetrieveQueryKey(gameId),
+        });
+      })
+      .catch(() => {
+        // Fire-and-forget: silently ignore mark-read failures
       });
-      queryClient.invalidateQueries({
-        queryKey: getGamesChannelPreviewsListQueryKey(gameId),
-      });
-      queryClient.invalidateQueries({
-        queryKey: getGameRetrieveQueryKey(gameId),
-      });
-    }).catch(() => {
-      // Fire-and-forget: silently ignore mark-read failures
-    });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mutation object excluded per project convention (not referentially stable); fire once on mount
   }, [gameId, channelId]);
 
@@ -532,8 +564,7 @@ const ChannelScreen: React.FC = () => {
       ? null
       : messages.some(item => item.id === firstUnreadMessageId)
         ? firstUnreadMessageId
-        : hasOlder &&
-            messages.every(item => item.id > firstUnreadMessageId)
+        : hasOlder && messages.every(item => item.id > firstUnreadMessageId)
           ? "top"
           : null;
 
@@ -595,7 +626,10 @@ const ChannelScreen: React.FC = () => {
                       showSenderLabel={showSenderLabels}
                       flagUrl={
                         variant
-                          ? findNationFlagUrl(variant.nations, item.sender.nationName)
+                          ? findNationFlagUrl(
+                              variant.nations,
+                              item.sender.nationName
+                            )
                           : null
                       }
                     />

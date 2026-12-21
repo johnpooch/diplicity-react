@@ -124,9 +124,7 @@ export function useTutorialEngine(lessons: Lesson[]): TutorialEngine {
     (province: string) => {
       if (step.goal.kind === "select") {
         if (province === step.goal.province) {
-          const unit = board.phase.units.find(
-            u => u.province.id === province
-          );
+          const unit = board.phase.units.find(u => u.province.id === province);
           showBanner(
             unit
               ? `${unitAbbrev(unit.type)} ${unit.province.name} (${unit.nation.name})`
@@ -217,10 +215,7 @@ export function useTutorialEngine(lessons: Lesson[]): TutorialEngine {
     return defaultTappable(step);
   }, [step, nextOrderTap]);
 
-  const focus = useMemo(
-    () => step.focus ?? lesson.focus ?? [],
-    [step, lesson]
-  );
+  const focus = useMemo(() => step.focus ?? lesson.focus ?? [], [step, lesson]);
 
   // Mirror the real map's order-progress banner while an order is being built,
   // falling back to the short-lived tap feedback banner.

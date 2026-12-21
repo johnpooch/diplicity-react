@@ -35,9 +35,7 @@ export function GameStatusAlerts({
           <p className="text-sm text-muted-foreground">
             The game will start once {nationCount} players have joined.
           </p>
-          {action && (
-            <div className="shrink-0 w-full sm:w-auto">{action}</div>
-          )}
+          {action && <div className="shrink-0 w-full sm:w-auto">{action}</div>}
         </div>
       )}
 

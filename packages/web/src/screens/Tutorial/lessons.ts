@@ -252,46 +252,152 @@ export function buildLessons(variant: Variant, panHint: string): Lesson[] {
 
   // --- reusable orders ---
   const franceBurToPic = () =>
-    order(variant, { nationId: "france", unitType: "Army", orderType: "Move", source: "bur", target: "pic" });
+    order(variant, {
+      nationId: "france",
+      unitType: "Army",
+      orderType: "Move",
+      source: "bur",
+      target: "pic",
+    });
   const germanyKieToHol = () =>
-    order(variant, { nationId: "germany", unitType: "Army", orderType: "Move", source: "kie", target: "hol" });
+    order(variant, {
+      nationId: "germany",
+      unitType: "Army",
+      orderType: "Move",
+      source: "kie",
+      target: "hol",
+    });
   const englandLonToEng = () =>
-    order(variant, { nationId: "england", unitType: "Fleet", orderType: "Move", source: "lon", target: "eng" });
+    order(variant, {
+      nationId: "england",
+      unitType: "Fleet",
+      orderType: "Move",
+      source: "lon",
+      target: "eng",
+    });
   const englandEdiToNth = () =>
-    order(variant, { nationId: "england", unitType: "Fleet", orderType: "Move", source: "edi", target: "nth" });
+    order(variant, {
+      nationId: "england",
+      unitType: "Fleet",
+      orderType: "Move",
+      source: "edi",
+      target: "nth",
+    });
   const englandLplToYor = () =>
-    order(variant, { nationId: "england", unitType: "Army", orderType: "Move", source: "lvp", target: "yor" });
+    order(variant, {
+      nationId: "england",
+      unitType: "Army",
+      orderType: "Move",
+      source: "lvp",
+      target: "yor",
+    });
   const francePicToBel = () =>
-    order(variant, { nationId: "france", unitType: "Army", orderType: "Move", source: "pic", target: "bel" });
+    order(variant, {
+      nationId: "france",
+      unitType: "Army",
+      orderType: "Move",
+      source: "pic",
+      target: "bel",
+    });
   const germanyHolToBel = (failed = false) =>
-    order(variant, { nationId: "germany", unitType: "Army", orderType: "Move", source: "hol", target: "bel", failed, failedBy: failed ? "bel" : undefined });
+    order(variant, {
+      nationId: "germany",
+      unitType: "Army",
+      orderType: "Move",
+      source: "hol",
+      target: "bel",
+      failed,
+      failedBy: failed ? "bel" : undefined,
+    });
   const englandSupportsBelgium = () =>
-    order(variant, { nationId: "england", unitType: "Fleet", orderType: "Support", source: "eng", aux: "pic", target: "bel" });
+    order(variant, {
+      nationId: "england",
+      unitType: "Fleet",
+      orderType: "Support",
+      source: "eng",
+      aux: "pic",
+      target: "bel",
+    });
   const englandYorToLon = () =>
-    order(variant, { nationId: "england", unitType: "Army", orderType: "Move", source: "yor", target: "lon" });
+    order(variant, {
+      nationId: "england",
+      unitType: "Army",
+      orderType: "Move",
+      source: "yor",
+      target: "lon",
+    });
   const englandConvoyFleet = () =>
-    order(variant, { nationId: "england", unitType: "Fleet", orderType: "Convoy", source: "nth", aux: "lon", target: "hol" });
+    order(variant, {
+      nationId: "england",
+      unitType: "Fleet",
+      orderType: "Convoy",
+      source: "nth",
+      aux: "lon",
+      target: "hol",
+    });
   const englandConvoyArmy = () =>
-    order(variant, { nationId: "england", unitType: "Army", orderType: "MoveViaConvoy", source: "lon", target: "hol" });
+    order(variant, {
+      nationId: "england",
+      unitType: "Army",
+      orderType: "MoveViaConvoy",
+      source: "lon",
+      target: "hol",
+    });
   const franceSupportsHolland = () =>
-    order(variant, { nationId: "france", unitType: "Army", orderType: "Support", source: "bel", aux: "lon", target: "hol" });
+    order(variant, {
+      nationId: "france",
+      unitType: "Army",
+      orderType: "Support",
+      source: "bel",
+      aux: "lon",
+      target: "hol",
+    });
   const germanyHoldsHolland = (failed = false) =>
-    order(variant, { nationId: "germany", unitType: "Army", orderType: "Hold", source: "hol", failed });
+    order(variant, {
+      nationId: "germany",
+      unitType: "Army",
+      orderType: "Hold",
+      source: "hol",
+      failed,
+    });
   const germanyRetreatsToRuhr = () =>
-    order(variant, { nationId: "germany", unitType: "Army", orderType: "Move", source: "hol", target: "ruh" });
+    order(variant, {
+      nationId: "germany",
+      unitType: "Army",
+      orderType: "Move",
+      source: "hol",
+      target: "ruh",
+    });
 
   // --- board states ---
-  const startBoard = (): Board => ({ phase: phase(startCast(), baseCenters()), orders: [] });
+  const startBoard = (): Board => ({
+    phase: phase(startCast(), baseCenters()),
+    orders: [],
+  });
 
-  const movedTurn1: Board = { phase: phase(turn1Cast(), germanHolland()), orders: [] };
+  const movedTurn1: Board = {
+    phase: phase(turn1Cast(), germanHolland()),
+    orders: [],
+  };
 
-  const fromTurn2Board = (): Board => ({ phase: phase(turn2Cast(), germanHolland()), orders: [] });
+  const fromTurn2Board = (): Board => ({
+    phase: phase(turn2Cast(), germanHolland()),
+    orders: [],
+  });
 
   // Turn 2 result: France and Germany bounce at Belgium; England's army still in Yorkshire, moving to London.
   const bouncedAtBelgium: Board = {
     phase: phase(turn1Cast(), germanHolland()),
     orders: [
-      order(variant, { nationId: "france", unitType: "Army", orderType: "Move", source: "pic", target: "bel", failed: true, failedBy: "bel" }),
+      order(variant, {
+        nationId: "france",
+        unitType: "Army",
+        orderType: "Move",
+        source: "pic",
+        target: "bel",
+        failed: true,
+        failedBy: "bel",
+      }),
       germanyHolToBel(true),
       englandYorToLon(),
     ],
@@ -322,7 +428,12 @@ export function buildLessons(variant: Variant, panHint: string): Lesson[] {
       ],
       englishHolland()
     ),
-    orders: [englandConvoyFleet(), englandConvoyArmy(), franceSupportsHolland(), germanyHoldsHolland(true)],
+    orders: [
+      englandConvoyFleet(),
+      englandConvoyArmy(),
+      franceSupportsHolland(),
+      germanyHoldsHolland(true),
+    ],
   };
 
   // Adjustment: Belgium now counts for France; Germany controls nothing.
@@ -466,7 +577,10 @@ export function buildLessons(variant: Variant, panHint: string): Lesson[] {
     {
       id: "the-bounce",
       title: "The bounce",
-      initialBoard: { phase: phase(turn1Cast(), germanHolland()), orders: [francePicToBel()] },
+      initialBoard: {
+        phase: phase(turn1Cast(), germanHolland()),
+        orders: [francePicToBel()],
+      },
       focus: midFocus,
       steps: [
         {
@@ -538,7 +652,10 @@ export function buildLessons(variant: Variant, panHint: string): Lesson[] {
           title: "Adjustment phases",
           goal: { kind: "continue" },
           primaryLabel: "Next",
-          enterBoard: { phase: phase(belgiumCast(), germanHolland()), orders: [] },
+          enterBoard: {
+            phase: phase(belgiumCast(), germanHolland()),
+            orders: [],
+          },
         },
       ],
     },

@@ -22,10 +22,8 @@ export const getToken = async (): Promise<string | null> => {
   }
 };
 
-export const addTokenRefreshListener = (
-  callback: (token: string) => void
-) => {
-  return FirebaseMessaging.addListener("tokenReceived", (event) => {
+export const addTokenRefreshListener = (callback: (token: string) => void) => {
+  return FirebaseMessaging.addListener("tokenReceived", event => {
     callback(event.token);
   });
 };
@@ -33,7 +31,7 @@ export const addTokenRefreshListener = (
 export const addNotificationReceivedListener = (
   callback: (gameId: string | undefined) => void
 ) => {
-  return FirebaseMessaging.addListener("notificationReceived", (event) => {
+  return FirebaseMessaging.addListener("notificationReceived", event => {
     const data = event.notification.data as Record<string, unknown>;
     callback(data?.["game_id"] as string | undefined);
   });
@@ -42,14 +40,11 @@ export const addNotificationReceivedListener = (
 export const addNotificationTapListener = (
   callback: (link: string) => void
 ) => {
-  return FirebaseMessaging.addListener(
-    "notificationActionPerformed",
-    (event) => {
-      const data = event.notification.data as Record<string, unknown>;
-      const link = data?.["link"] as string | undefined;
-      if (link) callback(link);
-    }
-  );
+  return FirebaseMessaging.addListener("notificationActionPerformed", event => {
+    const data = event.notification.data as Record<string, unknown>;
+    const link = data?.["link"] as string | undefined;
+    if (link) callback(link);
+  });
 };
 
 export const clearDeliveredNotifications = async (): Promise<void> => {

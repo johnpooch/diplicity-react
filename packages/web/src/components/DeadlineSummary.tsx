@@ -54,7 +54,8 @@ function isSubDaily(frequency: string): boolean {
 
 function addMinutesToTime(time: string, minutes: number): string {
   const [hoursStr, minutesStr] = time.split(":");
-  const total = parseInt(hoursStr, 10) * 60 + parseInt(minutesStr, 10) + minutes;
+  const total =
+    parseInt(hoursStr, 10) * 60 + parseInt(minutesStr, 10) + minutes;
   const h = Math.floor(total / 60) % 24;
   const m = total % 60;
   return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`;
@@ -98,7 +99,9 @@ export function describePhaseTiming(
 
   if (deadlineMode === "fixed_time") {
     const frequency =
-      phase === "movement" ? movementFrequency : retreatFrequency ?? movementFrequency;
+      phase === "movement"
+        ? movementFrequency
+        : (retreatFrequency ?? movementFrequency);
     if (!fixedDeadlineTime || !fixedDeadlineTimezone || !frequency) {
       return "Not set";
     }
@@ -107,7 +110,9 @@ export function describePhaseTiming(
 
     if (isSubDaily(frequency)) {
       if (phase === "movement") {
-        const firstEnd = formatTime12Hour(firstPhaseEndTime(fixedDeadlineTime, frequency));
+        const firstEnd = formatTime12Hour(
+          firstPhaseEndTime(fixedDeadlineTime, frequency)
+        );
         return `Ends at ${firstEnd} ${tz}, then every hour`;
       }
       const intervalLabel = FREQUENCY_INTERVAL_LABELS[frequency] ?? frequency;
@@ -120,7 +125,9 @@ export function describePhaseTiming(
   }
 
   const duration =
-    phase === "movement" ? movementPhaseDuration : retreatPhaseDuration ?? movementPhaseDuration;
+    phase === "movement"
+      ? movementPhaseDuration
+      : (retreatPhaseDuration ?? movementPhaseDuration);
   return duration ?? "No automatic deadline";
 }
 
@@ -142,15 +149,18 @@ export const DeadlineSummary: React.FC<DeadlineSummaryProps> = ({ game }) => {
 
     const tz = TIMEZONE_ABBREVS[fixedDeadlineTimezone] ?? fixedDeadlineTimezone;
     const time = formatTime12Hour(fixedDeadlineTime);
-    const sameFrequency = !retreatFrequency || retreatFrequency === movementFrequency;
+    const sameFrequency =
+      !retreatFrequency || retreatFrequency === movementFrequency;
 
     if (isSubDaily(movementFrequency)) {
-      const firstEnd = formatTime12Hour(firstPhaseEndTime(fixedDeadlineTime, movementFrequency));
+      const firstEnd = formatTime12Hour(
+        firstPhaseEndTime(fixedDeadlineTime, movementFrequency)
+      );
       if (sameFrequency) {
         return (
           <span>
-            The first phase ends at {firstEnd} {tz}, after that every hour,
-            or sooner if all players confirm their orders.
+            The first phase ends at {firstEnd} {tz}, after that every hour, or
+            sooner if all players confirm their orders.
           </span>
         );
       }
@@ -165,12 +175,13 @@ export const DeadlineSummary: React.FC<DeadlineSummaryProps> = ({ game }) => {
     }
 
     if (retreatFrequency && isSubDaily(retreatFrequency)) {
-      const intervalLabel = FREQUENCY_INTERVAL_LABELS[retreatFrequency] ?? retreatFrequency;
+      const intervalLabel =
+        FREQUENCY_INTERVAL_LABELS[retreatFrequency] ?? retreatFrequency;
       return (
         <span>
           Movement resolves {formatFreqTime(movementFrequency, time, tz)}.
-          Retreat/Adjustment resolves {intervalLabel} later, or sooner
-          if all players confirm their orders.
+          Retreat/Adjustment resolves {intervalLabel} later, or sooner if all
+          players confirm their orders.
         </span>
       );
     }
@@ -178,8 +189,8 @@ export const DeadlineSummary: React.FC<DeadlineSummaryProps> = ({ game }) => {
     if (sameFrequency) {
       return (
         <span>
-          Phases resolve {formatFreqTime(movementFrequency, time, tz)},
-          or sooner if all players confirm their orders.
+          Phases resolve {formatFreqTime(movementFrequency, time, tz)}, or
+          sooner if all players confirm their orders.
         </span>
       );
     }
@@ -187,8 +198,8 @@ export const DeadlineSummary: React.FC<DeadlineSummaryProps> = ({ game }) => {
     return (
       <span>
         Phases resolve Movement: {formatFreqTime(movementFrequency, time, tz)},
-        Retreat: {formatFreqTime(retreatFrequency!, time, tz)}, or sooner if
-        all players confirm their orders.
+        Retreat: {formatFreqTime(retreatFrequency!, time, tz)}, or sooner if all
+        players confirm their orders.
       </span>
     );
   }
@@ -197,10 +208,7 @@ export const DeadlineSummary: React.FC<DeadlineSummaryProps> = ({ game }) => {
     return <span>No automatic deadlines (sandbox)</span>;
   }
 
-  if (
-    !retreatPhaseDuration ||
-    retreatPhaseDuration === movementPhaseDuration
-  ) {
+  if (!retreatPhaseDuration || retreatPhaseDuration === movementPhaseDuration) {
     return (
       <span>
         Phases resolve every {movementPhaseDuration}, but earlier if all players

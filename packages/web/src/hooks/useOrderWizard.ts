@@ -14,7 +14,7 @@ function useOrderWizard(
 
   const select = (value: string) => {
     if (!step.nextField) return;
-    setSelections((prev) => ({ ...prev, [step.nextField!]: value }));
+    setSelections(prev => ({ ...prev, [step.nextField!]: value }));
   };
 
   const reset = () => setSelections({});

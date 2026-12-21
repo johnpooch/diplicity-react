@@ -1,6 +1,13 @@
 import React, { Suspense } from "react";
 import { Link, useNavigate } from "react-router";
-import { Download, FilePlus, Monitor, Pencil, Trash2, Users } from "lucide-react";
+import {
+  Download,
+  FilePlus,
+  Monitor,
+  Pencil,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
 import { AxiosError } from "axios";
 
@@ -126,10 +133,14 @@ const VariantRow: React.FC<VariantRowProps> = ({
             </div>
             <p className="text-xs text-muted-foreground">
               id: {variant.id}
-              {variant.ownerUsername ? ` · owner: ${variant.ownerUsername}` : ""}
+              {variant.ownerUsername
+                ? ` · owner: ${variant.ownerUsername}`
+                : ""}
             </p>
             {variant.description && (
-              <p className="text-sm text-muted-foreground line-clamp-2">{variant.description}</p>
+              <p className="text-sm text-muted-foreground line-clamp-2">
+                {variant.description}
+              </p>
             )}
           </div>
           <div className="space-y-2">
@@ -211,8 +222,7 @@ const VariantsList: React.FC = () => {
       published: 1,
     };
     return [...myDrafts, ...variants].sort((a, b) => {
-      const statusDiff =
-        (order[a.status] ?? 99) - (order[b.status] ?? 99);
+      const statusDiff = (order[a.status] ?? 99) - (order[b.status] ?? 99);
       if (statusDiff !== 0) return statusDiff;
       return a.name.localeCompare(b.name);
     });
@@ -227,7 +237,8 @@ const VariantsList: React.FC = () => {
         queryKey: getVariantsMineListQueryKey(),
       });
     } catch (error) {
-      const code = (error as AxiosError<{ code?: string }>).response?.data?.code;
+      const code = (error as AxiosError<{ code?: string }>).response?.data
+        ?.code;
       toast.error(
         code === "variant_has_games"
           ? "Games with other players use this variant, so it can't be deleted."

@@ -28,7 +28,7 @@ const withUpdateCheckTimeout = <T,>(promise: Promise<T>): Promise<T> => {
 };
 
 const parseVersion = (version: string): number[] =>
-  version.split(".").map((part) => Number.parseInt(part, 10) || 0);
+  version.split(".").map(part => Number.parseInt(part, 10) || 0);
 
 const isBelowMinimum = (current: string, minimum: string): boolean => {
   const currentParts = parseVersion(current);

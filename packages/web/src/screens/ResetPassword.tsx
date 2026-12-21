@@ -26,7 +26,7 @@ const resetPasswordSchema = z
       .string()
       .min(8, "Password must be at least 8 characters"),
   })
-  .refine((data) => data.newPassword === data.confirmPassword, {
+  .refine(data => data.newPassword === data.confirmPassword, {
     message: "Passwords do not match",
     path: ["confirmPassword"],
   });
@@ -78,76 +78,76 @@ const ResetPassword: React.FC = () => {
 
   return (
     <AuthLayout>
-        {status === "form" && (
-          <>
-            <h1 className="text-base">Reset your password</h1>
+      {status === "form" && (
+        <>
+          <h1 className="text-base">Reset your password</h1>
 
-            <Form {...form}>
-              <form
-                onSubmit={form.handleSubmit(handleSubmit)}
-                className="w-full space-y-4"
+          <Form {...form}>
+            <form
+              onSubmit={form.handleSubmit(handleSubmit)}
+              className="w-full space-y-4"
+            >
+              <FormField
+                control={form.control}
+                name="newPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>New Password</FormLabel>
+                    <FormControl>
+                      <Input type="password" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="confirmPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Confirm Password</FormLabel>
+                    <FormControl>
+                      <Input type="password" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <PrimaryButton
+                type="submit"
+                className="w-full"
+                disabled={mutation.isPending}
               >
-                <FormField
-                  control={form.control}
-                  name="newPassword"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>New Password</FormLabel>
-                      <FormControl>
-                        <Input type="password" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="confirmPassword"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Confirm Password</FormLabel>
-                      <FormControl>
-                        <Input type="password" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <PrimaryButton
-                  type="submit"
-                  className="w-full"
-                  disabled={mutation.isPending}
-                >
-                  Reset Password
-                </PrimaryButton>
-              </form>
-            </Form>
-          </>
-        )}
+                Reset Password
+              </PrimaryButton>
+            </form>
+          </Form>
+        </>
+      )}
 
-        {status === "success" && (
-          <>
-            <h1 className="text-base">Password reset!</h1>
-            <p className="text-sm text-muted-foreground text-center">
-              Your password has been updated. You can now sign in.
-            </p>
-            <Link to="/" className="text-sm text-primary hover:underline">
-              Sign In
-            </Link>
-          </>
-        )}
+      {status === "success" && (
+        <>
+          <h1 className="text-base">Password reset!</h1>
+          <p className="text-sm text-muted-foreground text-center">
+            Your password has been updated. You can now sign in.
+          </p>
+          <Link to="/" className="text-sm text-primary hover:underline">
+            Sign In
+          </Link>
+        </>
+      )}
 
-        {status === "error" && (
-          <>
-            <h1 className="text-base">Reset failed</h1>
-            <p className="text-sm text-muted-foreground text-center">
-              The reset link is invalid or has expired.
-            </p>
-            <Link to="/" className="text-sm text-primary hover:underline">
-              Back to Sign In
-            </Link>
-          </>
-        )}
+      {status === "error" && (
+        <>
+          <h1 className="text-base">Reset failed</h1>
+          <p className="text-sm text-muted-foreground text-center">
+            The reset link is invalid or has expired.
+          </p>
+          <Link to="/" className="text-sm text-primary hover:underline">
+            Back to Sign In
+          </Link>
+        </>
+      )}
     </AuthLayout>
   );
 };

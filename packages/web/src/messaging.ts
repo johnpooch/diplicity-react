@@ -32,7 +32,8 @@ const getMessagingInstance = () => {
 
 const getFirebaseToken = async () => {
   // Test hook: bypass Firebase SDK in E2E tests
-  const testToken = (window as unknown as Record<string, unknown>).__TEST_FCM_TOKEN;
+  const testToken = (window as unknown as Record<string, unknown>)
+    .__TEST_FCM_TOKEN;
   if (typeof testToken === "string") {
     return testToken;
   }
@@ -103,7 +104,9 @@ const clearDeliveredNotifications = async (): Promise<void> => {
   notifications.forEach(notification => notification.close());
 };
 
-const onNotificationClick = (callback: (link: string) => void): (() => void) => {
+const onNotificationClick = (
+  callback: (link: string) => void
+): (() => void) => {
   if (!("serviceWorker" in navigator)) return () => {};
   const handler = (event: MessageEvent) => {
     if (event.data?.type === "NOTIFICATION_CLICK" && event.data.link) {
