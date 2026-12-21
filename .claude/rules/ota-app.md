@@ -61,7 +61,6 @@ On native, the router first renders inside `UpdateGate`'s Suspense retry, and Re
 for up to 300ms. A route `loader` matched at launch can finish inside that window. `RouterProvider`
 subscribes to the router only after it commits, so it misses the update and renders nothing for good,
 behind a splash that is already hidden (#1677). Prefetch launch data with TanStack Query instead.
-`src/Router.test.tsx` checks that both route trees start initialized.
 
 ## Native builds report to Sentry
 
