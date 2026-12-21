@@ -5,6 +5,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 import mapTestsOnly from "./eslint-rules/map-tests-only.js";
 import noComponentTests from "./eslint-rules/no-component-tests.js";
+import noSuccessToast from "./eslint-rules/no-success-toast.js";
 
 export default tseslint.config(
   {
@@ -30,6 +31,7 @@ export default tseslint.config(
         rules: {
           "map-tests-only": mapTestsOnly,
           "no-component-tests": noComponentTests,
+          "no-success-toast": noSuccessToast,
         },
       },
     },
@@ -38,6 +40,7 @@ export default tseslint.config(
       "react-refresh/only-export-components": "off",
       "local/map-tests-only": "error",
       "local/no-component-tests": "error",
+      "local/no-success-toast": "error",
     },
   }
 );
