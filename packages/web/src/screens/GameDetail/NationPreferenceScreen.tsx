@@ -23,15 +23,28 @@ const NationPreferenceContentInGame: React.FC = () => {
           ? `${base}/member/${currentMember.id}`
           : `${base}/player-info`
       }
-    />
+    >
+      {({ content, saveButton }) => (
+        <>
+          <Panel.Content className="flex flex-col gap-4 px-3 py-4 md:p-2">
+            {content}
+          </Panel.Content>
+          {saveButton && <Panel.Footer>{saveButton}</Panel.Footer>}
+        </>
+      )}
+    </NationPreferenceContent>
   );
 };
 
 const NationPreferenceSkeleton: React.FC = () => (
   <>
-    <Skeleton className="h-5 w-64" />
-    <Skeleton className="h-80 w-full rounded-xl" />
-    <Skeleton className="h-9 w-full" />
+    <Panel.Content className="flex flex-col gap-4 px-3 py-4 md:p-2">
+      <Skeleton className="h-5 w-64" />
+      <Skeleton className="h-80 w-full rounded-xl" />
+    </Panel.Content>
+    <Panel.Footer>
+      <Skeleton className="h-9 w-full" />
+    </Panel.Footer>
   </>
 );
 
@@ -40,13 +53,11 @@ const NationPreferenceScreen: React.FC = () => (
     <GameDetailAppBar title="Nation Preferences" variant="secondary" />
     <div className="flex-1 overflow-y-auto">
       <Panel>
-        <Panel.Content className="flex flex-col gap-4 px-3 py-4 md:p-2">
-          <QueryErrorBoundary>
-            <Suspense fallback={<NationPreferenceSkeleton />}>
-              <NationPreferenceContentInGame />
-            </Suspense>
-          </QueryErrorBoundary>
-        </Panel.Content>
+        <QueryErrorBoundary>
+          <Suspense fallback={<NationPreferenceSkeleton />}>
+            <NationPreferenceContentInGame />
+          </Suspense>
+        </QueryErrorBoundary>
       </Panel>
     </div>
   </div>

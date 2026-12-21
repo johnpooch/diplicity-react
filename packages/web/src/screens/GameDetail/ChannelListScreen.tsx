@@ -136,7 +136,9 @@ const ChannelListScreen: React.FC = () => {
                 </CardContent>
               </Card>
             )}
-            {game.canCreateChannel && (
+          </Panel.Content>
+          {game.canCreateChannel && (
+            <Panel.Footer>
               <PrimaryButton className="w-full" asChild>
                 <Link
                   to={`/game/${gameId}/phase/${phaseId}/chat/channel/create`}
@@ -145,8 +147,8 @@ const ChannelListScreen: React.FC = () => {
                   Create Channel
                 </Link>
               </PrimaryButton>
-            )}
-          </Panel.Content>
+            </Panel.Footer>
+          )}
         </Panel>
       </div>
     </div>

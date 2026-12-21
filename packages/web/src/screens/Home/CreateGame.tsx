@@ -23,6 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScreenCard, ScreenCardContent } from "@/components/ui/screen-card";
 import { ScreenHeader } from "@/components/ui/screen-header";
 import { ScreenContainer } from "@/components/ui/screen-container";
+import { ScreenFooter } from "@/components/ScreenFooter";
 import { QueryErrorBoundary } from "@/components/QueryErrorBoundary";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/role-buttons";
 import { Input } from "@/components/ui/input";
@@ -995,7 +996,7 @@ const CreateGameForm: React.FC<CreateGameFormProps> = ({
           </div>
         )}
 
-        <div className="flex gap-3">
+        <ScreenFooter>
           {step > 0 && (
             <SecondaryButton
               type="button"
@@ -1028,7 +1029,7 @@ const CreateGameForm: React.FC<CreateGameFormProps> = ({
               {isSubmitting ? "Creating..." : "Create Game"}
             </PrimaryButton>
           )}
-        </div>
+        </ScreenFooter>
       </form>
     </Form>
   );

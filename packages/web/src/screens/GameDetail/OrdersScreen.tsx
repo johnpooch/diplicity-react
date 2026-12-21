@@ -769,8 +769,15 @@ const OrdersScreen: React.FC = () => {
 
           {isCurrentMemberInCivilDisorder && game.ordersActions.length > 0 && (
             <Panel.Footer>
-              <div className="flex-1">
-                <ActionList gameId={gameId} actions={game.ordersActions} />
+              <div className="flex flex-1 flex-col gap-4">
+                <ActionList gameId={gameId} actions={game.ordersActions}>
+                  {({ primaryActions, rowActions }) => (
+                    <>
+                      {primaryActions}
+                      {rowActions}
+                    </>
+                  )}
+                </ActionList>
               </div>
             </Panel.Footer>
           )}

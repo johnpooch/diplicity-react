@@ -520,149 +520,157 @@ export const PlayerInfoContent: React.FC = () => {
 
   return (
     <ActionList gameId={gameId} actions={game.playerListActions}>
-      {!game.victory && (
-        <GameStatusAlerts
-          game={game}
-          variant={variant}
-          showPausedNotice={false}
-        />
-      )}
-
-      {game.gameMaster && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-medium text-muted-foreground">
-            Game master
-          </h2>
-          <Card className="overflow-hidden py-0">
-            <CardContent className="flex items-center gap-3 p-3">
-              <Avatar className="size-12">
-                <AvatarImage src={game.gameMaster.picture ?? undefined} />
-                <AvatarFallback>
-                  {game.gameMaster.name[0]?.toUpperCase() ?? "?"}
-                </AvatarFallback>
-              </Avatar>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Link
-                    to={gameMasterPath}
-                    className="font-medium text-primary underline-offset-4 hover:underline truncate"
-                  >
-                    {game.gameMaster.name}
-                  </Link>
-                  <span className="text-sm text-muted-foreground">(Admin)</span>
-                </div>
-                {canAssignNations && (
-                  <Link
-                    to={`/nation-assignment/${gameId}`}
-                    className="flex w-fit items-center gap-1 mt-1 text-sm text-muted-foreground hover:text-foreground"
-                  >
-                    Assign nations
-                    <ChevronRight className="size-3.5" />
-                  </Link>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </section>
-      )}
-
-      {winningMembers.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-medium text-muted-foreground">
-            {game.victory?.type === "solo" ? "Winner" : "Drawn"}
-          </h2>
-          <Card className="overflow-hidden py-0">
-            <CardContent className="flex flex-col divide-y p-0">
-              {winningMembers.map(member => renderMemberRow(member, true))}
-            </CardContent>
-          </Card>
-        </section>
-      )}
-
-      {(activeMembers.length > 0 || openSeats > 0) && (
-        <section className="flex flex-col gap-2">
-          {(game.gameMaster || isResults) && (
-            <h2 className="text-sm font-medium text-muted-foreground">
-              {isResults ? "Other players" : "Players"}
-            </h2>
-          )}
-          <Card className="overflow-hidden py-0">
-            <CardContent className="flex flex-col divide-y p-0">
-              {activeMembers.map(member => renderMemberRow(member))}
-              {Array.from({ length: openSeats }, (_, index) =>
-                canAddBots ? (
-                  <button
-                    key={`open-seat-${index}`}
-                    onClick={() => setAddBotOpen(true)}
-                    className="flex items-center gap-3 p-3 text-left"
-                  >
-                    <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground/50">
-                      <UserPlus className="size-4 text-muted-foreground" />
-                    </div>
-                    <span className="font-medium text-primary underline-offset-4 hover:underline">
-                      Add AI player
-                    </span>
-                  </button>
-                ) : (
-                  <div
-                    key={`open-seat-${index}`}
-                    className="flex items-center gap-3 p-3"
-                  >
-                    <div className="size-12 shrink-0 rounded-full border border-dashed border-muted-foreground/50" />
-                    <span className="text-muted-foreground">Open seat</span>
-                  </div>
-                )
-              )}
-            </CardContent>
-          </Card>
-        </section>
-      )}
-
-      {eliminatedMembers.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-medium text-muted-foreground">
-            Eliminated
-          </h2>
-          <Card className="overflow-hidden py-0">
-            <CardContent className="flex flex-col divide-y p-0">
-              {eliminatedMembers.map(member => renderMemberRow(member))}
-            </CardContent>
-          </Card>
-        </section>
-      )}
-
-      {formerMembers.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <button
-            type="button"
-            className="flex items-center gap-1 text-sm font-medium text-muted-foreground"
-            aria-expanded={formerOpen}
-            onClick={() => setFormerOpen(open => !open)}
-          >
-            <ChevronDown
-              className={cn(
-                "size-4 transition-transform",
-                !formerOpen && "-rotate-90"
-              )}
+      {({ primaryActions, rowActions }) => (
+        <div className="flex flex-col gap-4">
+          {primaryActions}
+          {!game.victory && (
+            <GameStatusAlerts
+              game={game}
+              variant={variant}
+              showPausedNotice={false}
             />
-            Former players ({formerMembers.length})
-          </button>
-          {formerOpen && (
-            <Card className="overflow-hidden py-0">
-              <CardContent className="flex flex-col divide-y p-0">
-                {formerMembers.map(member => renderMemberRow(member))}
-              </CardContent>
-            </Card>
           )}
-        </section>
-      )}
 
-      {canAddBots && (
-        <AddBotSheet
-          gameId={gameId}
-          open={addBotOpen && openSeats > 0}
-          onOpenChange={setAddBotOpen}
-        />
+          {game.gameMaster && (
+            <section className="flex flex-col gap-2">
+              <h2 className="text-sm font-medium text-muted-foreground">
+                Game master
+              </h2>
+              <Card className="overflow-hidden py-0">
+                <CardContent className="flex items-center gap-3 p-3">
+                  <Avatar className="size-12">
+                    <AvatarImage src={game.gameMaster.picture ?? undefined} />
+                    <AvatarFallback>
+                      {game.gameMaster.name[0]?.toUpperCase() ?? "?"}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Link
+                        to={gameMasterPath}
+                        className="font-medium text-primary underline-offset-4 hover:underline truncate"
+                      >
+                        {game.gameMaster.name}
+                      </Link>
+                      <span className="text-sm text-muted-foreground">
+                        (Admin)
+                      </span>
+                    </div>
+                    {canAssignNations && (
+                      <Link
+                        to={`/nation-assignment/${gameId}`}
+                        className="flex w-fit items-center gap-1 mt-1 text-sm text-muted-foreground hover:text-foreground"
+                      >
+                        Assign nations
+                        <ChevronRight className="size-3.5" />
+                      </Link>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </section>
+          )}
+
+          {winningMembers.length > 0 && (
+            <section className="flex flex-col gap-2">
+              <h2 className="text-sm font-medium text-muted-foreground">
+                {game.victory?.type === "solo" ? "Winner" : "Drawn"}
+              </h2>
+              <Card className="overflow-hidden py-0">
+                <CardContent className="flex flex-col divide-y p-0">
+                  {winningMembers.map(member => renderMemberRow(member, true))}
+                </CardContent>
+              </Card>
+            </section>
+          )}
+
+          {(activeMembers.length > 0 || openSeats > 0) && (
+            <section className="flex flex-col gap-2">
+              {(game.gameMaster || isResults) && (
+                <h2 className="text-sm font-medium text-muted-foreground">
+                  {isResults ? "Other players" : "Players"}
+                </h2>
+              )}
+              <Card className="overflow-hidden py-0">
+                <CardContent className="flex flex-col divide-y p-0">
+                  {activeMembers.map(member => renderMemberRow(member))}
+                  {Array.from({ length: openSeats }, (_, index) =>
+                    canAddBots ? (
+                      <button
+                        key={`open-seat-${index}`}
+                        onClick={() => setAddBotOpen(true)}
+                        className="flex items-center gap-3 p-3 text-left"
+                      >
+                        <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground/50">
+                          <UserPlus className="size-4 text-muted-foreground" />
+                        </div>
+                        <span className="font-medium text-primary underline-offset-4 hover:underline">
+                          Add AI player
+                        </span>
+                      </button>
+                    ) : (
+                      <div
+                        key={`open-seat-${index}`}
+                        className="flex items-center gap-3 p-3"
+                      >
+                        <div className="size-12 shrink-0 rounded-full border border-dashed border-muted-foreground/50" />
+                        <span className="text-muted-foreground">Open seat</span>
+                      </div>
+                    )
+                  )}
+                </CardContent>
+              </Card>
+            </section>
+          )}
+
+          {eliminatedMembers.length > 0 && (
+            <section className="flex flex-col gap-2">
+              <h2 className="text-sm font-medium text-muted-foreground">
+                Eliminated
+              </h2>
+              <Card className="overflow-hidden py-0">
+                <CardContent className="flex flex-col divide-y p-0">
+                  {eliminatedMembers.map(member => renderMemberRow(member))}
+                </CardContent>
+              </Card>
+            </section>
+          )}
+
+          {formerMembers.length > 0 && (
+            <section className="flex flex-col gap-2">
+              <button
+                type="button"
+                className="flex items-center gap-1 text-sm font-medium text-muted-foreground"
+                aria-expanded={formerOpen}
+                onClick={() => setFormerOpen(open => !open)}
+              >
+                <ChevronDown
+                  className={cn(
+                    "size-4 transition-transform",
+                    !formerOpen && "-rotate-90"
+                  )}
+                />
+                Former players ({formerMembers.length})
+              </button>
+              {formerOpen && (
+                <Card className="overflow-hidden py-0">
+                  <CardContent className="flex flex-col divide-y p-0">
+                    {formerMembers.map(member => renderMemberRow(member))}
+                  </CardContent>
+                </Card>
+              )}
+            </section>
+          )}
+
+          {canAddBots && (
+            <AddBotSheet
+              gameId={gameId}
+              open={addBotOpen && openSeats > 0}
+              onOpenChange={setAddBotOpen}
+            />
+          )}
+          {rowActions}
+        </div>
       )}
     </ActionList>
   );

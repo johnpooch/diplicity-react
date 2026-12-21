@@ -292,15 +292,17 @@ const DrawProposalsScreen: React.FC = () => {
                 </CardContent>
               </Card>
             )}
-            {canProposeDraw && (
+          </Panel.Content>
+          {canProposeDraw && (
+            <Panel.Footer>
               <PrimaryButton className="w-full" asChild>
                 <Link to={proposeDrawPath}>
                   <Handshake />
                   Propose Draw
                 </Link>
               </PrimaryButton>
-            )}
-          </Panel.Content>
+            </Panel.Footer>
+          )}
         </Panel>
       </div>
       <AlertDialog

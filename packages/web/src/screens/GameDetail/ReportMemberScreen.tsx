@@ -46,6 +46,23 @@ const reportSchema = z.object({
 
 type ReportFormValues = z.infer<typeof reportSchema>;
 
+const ReportIntro: React.FC = () => (
+  <div className="flex flex-col gap-2 text-sm text-muted-foreground">
+    <p>
+      Reports are confidential. The reported player isn't told who reported
+      them, and the moderation team checks every report. Approved reports appear
+      on the player's profile.
+    </p>
+    <p>
+      Only report breaches of the{" "}
+      <Link to="/code-of-conduct" className="text-primary hover:underline">
+        Code of Conduct
+      </Link>
+      .
+    </p>
+  </div>
+);
+
 const ReportMemberForm: React.FC = () => {
   const { gameId, phaseId, memberId } = useRequiredParams<{
     gameId: string;
@@ -85,84 +102,100 @@ const ReportMemberForm: React.FC = () => {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(handleReport)}
-        className="flex flex-col gap-4"
+        className="flex min-h-0 flex-1 flex-col"
       >
-        <FormField
-          control={form.control}
-          name="reason"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Reason</FormLabel>
-              <FormControl>
-                <Card className="overflow-hidden py-0">
-                  <CardContent className="p-0">
-                    <RadioGroup
-                      value={field.value ?? ""}
-                      onValueChange={field.onChange}
-                      disabled={isSubmitting}
-                      className="gap-0 divide-y"
-                    >
-                      {reasons.map(reason => (
-                        <label
-                          key={reason.key}
-                          className="flex cursor-pointer items-start gap-3 p-3 hover:bg-accent/50"
-                        >
-                          <RadioGroupItem
-                            value={reason.key}
-                            className="mt-0.5"
-                          />
-                          <span className="flex flex-col gap-1">
-                            <span className="text-sm font-medium">
-                              {reason.label}
+        <Panel.Content className="flex flex-col gap-4 px-3 py-4 md:p-2">
+          <ReportIntro />
+          <FormField
+            control={form.control}
+            name="reason"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Reason</FormLabel>
+                <FormControl>
+                  <Card className="overflow-hidden py-0">
+                    <CardContent className="p-0">
+                      <RadioGroup
+                        value={field.value ?? ""}
+                        onValueChange={field.onChange}
+                        disabled={isSubmitting}
+                        className="gap-0 divide-y"
+                      >
+                        {reasons.map(reason => (
+                          <label
+                            key={reason.key}
+                            className="flex cursor-pointer items-start gap-3 p-3 hover:bg-accent/50"
+                          >
+                            <RadioGroupItem
+                              value={reason.key}
+                              className="mt-0.5"
+                            />
+                            <span className="flex flex-col gap-1">
+                              <span className="text-sm font-medium">
+                                {reason.label}
+                              </span>
+                              <span className="text-sm text-muted-foreground">
+                                {reason.description}
+                              </span>
                             </span>
-                            <span className="text-sm text-muted-foreground">
-                              {reason.description}
-                            </span>
-                          </span>
-                        </label>
-                      ))}
-                    </RadioGroup>
-                  </CardContent>
-                </Card>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="note"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Note</FormLabel>
-              <FormControl>
-                <Textarea
-                  placeholder="What happened?"
-                  maxLength={NOTE_MAX_LENGTH}
-                  disabled={isSubmitting}
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <PrimaryButton type="submit" className="w-full" disabled={isSubmitting}>
-          Submit report
-        </PrimaryButton>
+                          </label>
+                        ))}
+                      </RadioGroup>
+                    </CardContent>
+                  </Card>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="note"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Note</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder="What happened?"
+                    maxLength={NOTE_MAX_LENGTH}
+                    disabled={isSubmitting}
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </Panel.Content>
+        <Panel.Footer>
+          <PrimaryButton
+            type="submit"
+            className="w-full"
+            disabled={isSubmitting}
+          >
+            Submit report
+          </PrimaryButton>
+        </Panel.Footer>
       </form>
     </Form>
   );
 };
 
 const ReportMemberFormSkeleton: React.FC = () => (
-  <div className="flex flex-col gap-4">
-    <Skeleton className="h-4 w-16" />
-    <Skeleton className="h-[300px] w-full rounded-xl" />
-    <Skeleton className="h-4 w-12" />
-    <Skeleton className="h-16 w-full" />
-    <Skeleton className="h-10 w-full" />
-  </div>
+  <>
+    <Panel.Content className="px-3 py-4 md:p-2">
+      <div className="flex flex-col gap-4">
+        <ReportIntro />
+        <Skeleton className="h-4 w-16" />
+        <Skeleton className="h-[300px] w-full rounded-xl" />
+        <Skeleton className="h-4 w-12" />
+        <Skeleton className="h-16 w-full" />
+      </div>
+    </Panel.Content>
+    <Panel.Footer>
+      <Skeleton className="h-9 w-full" />
+    </Panel.Footer>
+  </>
 );
 
 const ReportMemberScreen: React.FC = () => {
@@ -184,30 +217,11 @@ const ReportMemberScreen: React.FC = () => {
       />
       <div className="flex-1 overflow-y-auto">
         <Panel>
-          <Panel.Content className="flex flex-col gap-4 px-3 py-4 md:p-2">
-            <div className="flex flex-col gap-2 text-sm text-muted-foreground">
-              <p>
-                Reports are confidential. The reported player isn't told who
-                reported them, and the moderation team checks every report.
-                Approved reports appear on the player's profile.
-              </p>
-              <p>
-                Only report breaches of the{" "}
-                <Link
-                  to="/code-of-conduct"
-                  className="text-primary hover:underline"
-                >
-                  Code of Conduct
-                </Link>
-                .
-              </p>
-            </div>
-            <QueryErrorBoundary>
-              <Suspense fallback={<ReportMemberFormSkeleton />}>
-                <ReportMemberForm />
-              </Suspense>
-            </QueryErrorBoundary>
-          </Panel.Content>
+          <QueryErrorBoundary>
+            <Suspense fallback={<ReportMemberFormSkeleton />}>
+              <ReportMemberForm />
+            </Suspense>
+          </QueryErrorBoundary>
         </Panel>
       </div>
     </div>

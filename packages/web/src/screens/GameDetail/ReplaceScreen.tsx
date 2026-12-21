@@ -141,94 +141,101 @@ const ReplaceContent: React.FC = () => {
   };
 
   return (
-    <ScreenCard>
-      <ScreenCardHeader>
-        <div className="flex items-center gap-3">
-          {member.nation && variant && (
-            <NationFlag
-              flagUrl={findNationFlagUrl(variant.nations, member.nation)}
-              alt={member.nation}
-              size="lg"
-              className="size-8"
-              color={findNationColor(variant.nations, member.nation)}
+    <>
+      <Panel.Content>
+        <ScreenCard>
+          <ScreenCardHeader>
+            <div className="flex items-center gap-3">
+              {member.nation && variant && (
+                <NationFlag
+                  flagUrl={findNationFlagUrl(variant.nations, member.nation)}
+                  alt={member.nation}
+                  size="lg"
+                  className="size-8"
+                  color={findNationColor(variant.nations, member.nation)}
+                />
+              )}
+              <CardTitle>{nation}</CardTitle>
+            </div>
+          </ScreenCardHeader>
+          <ScreenCardContent className="divide-y">
+            <p className="text-sm text-muted-foreground px-2 pb-3">{reason}</p>
+
+            <DetailRow
+              icon={<Star className="size-4" />}
+              label="Supply centres"
+              value={
+                supplyCenterCount !== undefined ? (
+                  supplyCenterCount
+                ) : (
+                  <Skeleton className="h-3 w-4" />
+                )
+              }
             />
+            <DetailRow
+              icon={<Clock className="size-4" />}
+              label={currentPhase ? currentPhase.name : "Current phase"}
+              value={
+                currentPhase ? (
+                  <RemainingTimeDisplay
+                    remainingTime={currentPhase.remainingTime}
+                    scheduledResolution={currentPhase.scheduledResolution}
+                    isPaused={game.isPaused}
+                  />
+                ) : (
+                  <Skeleton className="h-3 w-16" />
+                )
+              }
+            />
+            <DetailRow
+              icon={
+                game.pressType === "no_press" ? (
+                  <MessageSquareOff className="size-4" />
+                ) : (
+                  <MessageSquare className="size-4" />
+                )
+              }
+              label="Press"
+              value={game.pressType === "no_press" ? "No Press" : "Full Press"}
+            />
+          </ScreenCardContent>
+        </ScreenCard>
+      </Panel.Content>
+      <Panel.Footer>
+        <PrimaryButton
+          className="w-full"
+          disabled={replaceMutation.isPending}
+          onClick={handleTakeOver}
+        >
+          {replaceMutation.isPending && (
+            <Loader2 className="size-4 animate-spin" />
           )}
-          <CardTitle>{nation}</CardTitle>
-        </div>
-      </ScreenCardHeader>
-      <ScreenCardContent className="divide-y">
-        <p className="text-sm text-muted-foreground px-2 pb-3">{reason}</p>
-
-        <DetailRow
-          icon={<Star className="size-4" />}
-          label="Supply centres"
-          value={
-            supplyCenterCount !== undefined ? (
-              supplyCenterCount
-            ) : (
-              <Skeleton className="h-3 w-4" />
-            )
-          }
-        />
-        <DetailRow
-          icon={<Clock className="size-4" />}
-          label={currentPhase ? currentPhase.name : "Current phase"}
-          value={
-            currentPhase ? (
-              <RemainingTimeDisplay
-                remainingTime={currentPhase.remainingTime}
-                scheduledResolution={currentPhase.scheduledResolution}
-                isPaused={game.isPaused}
-              />
-            ) : (
-              <Skeleton className="h-3 w-16" />
-            )
-          }
-        />
-        <DetailRow
-          icon={
-            game.pressType === "no_press" ? (
-              <MessageSquareOff className="size-4" />
-            ) : (
-              <MessageSquare className="size-4" />
-            )
-          }
-          label="Press"
-          value={game.pressType === "no_press" ? "No Press" : "Full Press"}
-        />
-
-        <div className="pt-4">
-          <PrimaryButton
-            className="w-full"
-            disabled={replaceMutation.isPending}
-            onClick={handleTakeOver}
-          >
-            {replaceMutation.isPending && (
-              <Loader2 className="size-4 animate-spin" />
-            )}
-            Join as {nation}
-          </PrimaryButton>
-        </div>
-      </ScreenCardContent>
-    </ScreenCard>
+          Join as {nation}
+        </PrimaryButton>
+      </Panel.Footer>
+    </>
   );
 };
 
 const ReplaceScreenSkeleton: React.FC = () => (
-  <ScreenCard>
-    <ScreenCardHeader>
-      <Skeleton className="h-6 w-32" />
-    </ScreenCardHeader>
-    <ScreenCardContent className="divide-y">
-      <Skeleton className="h-4 w-64 mb-3" />
-      <Skeleton className="h-12 w-full" />
-      <Skeleton className="h-12 w-full" />
-      <Skeleton className="h-12 w-full" />
-      <div className="pt-4">
-        <Skeleton className="h-9 w-full" />
-      </div>
-    </ScreenCardContent>
-  </ScreenCard>
+  <>
+    <Panel.Content>
+      <ScreenCard>
+        <ScreenCardHeader>
+          <Skeleton className="h-6 w-32" />
+        </ScreenCardHeader>
+        <ScreenCardContent className="divide-y">
+          <Skeleton className="h-4 w-64 mb-3" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </ScreenCardContent>
+      </ScreenCard>
+    </Panel.Content>
+    <Panel.Footer>
+      <Skeleton className="h-9 w-full" />
+    </Panel.Footer>
+  </>
 );
 
 const ReplaceScreen: React.FC = () => {
@@ -247,11 +254,9 @@ const ReplaceScreen: React.FC = () => {
       />
       <div className="flex-1 overflow-y-auto">
         <Panel>
-          <Panel.Content>
-            <Suspense fallback={<ReplaceScreenSkeleton />}>
-              <ReplaceContent />
-            </Suspense>
-          </Panel.Content>
+          <Suspense fallback={<ReplaceScreenSkeleton />}>
+            <ReplaceContent />
+          </Suspense>
         </Panel>
       </div>
     </div>

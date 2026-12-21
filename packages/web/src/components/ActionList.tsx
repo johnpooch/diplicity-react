@@ -63,12 +63,17 @@ interface MutationInput {
   reason?: WithdrawalReasonEnum;
 }
 
+interface ActionLists {
+  primaryActions: React.ReactNode;
+  rowActions: React.ReactNode;
+}
+
 interface ActionListProps {
   gameId: string;
   actions: readonly Action[];
   member?: ActionMember;
   onMemberGone?: () => void;
-  children?: React.ReactNode;
+  children: (lists: ActionLists) => React.ReactNode;
 }
 
 export const ActionList: React.FC<ActionListProps> = ({
@@ -232,8 +237,8 @@ export const ActionList: React.FC<ActionListProps> = ({
       />
     );
 
-  return (
-    <div className="flex flex-col gap-4">
+  const primaryList = primaryActions.length > 0 && (
+    <div className="flex flex-1 flex-col gap-2">
       {primaryActions.map(action => {
         const display = ACTION_DISPLAY[action.key];
         return (
@@ -250,33 +255,35 @@ export const ActionList: React.FC<ActionListProps> = ({
           </div>
         );
       })}
+    </div>
+  );
 
-      {children}
+  const rowList = rowActions.length > 0 && (
+    <Card className="overflow-hidden py-0">
+      <CardContent className="flex flex-col divide-y p-0">
+        {rowActions.map(action => {
+          const display = ACTION_DISPLAY[action.key];
+          return (
+            <div key={action.key} className="flex items-center">
+              <RowActionButton
+                destructive={display.destructive}
+                disabled={action.blockedReason !== null || runningKey !== null}
+                onClick={() => handleClick(action.key)}
+              >
+                <display.icon />
+                {display.label}
+              </RowActionButton>
+              {blockedInfo(action, "mr-4")}
+            </div>
+          );
+        })}
+      </CardContent>
+    </Card>
+  );
 
-      {rowActions.length > 0 && (
-        <Card className="overflow-hidden py-0">
-          <CardContent className="flex flex-col divide-y p-0">
-            {rowActions.map(action => {
-              const display = ACTION_DISPLAY[action.key];
-              return (
-                <div key={action.key} className="flex items-center">
-                  <RowActionButton
-                    destructive={display.destructive}
-                    disabled={
-                      action.blockedReason !== null || runningKey !== null
-                    }
-                    onClick={() => handleClick(action.key)}
-                  >
-                    <display.icon />
-                    {display.label}
-                  </RowActionButton>
-                  {blockedInfo(action, "mr-4")}
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
-      )}
+  return (
+    <>
+      {children({ primaryActions: primaryList, rowActions: rowList })}
 
       <AlertDialog open={confirmation !== null} onOpenChange={closeDialog}>
         <AlertDialogContent>
@@ -315,6 +322,6 @@ export const ActionList: React.FC<ActionListProps> = ({
         onOpenChange={closeDialog}
         onConfirm={() => runMutation("join")}
       />
-    </div>
+    </>
   );
 };

@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { QueryErrorBoundary } from "@/components/QueryErrorBoundary";
+import { ScreenFooter } from "@/components/ScreenFooter";
 
 import {
   useVariantsCreate,
@@ -103,6 +104,7 @@ const renderErrors = (errors: ServerError | null) => {
 };
 
 const VariantUploadForm: React.FC<VariantUploadFormProps> = ({
+  mode,
   submitLabel,
   warning,
   onSubmit,
@@ -139,8 +141,23 @@ const VariantUploadForm: React.FC<VariantUploadFormProps> = ({
     }
   };
 
+  const submitButton = (
+    <PrimaryButton
+      type="submit"
+      form="variant-upload-form"
+      className={mode === "create" ? "flex-1" : undefined}
+      disabled={isSubmitting || !dvar || !dsvg}
+    >
+      {isSubmitting ? "Uploading…" : submitLabel}
+    </PrimaryButton>
+  );
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form
+      id="variant-upload-form"
+      onSubmit={handleSubmit}
+      className="space-y-4"
+    >
       {warning}
       <div className="space-y-2">
         <Label htmlFor="dvar">DVAR file (JSON)</Label>
@@ -163,11 +180,11 @@ const VariantUploadForm: React.FC<VariantUploadFormProps> = ({
         />
       </div>
       {renderErrors(errors)}
-      <div className="flex gap-2">
-        <PrimaryButton type="submit" disabled={isSubmitting || !dvar || !dsvg}>
-          {isSubmitting ? "Uploading…" : submitLabel}
-        </PrimaryButton>
-      </div>
+      {mode === "create" ? (
+        <ScreenFooter>{submitButton}</ScreenFooter>
+      ) : (
+        submitButton
+      )}
     </form>
   );
 };
