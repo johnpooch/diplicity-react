@@ -6,7 +6,7 @@ from game.checks import (
     IsPendingGameCheck,
 )
 
-from .checks import HasUnusedBotCheck
+from .checks import HasAttemptsLeftCheck, HasUnusedBotCheck, IsUnsuccessfulCheck
 
 
 class CanAddBotPolicy(Policy):
@@ -16,4 +16,11 @@ class CanAddBotPolicy(Policy):
         AllowsBotsCheck,
         HasOpenSeatCheck,
         HasUnusedBotCheck,
+    ]
+
+
+class CanRetryPolicy(Policy):
+    checks = [
+        IsUnsuccessfulCheck,
+        HasAttemptsLeftCheck,
     ]

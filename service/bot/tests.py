@@ -13,7 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
 
-from bot.constants import BotKind, RunStatus, RunStep
+from bot.constants import RUN_MAX_ATTEMPTS, BotKind, RunStatus, RunStep
 from bot.core.constants import (
     BASIC_BOT_JOURNAL_ENTRY,
     BASIC_BOT_REPLY,
@@ -898,6 +898,7 @@ class TestRunCommands:
         phase_factory,
         member_factory,
         draw_proposal_factory,
+        in_memory_procrastinate,
     ):
         _, bot_member, proposal = self._setup(
             game_factory, phase_factory, member_factory, draw_proposal_factory
@@ -922,6 +923,58 @@ class TestRunCommands:
         assert overdue.status == RunStatus.TIMED_OUT
         assert overdue.completed_at is not None
         assert recent.status == RunStatus.RUNNING
+        retry = Run.objects.exclude(pk__in=[overdue.pk, recent.pk]).get()
+        assert retry.status == RunStatus.RUNNING
+        assert retry.draw_proposal == proposal
+
+    @pytest.mark.django_db
+    def test_tick_times_out_runs_whose_task_never_started(
+        self,
+        game_factory,
+        phase_factory,
+        member_factory,
+        draw_proposal_factory,
+        in_memory_procrastinate,
+    ):
+        _, bot_member, proposal = self._setup(
+            game_factory, phase_factory, member_factory, draw_proposal_factory
+        )
+        run = _draw_run(bot_member, proposal)
+        Coordinator().tick()
+        later = timezone.now() + DrawDecisionStep.queue_timeout + timedelta(seconds=1)
+
+        with patch("django.utils.timezone.now", return_value=later):
+            Coordinator().tick()
+
+        run.refresh_from_db()
+        assert run.status == RunStatus.TIMED_OUT
+        assert run.started_at is None
+        assert Run.objects.exclude(pk=run.pk).get().status == RunStatus.RUNNING
+
+    @pytest.mark.django_db
+    @pytest.mark.parametrize(
+        "game_status", [GameStatus.COMPLETED, GameStatus.ABANDONED]
+    )
+    def test_tick_skips_runs_whose_game_is_no_longer_active(
+        self,
+        game_status,
+        game_factory,
+        phase_factory,
+        member_factory,
+        draw_proposal_factory,
+        in_memory_procrastinate,
+    ):
+        game, bot_member, proposal = self._setup(
+            game_factory, phase_factory, member_factory, draw_proposal_factory
+        )
+        run = _draw_run(bot_member, proposal)
+        Game.objects.filter(pk=game.pk).update(status=game_status)
+
+        Coordinator().tick()
+
+        run.refresh_from_db()
+        assert run.status == RunStatus.SKIPPED
+        assert _jobs(in_memory_procrastinate, "bot.decide_draw") == []
 
     @pytest.mark.django_db
     def test_queue_time_does_not_count_towards_the_timeout(
@@ -1049,6 +1102,47 @@ class TestRunCommands:
         assert run.status == RunStatus.FAILED
         assert run.error == "bot exploded"
         assert run.completed_at is not None
+        retry = Run.objects.exclude(pk=run.pk).get()
+        assert retry.status == RunStatus.PENDING
+        assert retry.member == bot_member
+        assert retry.draw_proposal == proposal
+
+    @pytest.mark.django_db
+    def test_failed_runs_stop_retrying_after_the_last_attempt(
+        self,
+        game_factory,
+        phase_factory,
+        member_factory,
+        draw_proposal_factory,
+    ):
+        _, bot_member, proposal = self._setup(
+            game_factory, phase_factory, member_factory, draw_proposal_factory
+        )
+        for _ in range(RUN_MAX_ATTEMPTS - 1):
+            _draw_run(bot_member, proposal, status=RunStatus.FAILED)
+        run = _draw_run(bot_member, proposal, status=RunStatus.RUNNING)
+
+        Run.objects.fail(run, "bot exploded")
+
+        assert Run.objects.count() == RUN_MAX_ATTEMPTS
+        assert not Run.objects.pending().exists()
+
+    @pytest.mark.django_db
+    def test_retry_does_nothing_for_a_run_that_has_not_failed(
+        self,
+        game_factory,
+        phase_factory,
+        member_factory,
+        draw_proposal_factory,
+    ):
+        _, bot_member, proposal = self._setup(
+            game_factory, phase_factory, member_factory, draw_proposal_factory
+        )
+        run = _draw_run(bot_member, proposal, status=RunStatus.SUCCEEDED)
+
+        assert Run.objects.retry(run) is None
+
+        assert Run.objects.count() == 1
 
 
 add_bot_viewname = "game-bot-create"
