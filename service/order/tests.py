@@ -20,6 +20,7 @@ from common.constants import (
     PhaseType,
 )
 from phase.models import Phase
+from province.models import Province
 
 from .models import Order, OrderResolution
 from .utils import (
@@ -263,6 +264,388 @@ class TestOrderListView:
 
         assert response.status_code == status.HTTP_200_OK
         assert len(response.data) == 1
+
+
+class TestOrderListViewWarnings:
+
+    @pytest.fixture
+    def england_orders(
+        self,
+        order_active_game,
+        primary_phase_state,
+        classical_england_nation,
+        classical_london_province,
+        classical_liverpool_province,
+        classical_english_channel_province,
+    ):
+        phase = order_active_game.current_phase
+        phase.units.create(
+            type=UnitType.FLEET,
+            nation=classical_england_nation,
+            province=classical_london_province,
+        )
+        phase.units.create(
+            type=UnitType.FLEET,
+            nation=classical_england_nation,
+            province=classical_english_channel_province,
+        )
+        phase.units.create(
+            type=UnitType.ARMY,
+            nation=classical_england_nation,
+            province=classical_liverpool_province,
+        )
+
+        def _create(order_type, source, aux=None, target=None):
+            return Order.objects.create(
+                phase_state=primary_phase_state,
+                order_type=order_type,
+                source=source,
+                aux=aux,
+                target=target,
+            )
+
+        return _create
+
+    def _warnings(self, client, game):
+        url = reverse("order-list", args=[game.id, game.current_phase.id])
+        response = client.get(url)
+        assert response.status_code == status.HTTP_200_OK
+        return {order["source"]["id"]: order["warning"] for order in response.data}
+
+    @pytest.mark.django_db
+    def test_support_of_unordered_move_is_flagged(
+        self,
+        authenticated_client,
+        order_active_game,
+        england_orders,
+        classical_london_province,
+        classical_liverpool_province,
+        classical_wales_province,
+    ):
+        england_orders(
+            OrderType.SUPPORT,
+            classical_london_province,
+            aux=classical_liverpool_province,
+            target=classical_wales_province,
+        )
+
+        warnings = self._warnings(authenticated_client, order_active_game)
+
+        assert warnings == {"lon": "Liverpool is not ordered to move to Wales"}
+
+    @pytest.mark.django_db
+    def test_support_of_different_move_is_flagged(
+        self,
+        authenticated_client,
+        order_active_game,
+        england_orders,
+        classical_london_province,
+        classical_liverpool_province,
+        classical_wales_province,
+        classical_edinburgh_province,
+    ):
+        england_orders(
+            OrderType.SUPPORT,
+            classical_london_province,
+            aux=classical_liverpool_province,
+            target=classical_wales_province,
+        )
+        england_orders(
+            OrderType.MOVE,
+            classical_liverpool_province,
+            target=classical_edinburgh_province,
+        )
+
+        warnings = self._warnings(authenticated_client, order_active_game)
+
+        assert warnings == {
+            "lon": "Liverpool is not ordered to move to Wales",
+            "lvp": None,
+        }
+
+    @pytest.mark.django_db
+    def test_support_of_ordered_move_is_not_flagged(
+        self,
+        authenticated_client,
+        order_active_game,
+        england_orders,
+        classical_london_province,
+        classical_liverpool_province,
+        classical_wales_province,
+    ):
+        england_orders(
+            OrderType.SUPPORT,
+            classical_london_province,
+            aux=classical_liverpool_province,
+            target=classical_wales_province,
+        )
+        england_orders(
+            OrderType.MOVE,
+            classical_liverpool_province,
+            target=classical_wales_province,
+        )
+
+        warnings = self._warnings(authenticated_client, order_active_game)
+
+        assert warnings == {"lon": None, "lvp": None}
+
+    @pytest.mark.django_db
+    def test_support_to_hold_is_not_flagged(
+        self,
+        authenticated_client,
+        order_active_game,
+        england_orders,
+        classical_london_province,
+        classical_english_channel_province,
+    ):
+        england_orders(
+            OrderType.SUPPORT,
+            classical_london_province,
+            aux=classical_english_channel_province,
+            target=classical_english_channel_province,
+        )
+
+        warnings = self._warnings(authenticated_client, order_active_game)
+
+        assert warnings == {"lon": None}
+
+    @pytest.mark.django_db
+    def test_convoy_of_unordered_move_is_flagged(
+        self,
+        authenticated_client,
+        order_active_game,
+        england_orders,
+        classical_english_channel_province,
+        classical_liverpool_province,
+        classical_wales_province,
+    ):
+        england_orders(
+            OrderType.CONVOY,
+            classical_english_channel_province,
+            aux=classical_liverpool_province,
+            target=classical_wales_province,
+        )
+
+        warnings = self._warnings(authenticated_client, order_active_game)
+
+        assert warnings == {"eng": "Liverpool is not ordered to move to Wales"}
+
+    @pytest.mark.django_db
+    def test_convoy_of_ordered_move_is_not_flagged(
+        self,
+        authenticated_client,
+        order_active_game,
+        england_orders,
+        classical_english_channel_province,
+        classical_liverpool_province,
+        classical_wales_province,
+    ):
+        england_orders(
+            OrderType.CONVOY,
+            classical_english_channel_province,
+            aux=classical_liverpool_province,
+            target=classical_wales_province,
+        )
+        england_orders(
+            OrderType.MOVE_VIA_CONVOY,
+            classical_liverpool_province,
+            target=classical_wales_province,
+        )
+
+        warnings = self._warnings(authenticated_client, order_active_game)
+
+        assert warnings == {"eng": None, "lvp": None}
+
+    @pytest.mark.django_db
+    def test_support_and_convoy_of_another_nations_unit_are_not_flagged(
+        self,
+        authenticated_client,
+        order_active_game,
+        england_orders,
+        classical_france_nation,
+        classical_london_province,
+        classical_english_channel_province,
+        classical_wales_province,
+        classical_edinburgh_province,
+    ):
+        order_active_game.current_phase.units.create(
+            type=UnitType.ARMY,
+            nation=classical_france_nation,
+            province=classical_wales_province,
+        )
+        england_orders(
+            OrderType.SUPPORT,
+            classical_london_province,
+            aux=classical_wales_province,
+            target=classical_edinburgh_province,
+        )
+        england_orders(
+            OrderType.CONVOY,
+            classical_english_channel_province,
+            aux=classical_wales_province,
+            target=classical_edinburgh_province,
+        )
+
+        warnings = self._warnings(authenticated_client, order_active_game)
+
+        assert warnings == {"lon": None, "eng": None}
+
+    @pytest.mark.django_db
+    def test_convoy_of_plain_move_is_not_flagged(
+        self,
+        authenticated_client,
+        order_active_game,
+        england_orders,
+        classical_english_channel_province,
+        classical_liverpool_province,
+        classical_wales_province,
+    ):
+        england_orders(
+            OrderType.CONVOY,
+            classical_english_channel_province,
+            aux=classical_liverpool_province,
+            target=classical_wales_province,
+        )
+        england_orders(
+            OrderType.MOVE,
+            classical_liverpool_province,
+            target=classical_wales_province,
+        )
+
+        warnings = self._warnings(authenticated_client, order_active_game)
+
+        assert warnings == {"eng": None, "lvp": None}
+
+    @pytest.mark.django_db
+    def test_support_of_move_via_convoy_is_not_flagged(
+        self,
+        authenticated_client,
+        order_active_game,
+        england_orders,
+        classical_london_province,
+        classical_liverpool_province,
+        classical_wales_province,
+    ):
+        england_orders(
+            OrderType.SUPPORT,
+            classical_london_province,
+            aux=classical_liverpool_province,
+            target=classical_wales_province,
+        )
+        england_orders(
+            OrderType.MOVE_VIA_CONVOY,
+            classical_liverpool_province,
+            target=classical_wales_province,
+        )
+
+        warnings = self._warnings(authenticated_client, order_active_game)
+
+        assert warnings == {"lon": None, "lvp": None}
+
+    @pytest.mark.django_db
+    def test_support_of_fleet_on_named_coast_checks_its_move(
+        self,
+        authenticated_client,
+        order_active_game,
+        primary_phase_state,
+        classical_variant,
+        classical_england_nation,
+        classical_spain_province,
+        classical_spain_sc_province,
+    ):
+        marseilles = Province.objects.get(province_id="mar", variant=classical_variant)
+        gulf_of_lyon = Province.objects.get(
+            province_id="gol", variant=classical_variant
+        )
+        western_med = Province.objects.get(province_id="wes", variant=classical_variant)
+        phase = order_active_game.current_phase
+        phase.units.create(
+            type=UnitType.FLEET,
+            nation=classical_england_nation,
+            province=classical_spain_sc_province,
+        )
+        phase.units.create(
+            type=UnitType.FLEET,
+            nation=classical_england_nation,
+            province=gulf_of_lyon,
+        )
+        phase.units.create(
+            type=UnitType.FLEET,
+            nation=classical_england_nation,
+            province=western_med,
+        )
+        Order.objects.create(
+            phase_state=primary_phase_state,
+            order_type=OrderType.MOVE,
+            source=classical_spain_province,
+            target=marseilles,
+        )
+        Order.objects.create(
+            phase_state=primary_phase_state,
+            order_type=OrderType.SUPPORT,
+            source=gulf_of_lyon,
+            aux=classical_spain_province,
+            target=marseilles,
+        )
+        Order.objects.create(
+            phase_state=primary_phase_state,
+            order_type=OrderType.SUPPORT,
+            source=western_med,
+            aux=classical_spain_province,
+            target=gulf_of_lyon,
+        )
+
+        warnings = self._warnings(authenticated_client, order_active_game)
+
+        assert warnings == {
+            "spa": None,
+            "gol": None,
+            "wes": "Spain is not ordered to move to Gulf of Lyon",
+        }
+
+    @pytest.mark.django_db
+    def test_completed_phase_warnings_are_shown_to_other_players(
+        self,
+        authenticated_client_for_secondary_user,
+        order_active_game,
+        england_orders,
+        secondary_user,
+        classical_france_nation,
+        classical_london_province,
+        classical_liverpool_province,
+        classical_wales_province,
+        classical_paris_province,
+        classical_burgundy_province,
+    ):
+        phase = order_active_game.current_phase
+        phase.units.create(
+            type=UnitType.ARMY,
+            nation=classical_france_nation,
+            province=classical_paris_province,
+        )
+        england_orders(
+            OrderType.SUPPORT,
+            classical_london_province,
+            aux=classical_liverpool_province,
+            target=classical_wales_province,
+        )
+        Order.objects.create(
+            phase_state=phase.phase_states.get(member__user=secondary_user),
+            order_type=OrderType.MOVE,
+            source=classical_paris_province,
+            target=classical_burgundy_province,
+        )
+        phase.status = PhaseStatus.COMPLETED
+        phase.save()
+
+        warnings = self._warnings(
+            authenticated_client_for_secondary_user, order_active_game
+        )
+
+        assert warnings == {
+            "lon": "Liverpool is not ordered to move to Wales",
+            "par": None,
+        }
 
 
 class TestOrderListViewCompletedPhaseCaching:

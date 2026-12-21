@@ -52,10 +52,12 @@ const PhaseStepperTitle: React.FC = () => {
       if (newPhaseId) {
         toast.success("A new phase has started", {
           duration: 10000,
-          action: {
-            label: "Jump to newest",
-            onClick: () => goTo(newPhaseId),
-          },
+          ...(Number(phaseId) !== prevId && {
+            action: {
+              label: "Jump to newest",
+              onClick: () => goTo(newPhaseId),
+            },
+          }),
         });
       }
     }
@@ -117,9 +119,28 @@ const PhaseStepperStatus: React.FC = () => {
   }>();
   const { data: game } = useGameRetrieveSuspense(gameId);
   const { data: phase } = useGamePhaseRetrieveSuspense(gameId, Number(phaseId));
+  const { data: currentPhase } = useGamePhaseRetrieveSuspense(
+    gameId,
+    game.currentPhaseId ?? Number(phaseId)
+  );
 
   if (phase.status !== "active") {
-    return <span className="block text-sm text-muted-foreground">Resolved</span>;
+    return (
+      <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        <span>Resolved</span>
+        {currentPhase.scheduledResolution && (
+          <>
+            <span aria-hidden>·</span>
+            <RemainingTimeDisplay
+              remainingTime={currentPhase.remainingTime}
+              scheduledResolution={currentPhase.scheduledResolution}
+              isPaused={game.isPaused}
+              showResolutionLabel
+            />
+          </>
+        )}
+      </span>
+    );
   }
   if (!phase.scheduledResolution) return null;
   return (

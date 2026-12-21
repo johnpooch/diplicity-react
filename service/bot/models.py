@@ -5,10 +5,12 @@ from django.utils import timezone
 from bot.constants import BotKind, RunStatus, RunStep
 from common.models import BaseModel
 
-from .managers import RunManager
+from .managers import BotManager, RunManager
 
 
 class Bot(BaseModel):
+    objects = BotManager()
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="bot")
     kind = models.CharField(max_length=20, choices=BotKind.KIND_CHOICES)
     name = models.CharField(max_length=255, unique=True)

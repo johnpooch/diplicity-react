@@ -36,7 +36,7 @@ export const sanitizeSvgElement = (markup: string): SVGSVGElement => {
     ...config,
     RETURN_DOM_FRAGMENT: true,
   });
-  const element = fragment.firstElementChild;
+  const element = fragment?.firstElementChild;
   if (!(element instanceof SVGSVGElement)) {
     throw new Error("Sanitised markup is not an <svg> element");
   }

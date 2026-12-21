@@ -16,6 +16,7 @@ from rest_framework import status
 from django.apps import apps
 from django.core.exceptions import ValidationError
 from rating.models import NationHandicap
+from adjudicator.domain import SupplyCenterLeadTarget, SupplyCenterLeadVictory
 from adjudicator.serializers import deserialize_variant, VariantValidationError
 from rating.models import NationHandicap
 from variant.models import Variant, default_phase_progression
@@ -233,7 +234,9 @@ class TestRankHandicappedVariantsMigration:
 
         ranked = set(Variant.objects.filter(ranked=True).values_list("id", flat=True))
         assert ranked == {
-            variant.id for variant in Variant.objects.all() if variant.fully_handicapped()
+            variant.id
+            for variant in Variant.objects.all()
+            if variant.fully_handicapped()
         }
         assert "classical" in ranked
 
@@ -457,6 +460,94 @@ class TestSupplyCenterTargetDeserialization:
         with pytest.raises(
             VariantValidationError, match="non-playable nation 'england'"
         ):
+            deserialize_variant(canonical)
+
+
+class TestSupplyCenterLeadDeserialization:
+
+    @pytest.mark.django_db
+    def test_schedule_accepted(self, classical_variant):
+        canonical = copy.deepcopy(variant_to_canonical_dict(classical_variant))
+        canonical["victoryConditions"].append(
+            {
+                "type": "supply-center-lead",
+                "schedule": [{"from": 2001, "lead": 20}, {"in": 2005, "lead": 3}],
+            }
+        )
+        variant = deserialize_variant(canonical)
+        assert variant.victory_conditions[1] == SupplyCenterLeadVictory(
+            lead=None,
+            schedule=(
+                SupplyCenterLeadTarget(lead=20, from_year=2001),
+                SupplyCenterLeadTarget(lead=3, in_year=2005),
+            ),
+        )
+
+    @pytest.mark.django_db
+    def test_fixed_lead_accepted(self, classical_variant):
+        canonical = copy.deepcopy(variant_to_canonical_dict(classical_variant))
+        canonical["victoryConditions"].append({"type": "supply-center-lead", "lead": 5})
+        variant = deserialize_variant(canonical)
+        assert variant.victory_conditions[1] == SupplyCenterLeadVictory(
+            lead=5, schedule=()
+        )
+
+    @pytest.mark.django_db
+    @pytest.mark.parametrize(
+        "condition,match",
+        [
+            pytest.param(
+                {
+                    "type": "supply-center-lead",
+                    "lead": 5,
+                    "schedule": [{"from": 2001, "lead": 20}],
+                },
+                "Variant schema violation",
+                id="lead_and_schedule",
+            ),
+            pytest.param(
+                {"type": "supply-center-lead"},
+                "Variant schema violation",
+                id="neither_lead_nor_schedule",
+            ),
+            pytest.param(
+                {
+                    "type": "supply-center-lead",
+                    "schedule": [{"from": 2001, "in": 2002, "lead": 20}],
+                },
+                "Variant schema violation",
+                id="entry_with_in_and_from",
+            ),
+            pytest.param(
+                {"type": "supply-center-lead", "schedule": [{"lead": 20}]},
+                "Variant schema violation",
+                id="entry_with_neither_in_nor_from",
+            ),
+            pytest.param(
+                {
+                    "type": "supply-center-lead",
+                    "schedule": [{"in": 2002, "lead": 20}, {"in": 2002, "lead": 19}],
+                },
+                "Duplicate supply-center-lead schedule year 2002 for 'in'",
+                id="duplicate_in",
+            ),
+            pytest.param(
+                {
+                    "type": "supply-center-lead",
+                    "schedule": [
+                        {"from": 2002, "lead": 20},
+                        {"from": 2002, "lead": 19},
+                    ],
+                },
+                "Duplicate supply-center-lead schedule year 2002 for 'from'",
+                id="duplicate_from",
+            ),
+        ],
+    )
+    def test_invalid_lead_rejected(self, classical_variant, condition, match):
+        canonical = copy.deepcopy(variant_to_canonical_dict(classical_variant))
+        canonical["victoryConditions"].append(condition)
+        with pytest.raises(VariantValidationError, match=match):
             deserialize_variant(canonical)
 
 

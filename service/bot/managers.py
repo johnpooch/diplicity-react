@@ -8,12 +8,22 @@ from draw_proposal.models import DrawProposal
 from .checks import IsPendingCheck, IsRunningCheck, IsUnfinishedCheck
 from .constants import COORDINATE_TASK
 from .listeners import LISTENERS
-from .querysets import RunQuerySet
+from .policies import CanAddBotPolicy
+from .querysets import BotQuerySet, RunQuerySet
 from .steps import STEPS
 
 
 def defer_tick():
     app.configure_task(COORDINATE_TASK).defer()
+
+
+class BotManager(Manager.from_queryset(BotQuerySet)):
+    @command(requires=CanAddBotPolicy)
+    def add_to_game(self, game, actor):
+        bot = self.unused_in(game).order_by("?").first()
+        member = game.seat(bot.user)
+        game.start_if_full()
+        return member
 
 
 class RunManager(Manager.from_queryset(RunQuerySet)):

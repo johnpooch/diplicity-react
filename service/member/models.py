@@ -62,6 +62,9 @@ class MemberQuerySet(models.QuerySet):
             withdrawn_at__isnull=True,
         )
 
+    def playing_humans(self):
+        return self.players().humans().occupied().filter(eliminated_at__isnull=True)
+
     def holding_seat(self):
         return self.filter(removed_at__isnull=True, replaced_by__isnull=True)
 
@@ -146,13 +149,16 @@ class MemberManager(models.Manager.from_queryset(MemberQuerySet)):
                 {
                     "kind": kind,
                     "count": count,
-                    "points": CommitmentEvent.POINTS[kind] * count,
+                    "points": CommitmentEvent.POINTS.get(kind, 0) * count,
                 }
             )
+        order = {
+            kind: index for index, kind in enumerate(CommitmentEvent.BREAKDOWN_ORDER)
+        }
         for member in members:
             member.commitment_breakdown = sorted(
                 breakdowns[member.id],
-                key=lambda row: CommitmentEvent.BREAKDOWN_ORDER.index(row["kind"]),
+                key=lambda row: order.get(row["kind"], len(order)),
             )
 
     def hand_over_seat(self, member, user):
@@ -248,14 +254,13 @@ class MemberManager(models.Manager.from_queryset(MemberQuerySet)):
             member.withdrawn_at = timezone.now()
             member.withdrawal_reason = reason
             member.save(update_fields=["withdrawn_at", "withdrawal_reason"])
-            CommitmentEntry.objects.record(
-                member,
-                (
-                    CommitmentEvent.EARLY_WITHDRAWAL
-                    if game.in_first_year
-                    else CommitmentEvent.LATE_WITHDRAWAL
-                ),
-            )
+            if not game.members.playing_humans().exists():
+                kind = CommitmentEvent.AGAINST_BOTS_ONLY
+            elif game.in_first_year:
+                kind = CommitmentEvent.EARLY_WITHDRAWAL
+            else:
+                kind = CommitmentEvent.LATE_WITHDRAWAL
+            CommitmentEntry.objects.record(member, kind)
 
             phase = self._lock_active_phase(game)
             if phase is not None:

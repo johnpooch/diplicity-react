@@ -5,7 +5,12 @@ from game.checks import (
     IsRankedGameCheck,
 )
 
-from .checks import HasPlayedMinimumYearsCheck, IsRankedVariantCheck, IsUnratedCheck
+from .checks import (
+    HasMinimumHumanSeatsCheck,
+    HasPlayedMinimumYearsCheck,
+    IsRankedVariantCheck,
+    IsUnratedCheck,
+)
 
 
 class RankablePolicy(Policy):
@@ -20,5 +25,6 @@ class RateablePolicy(Policy):
         IsRankedGameCheck,
         IsCompletedGameCheck,
         HasPlayedMinimumYearsCheck,
+        HasMinimumHumanSeatsCheck,
         IsUnratedCheck,
     ]

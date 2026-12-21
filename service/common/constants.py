@@ -162,6 +162,16 @@ class PressType:
     )
 
 
+class GameBotKind:
+    NONE = "none"
+    BASIC = "basic"
+
+    BOT_KIND_CHOICES = (
+        (NONE, "No bots"),
+        (BASIC, "Basic bots"),
+    )
+
+
 class CommitmentEvent:
     SUBMITTED = "submitted"
     NMR = "nmr"
@@ -169,6 +179,7 @@ class CommitmentEvent:
     EARLY_WITHDRAWAL = "early_withdrawal"
     LATE_WITHDRAWAL = "late_withdrawal"
     MUSTER_NO_SHOW = "muster_no_show"
+    AGAINST_BOTS_ONLY = "against_bots_only"
 
     KIND_CHOICES = (
         (SUBMITTED, "Submitted"),
@@ -177,6 +188,7 @@ class CommitmentEvent:
         (EARLY_WITHDRAWAL, "Early withdrawal"),
         (LATE_WITHDRAWAL, "Late withdrawal"),
         (MUSTER_NO_SHOW, "Muster no-show"),
+        (AGAINST_BOTS_ONLY, "Against bots only"),
     )
 
     POINTS = {
@@ -186,6 +198,7 @@ class CommitmentEvent:
         EARLY_WITHDRAWAL: -1,
         LATE_WITHDRAWAL: 0,
         MUSTER_NO_SHOW: -1,
+        AGAINST_BOTS_ONLY: 0,
     }
 
     PHASE_KINDS = (SUBMITTED, NMR)
@@ -197,6 +210,7 @@ class CommitmentEvent:
         CIVIL_DISORDER,
         EARLY_WITHDRAWAL,
         LATE_WITHDRAWAL,
+        AGAINST_BOTS_ONLY,
     )
 
 

@@ -3,7 +3,7 @@ from django.db import models
 from django.db.models import Count
 from common.models import BaseModel
 from victory.constants import VictoryType
-from victory.utils import check_for_solo_winner
+from victory.utils import check_for_lead_winner, check_for_solo_winner
 
 logger = logging.getLogger(__name__)
 
@@ -26,8 +26,10 @@ class VictoryManager(models.Manager):
     def draw_victories(self):
         return self.get_queryset().draw_victories()
 
-    def try_create_victory(self, phase):
+    def try_create_victory(self, phase, adjustment_year=None):
         winner = check_for_solo_winner(phase.game, phase)
+        if not winner and adjustment_year is not None:
+            winner = check_for_lead_winner(phase.game, phase, adjustment_year)
 
         if not winner:
             return None

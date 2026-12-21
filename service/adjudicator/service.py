@@ -66,6 +66,12 @@ def start(phase) -> Dict[str, Any]:
         }
 
 
+def _adjustment_year(states, current):
+    if len(states) > 1 and states[1].phase.type == Phase.ADJUSTMENT:
+        return states[1].phase.year
+    return current
+
+
 def _should_skip(
     phase_type, options, units, supply_centers, skip_nations, nation_name_by_id, variant
 ):
@@ -131,6 +137,7 @@ def resolve(phase) -> Dict[str, Any]:
         # here. Skipped phases are never persisted -- only the final
         # interactive phase is written by create_from_adjudication_data.
         next_options = get_compact_options(next_state) if len(states) > 1 else []
+        adjustment_year = _adjustment_year(states, None)
         _skip_count = 0
         _MAX_SKIP = 10
         while len(states) > 1 and _should_skip(
@@ -153,6 +160,7 @@ def resolve(phase) -> Dict[str, Any]:
             states = Engine().adjudicate(next_state)
             next_state = states[1] if len(states) > 1 else states[0]
             next_options = get_compact_options(next_state) if len(states) > 1 else []
+            adjustment_year = _adjustment_year(states, adjustment_year)
 
         if len(states) > 1:
             godip_options = python_options_to_godip_dict(
@@ -180,6 +188,7 @@ def resolve(phase) -> Dict[str, Any]:
                 state.orders, resolved.resolutions, variant
             ),
             "contested_provinces": list(next_state.contested_provinces),
+            "adjustment_year": adjustment_year,
         }
 
 

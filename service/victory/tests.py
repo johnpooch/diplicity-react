@@ -3,7 +3,7 @@ from django.db import IntegrityError
 from rest_framework.test import APIRequestFactory
 from common.constants import PhaseType, PhaseStatus, GameStatus
 from victory.models import Victory
-from victory.utils import check_for_solo_winner
+from victory.utils import check_for_lead_winner, check_for_solo_winner
 from victory.constants import VictoryType
 from victory.serializers import VictorySerializer
 
@@ -176,7 +176,154 @@ class TestCheckForSoloWinner:
         assert check_for_solo_winner(game, phase) is None
 
 
+TWENTY_TWENTY_LEAD = {
+    "type": "supply-center-lead",
+    "schedule": [{"from": 2001 + i, "lead": 20 - i} for i in range(20)],
+}
+
+
+def _set_supply_centers(phase, members, sc_counts, supply_center_factory):
+    for member, count in zip(members, sc_counts):
+        for _ in range(count):
+            supply_center_factory(phase=phase, nation=member.nation)
+
+
+class TestCheckForLeadWinner:
+
+    @pytest.mark.parametrize(
+        "condition,year,sc_counts,winner_index",
+        [
+            pytest.param(TWENTY_TWENTY_LEAD, 2001, [25, 5], 0, id="lead_meets_target"),
+            pytest.param(
+                TWENTY_TWENTY_LEAD, 2001, [24, 5], None, id="lead_below_target"
+            ),
+            pytest.param(
+                TWENTY_TWENTY_LEAD, 2005, [20, 4], 0, id="target_falls_each_year"
+            ),
+            pytest.param(
+                TWENTY_TWENTY_LEAD, 2030, [5, 4], 0, id="last_from_entry_applies"
+            ),
+            pytest.param(
+                TWENTY_TWENTY_LEAD, 2000, [40, 0], None, id="year_before_schedule"
+            ),
+            pytest.param(TWENTY_TWENTY_LEAD, 2030, [5, 5, 1], None, id="tie_for_first"),
+            pytest.param(
+                TWENTY_TWENTY_LEAD,
+                2001,
+                [30, 10, 3],
+                0,
+                id="lead_measured_against_second_place",
+            ),
+            pytest.param(
+                {"type": "supply-center-lead", "lead": 3},
+                1950,
+                [8, 5],
+                0,
+                id="fixed_lead",
+            ),
+            pytest.param(
+                {
+                    "type": "supply-center-lead",
+                    "schedule": [{"from": 2001, "lead": 5}, {"in": 2003, "lead": 2}],
+                },
+                2003,
+                [7, 5],
+                0,
+                id="in_entry_wins_over_from",
+            ),
+            pytest.param(
+                {
+                    "type": "supply-center-lead",
+                    "schedule": [{"from": 2001, "lead": 5}, {"in": 2003, "lead": 2}],
+                },
+                2004,
+                [7, 5],
+                None,
+                id="in_entry_covers_only_its_year",
+            ),
+            pytest.param(
+                {"type": "supply-center-lead", "schedule": [{"in": 2003, "lead": 2}]},
+                2004,
+                [9, 0],
+                None,
+                id="year_not_covered",
+            ),
+        ],
+    )
+    def test_check_for_lead_winner(
+        self,
+        game_factory,
+        phase_factory,
+        member_factory,
+        supply_center_factory,
+        condition,
+        year,
+        sc_counts,
+        winner_index,
+    ):
+        game = game_factory()
+        game.variant.victory_conditions = [condition]
+        game.variant.save()
+        phase = phase_factory(game=game, type=PhaseType.ADJUSTMENT, season="Fall")
+        members = [member_factory(game=game) for _ in sc_counts]
+        _set_supply_centers(phase, members, sc_counts, supply_center_factory)
+
+        result = check_for_lead_winner(game, phase, year)
+
+        if winner_index is None:
+            assert result is None
+        else:
+            assert result == members[winner_index]
+
+    def test_returns_none_without_lead_condition(
+        self, game_factory, phase_factory, member_factory, supply_center_factory
+    ):
+        game = game_factory(variant__solo_victory_sc_count=18)
+        phase = phase_factory(game=game, type=PhaseType.ADJUSTMENT, season="Fall")
+        members = [member_factory(game=game) for _ in range(2)]
+        _set_supply_centers(phase, members, [17, 0], supply_center_factory)
+
+        assert check_for_lead_winner(game, phase, 1901) is None
+
+
 class TestVictoryManager:
+
+    def test_try_create_victory_uses_adjustment_year_for_lead(
+        self, game_factory, phase_factory, member_factory, supply_center_factory
+    ):
+        game = game_factory()
+        game.variant.victory_conditions = [
+            {"type": "supply-center-majority", "supplyCenters": 49},
+            TWENTY_TWENTY_LEAD,
+        ]
+        game.variant.save()
+        phase = phase_factory(
+            game=game, type=PhaseType.MOVEMENT, season="Spring", year=2002
+        )
+        members = [member_factory(game=game) for _ in range(2)]
+        _set_supply_centers(phase, members, [24, 5], supply_center_factory)
+
+        assert Victory.objects.try_create_victory(phase, adjustment_year=2001) is None
+
+        victory = Victory.objects.try_create_victory(phase, adjustment_year=2002)
+
+        assert victory.type == VictoryType.SOLO
+        assert victory.winning_phase == phase
+        assert list(victory.members.all()) == [members[0]]
+
+    def test_try_create_victory_skips_lead_outside_adjustment(
+        self, game_factory, phase_factory, member_factory, supply_center_factory
+    ):
+        game = game_factory()
+        game.variant.victory_conditions = [TWENTY_TWENTY_LEAD]
+        game.variant.save()
+        phase = phase_factory(
+            game=game, type=PhaseType.MOVEMENT, season="Fall", year=2030
+        )
+        members = [member_factory(game=game) for _ in range(2)]
+        _set_supply_centers(phase, members, [30, 0], supply_center_factory)
+
+        assert Victory.objects.try_create_victory(phase) is None
 
     def test_try_create_victory_creates_solo_victory(
         self, game_factory, phase_factory, member_factory, supply_center_factory

@@ -101,6 +101,8 @@ const GameDetailLayout: React.FC<GameDetailLayoutProps> = ({
 
   const currentPhaseId = game?.currentPhaseId;
   const status = game?.status;
+  const sandbox = game?.sandbox;
+  const { pathname, search } = location;
   const observedGameRef = useRef<{
     gameId: string;
     currentPhaseId: number | null;
@@ -135,7 +137,29 @@ const GameDetailLayout: React.FC<GameDetailLayoutProps> = ({
     void Promise.all(
       queryKeys.map(queryKey => queryClient.invalidateQueries({ queryKey }))
     );
-  }, [gameId, currentPhaseId, status, queryClient]);
+
+    if (
+      !sandbox &&
+      currentPhaseId !== null &&
+      currentPhaseId !== previous.currentPhaseId &&
+      previous.currentPhaseId === Number(phaseId)
+    ) {
+      const suffix = pathname.slice(`/game/${gameId}/phase/${phaseId}`.length);
+      navigate(`/game/${gameId}/phase/${currentPhaseId}${suffix}${search}`, {
+        replace: true,
+      });
+    }
+  }, [
+    gameId,
+    phaseId,
+    currentPhaseId,
+    status,
+    sandbox,
+    pathname,
+    search,
+    navigate,
+    queryClient,
+  ]);
 
   const [searchParams] = useSearchParams();
 

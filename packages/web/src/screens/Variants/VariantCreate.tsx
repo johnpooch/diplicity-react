@@ -124,7 +124,14 @@ const VariantUploadForm: React.FC<VariantUploadFormProps> = ({
         raw !== null && raw !== undefined && typeof raw === "object"
           ? (raw as ServerError)
           : { detail: axiosError.message ?? "Unknown error" };
-      setErrors(data);
+      setErrors(
+        data.code === "variant_has_games"
+          ? {
+              detail:
+                "Games with other players use this variant, so its files can't be replaced. Upload it under a new id instead.",
+            }
+          : data
+      );
     }
   };
 

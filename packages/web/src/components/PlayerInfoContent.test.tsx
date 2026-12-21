@@ -84,6 +84,7 @@ const buildGame = (overrides: Partial<GameRetrieve> = {}): GameRetrieve => ({
   private: false,
   anonymous: false,
   ranked: false,
+  botKind: "none",
   isPaused: false,
   pausedAt: null,
   nmrExtensionsAllowed: 1,
@@ -150,6 +151,30 @@ describe("PlayerInfoContent", () => {
     expect(zero).toHaveTextContent("0");
     expect(zero).not.toHaveClass("text-emerald-700");
     expect(zero).not.toHaveClass("text-red-700");
+  });
+
+  it("marks a bot with a Bot pill and a robot avatar", () => {
+    game = buildGame({
+      members: [
+        buildMember({ id: 1, userId: 1, name: "Alice" }),
+        buildMember({
+          id: 2,
+          userId: 2,
+          name: "Automaton 1",
+          isBot: true,
+          botKind: "basic",
+        }),
+      ],
+    });
+    renderContent();
+
+    const bot = within(rowFor("Automaton 1"));
+    expect(bot.getByText("Bot")).toBeInTheDocument();
+    expect(bot.getByRole("img", { name: "Robot" })).toBeInTheDocument();
+    const human = within(rowFor("Alice"));
+    expect(human.queryByText("Bot")).not.toBeInTheDocument();
+    expect(human.queryByRole("img", { name: "Robot" })).not.toBeInTheDocument();
+    expect(human.getByText("A")).toBeInTheDocument();
   });
 
   it("shows commitment totals while mustering", () => {

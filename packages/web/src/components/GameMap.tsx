@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { determineRenderableProvinces } from "../utils/provinces";
 import { buildOptimisticOrder } from "../utils/buildOptimisticOrder";
+import { refreshOrders } from "../utils/refreshOrders";
 import {
   buildOrderProgressText,
   unitAbbrev,
@@ -26,7 +27,6 @@ import {
   useGameOrdersCreate,
   useGameOrdersDeleteDestroy,
   getGameOrdersListQueryKey,
-  getGamePhaseStatesListQueryKey,
   useGameOptionsRetrieve,
   useGamePhaseStatesList,
   type Order,
@@ -182,9 +182,7 @@ const GameMap: React.FC = () => {
             order,
           ]
         );
-        queryClient.invalidateQueries({
-          queryKey: getGamePhaseStatesListQueryKey(gameId),
-        });
+        refreshOrders(queryClient, gameId, selectedPhase);
         setPendingOrder(null);
         toast.success(order.title ?? "Order created");
         wizard.reset();
@@ -223,9 +221,7 @@ const GameMap: React.FC = () => {
         getGameOrdersListQueryKey(gameId, selectedPhase),
         (old) => (old ?? []).filter((o) => o.source.id !== source)
       );
-      queryClient.invalidateQueries({
-        queryKey: getGamePhaseStatesListQueryKey(gameId),
-      });
+      refreshOrders(queryClient, gameId, selectedPhase);
     } catch {
       toast.error("Failed to clear order");
     } finally {

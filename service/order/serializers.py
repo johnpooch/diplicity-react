@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from drf_spectacular.utils import extend_schema_field
 from django.core import exceptions
 from django.db import transaction
 from common.permissions import IsCurrentPhaseActive
@@ -60,6 +61,7 @@ class OrderSerializer(serializers.Serializer):
     )
     title = serializers.CharField(allow_null=True, read_only=True)
     summary = serializers.CharField(allow_null=True, read_only=True)
+    warning = serializers.SerializerMethodField()
 
     selected = serializers.ListField(
         child=serializers.CharField(),
@@ -70,6 +72,10 @@ class OrderSerializer(serializers.Serializer):
     def to_representation(self, instance):
         instance._move_coast_lookup = self.context.get("move_coast_lookup", {})
         return super().to_representation(instance)
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_warning(self, obj):
+        return self.context.get("order_warnings", {}).get(obj.id)
 
     def validate_selected(self, value):
         phase = self.context["phase"]

@@ -1,17 +1,23 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { Link } from "react-router";
-import { ChevronRight } from "lucide-react";
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import { ChevronRight, Loader2 } from "lucide-react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RowActionButton } from "@/components/ui/role-buttons";
+import { BotBadge } from "@/components/BotBadge";
+import { MemberAvatar } from "@/components/MemberAvatar";
 import { PlayerCommitment } from "@/components/PlayerCommitment";
 import { Section, StatRow } from "@/components/Section";
 import {
+  getUsersGamesListQueryKey,
+  usersGamesList,
   useUsersRetrieveSuspense,
+  type ParticipationStatusEnum,
   type ReasonEnum,
 } from "@/api/generated/endpoints";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
 interface PlayerProfileContentProps {
   userId: number;
@@ -103,6 +109,94 @@ const PlayerRatingSection: React.FC<PlayerProfileContentProps> = ({
   );
 };
 
+const resultLabel: Record<ParticipationStatusEnum, string> = {
+  game_master: "Game master",
+  replaced: "Replaced",
+  removed: "Removed",
+  withdrawn: "Withdrawn",
+  won: "Won",
+  drew: "Drew",
+  eliminated: "Eliminated",
+  civil_disorder: "Civil disorder",
+  seat_unconfirmed: "Seat not confirmed",
+  seat_confirmed: "Seat confirmed",
+  joined: "Joined",
+  playing: "Survived",
+};
+
+const formatChange = (change: number) =>
+  change > 0 ? `+${change}` : change < 0 ? `−${Math.abs(change)}` : "0";
+
+const PlayerCompletedGamesSectionSkeleton: React.FC = () => (
+  <Section title="Completed games">
+    <Skeleton className="mx-6 my-3 h-10" />
+  </Section>
+);
+
+const PlayerCompletedGamesSection: React.FC<PlayerProfileContentProps> = ({ userId }) => {
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
+    useSuspenseInfiniteQuery({
+      queryKey: [...getUsersGamesListQueryKey(userId), "infinite"],
+      queryFn: ({ pageParam }) => usersGamesList(userId, { page: pageParam }),
+      initialPageParam: 1,
+      getNextPageParam: lastPage => {
+        if (!lastPage.next) return undefined;
+        const page = new URL(lastPage.next).searchParams.get("page");
+        return page ? Number(page) : undefined;
+      },
+    });
+  const sentinelRef = useInfiniteScroll(
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage
+  );
+
+  const games = data.pages.flatMap(page => page.results);
+
+  return (
+    <Section title="Completed games">
+      {games.length === 0 ? (
+        <p className="px-6 py-3 text-sm">No completed games yet</p>
+      ) : (
+        <>
+          <div className="divide-y">
+            {games.map(game => (
+              <RowActionButton key={game.gameId} asChild>
+                <Link to={`/game/${game.gameId}`}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{game.gameName}</span>
+                    <span className="block truncate text-muted-foreground">
+                      {[
+                        game.variantName,
+                        game.nation,
+                        resultLabel[game.participationStatus],
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  {game.ratingChange !== null && (
+                    <span className="tabular-nums text-muted-foreground">
+                      {formatChange(game.ratingChange)}
+                    </span>
+                  )}
+                  <ChevronRight className="text-muted-foreground" />
+                </Link>
+              </RowActionButton>
+            ))}
+          </div>
+          {isFetchingNextPage && (
+            <div className="flex justify-center py-3">
+              <Loader2 className="animate-spin" />
+            </div>
+          )}
+          <div ref={sentinelRef} />
+        </>
+      )}
+    </Section>
+  );
+};
+
 const markLabel: Record<ReasonEnum, string> = {
   abuse_and_harassment: "Abuse and harassment",
   multiple_accounts: "Multiple accounts",
@@ -161,6 +255,7 @@ export const PlayerProfileContentSkeleton: React.FC = () => (
     <PlayerCommitmentSectionSkeleton />
     <PlayerRatingSectionSkeleton />
     <PlayerConductSectionSkeleton />
+    <PlayerCompletedGamesSectionSkeleton />
   </div>
 );
 
@@ -168,20 +263,24 @@ export const PlayerProfileContent: React.FC<PlayerProfileContentProps> = ({
   userId,
 }) => {
   const { data: profile } = useUsersRetrieveSuspense(userId);
+  const isBot = profile.botKind !== null;
 
   return (
     <div className="space-y-4">
       <ProfileCard
         avatar={
-          <Avatar className="size-12">
-            <AvatarImage src={profile.picture ?? undefined} />
-            <AvatarFallback>
-              {profile.name[0]?.toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
+          <MemberAvatar
+            name={profile.name}
+            picture={profile.picture}
+            isBot={isBot}
+            className="size-12"
+          />
         }
         name={
-          <h2 className="font-medium truncate">{profile.name}</h2>
+          <div className="flex items-center gap-2">
+            <h2 className="font-medium truncate">{profile.name}</h2>
+            {isBot && <BotBadge botKind={profile.botKind} />}
+          </div>
         }
         joined={
           profile.createdAt && (
@@ -203,9 +302,17 @@ export const PlayerProfileContent: React.FC<PlayerProfileContentProps> = ({
         </div>
       </Section>
 
-      <PlayerCommitmentSection userId={userId} />
-      <PlayerRatingSection userId={userId} />
-      <PlayerConductSection userId={userId} />
+      {!isBot && (
+        <>
+          <PlayerCommitmentSection userId={userId} />
+          <PlayerRatingSection userId={userId} />
+          <PlayerConductSection userId={userId} />
+        </>
+      )}
+
+      <Suspense fallback={<PlayerCompletedGamesSectionSkeleton />}>
+        <PlayerCompletedGamesSection userId={userId} />
+      </Suspense>
     </div>
   );
 };

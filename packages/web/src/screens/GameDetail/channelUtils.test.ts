@@ -115,6 +115,7 @@ describe("getChannelMemberNations", () => {
   it("includes the player details used by the member avatar", () => {
     const members = [
       member(1, "England", { picture: "alice.png", name: "Alice" }),
+      member(2, "Italy", { name: "Automaton 1", isBot: true, botKind: "basic" }),
     ];
 
     expect(
@@ -125,8 +126,20 @@ describe("getChannelMemberNations", () => {
         playerName: "Alice",
         playerPicture: "alice.png",
         playerUserId: 1,
+        playerIsBot: false,
+        playerBotKind: null,
         flagUrl: "england.svg",
         color: "#ff0000",
+      },
+      {
+        name: "Italy",
+        playerName: "Automaton 1",
+        playerPicture: null,
+        playerUserId: 2,
+        playerIsBot: true,
+        playerBotKind: "basic",
+        flagUrl: "italy.svg",
+        color: "#00ff00",
       },
     ]);
   });

@@ -67,6 +67,7 @@ type CommitmentEventKindEnum = Literal[
     'early_withdrawal',
     'late_withdrawal',
     'muster_no_show',
+    'against_bots_only',
 ]
 
 
@@ -137,6 +138,9 @@ type GameActionKeyEnum = Literal[
     'withdraw',
     'delete',
 ]
+
+
+type GameBotKindEnum = Literal['none', 'basic']
 
 
 class GameCloneToSandbox(TypedDict):
@@ -423,6 +427,17 @@ class Province(TypedDict):
     supply_center: bool
     parent_id: str | None
     named_coast_ids: list[str]
+
+
+class PublicUserGame(TypedDict):
+    game_id: str
+    game_name: str
+    variant_id: str
+    variant_name: str
+    nation: str | None
+    participation_status: ParticipationStatusEnum
+    rating_change: int | None
+    finished_at: str | None
 
 
 class RatingOpponent(TypedDict):
@@ -757,6 +772,7 @@ class GameCreate(TypedDict):
     private: bool
     anonymous: NotRequired[bool]
     ranked: NotRequired[bool]
+    bot_kind: NotRequired[GameBotKindEnum]
     game_master: NotRequired[bool]
     deadline_mode: NotRequired[DeadlineModeEnum]
     fixed_deadline_time: NotRequired[str | None]
@@ -868,6 +884,13 @@ class MyGameState(TypedDict):
 class OrderResolution(TypedDict):
     status: str
     by: Province | None
+
+
+class PaginatedPublicUserGameList(TypedDict):
+    count: int
+    next: NotRequired[str | None]
+    previous: NotRequired[str | None]
+    results: list[PublicUserGame]
 
 
 class PatchedMemberWithdraw(TypedDict):
@@ -1007,6 +1030,7 @@ class GameList(TypedDict):
     private: bool
     anonymous: bool
     ranked: bool
+    bot_kind: str
     movement_phase_duration: str | None
     retreat_phase_duration: str | None
     show_short_game_join_warning: bool
@@ -1059,6 +1083,7 @@ class GameRetrieve(TypedDict):
     private: bool
     anonymous: bool
     ranked: bool
+    bot_kind: str
     is_paused: bool
     paused_at: str | None
     nmr_extensions_allowed: int
@@ -1130,6 +1155,7 @@ class Order(TypedDict):
     step: StepEnum | NullEnum | None
     title: str | None
     summary: str | None
+    warning: str | None
     selected: NotRequired[list[str]]
 
 

@@ -2,6 +2,7 @@ import React, { Suspense, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import {
+  AlertTriangle,
   Trash2,
   CheckSquare,
   Play,
@@ -42,6 +43,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ListItem, ListSection } from "@/components/ui/list";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Notice } from "@/components/Notice";
 import { NationFlag, findNationFlagUrl, findNationColor } from "@/components/NationFlag";
 import { NationBadge } from "@/components/NationBadge";
@@ -81,6 +83,7 @@ import {
 } from "@/api/generated/endpoints";
 import { useGameVariant } from "@/hooks/useGameVariant";
 import { countOrders } from "@/utils/orderCount";
+import { refreshOrders } from "@/utils/refreshOrders";
 import { canEnterOrdersForPhase } from "@/utils/orderEntry";
 import { cn } from "@/lib/utils";
 
@@ -225,6 +228,34 @@ const OrderMedia: React.FC<{ order?: Order; isActivePhase: boolean }> = ({
   );
 };
 
+interface OrderWarningProps {
+  warning: string;
+}
+
+const OrderWarning: React.FC<OrderWarningProps> = ({ warning }) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <Tooltip open={isOpen} onOpenChange={setIsOpen}>
+      <TooltipTrigger asChild>
+        <span
+          role="img"
+          aria-label={warning}
+          tabIndex={0}
+          className="shrink-0 text-amber-600"
+          onClick={event => {
+            event.preventDefault();
+            setIsOpen(true);
+          }}
+        >
+          <AlertTriangle className="size-4" aria-hidden />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-xs">{warning}</TooltipContent>
+    </Tooltip>
+  );
+};
+
 const OrderRow: React.FC<{
   item: NationGroup["items"][number];
   isActivePhase: boolean;
@@ -239,7 +270,16 @@ const OrderRow: React.FC<{
     <ListItem
       leading={<OrderMedia order={item.order} isActivePhase={isActivePhase} />}
       title={title}
-      subtitle={item.order ? item.order.summary : "Order not provided"}
+      subtitle={
+        item.order ? (
+          <span className="flex items-center gap-1">
+            <span className="truncate">{item.order.summary}</span>
+            {item.order.warning && <OrderWarning warning={item.order.warning} />}
+          </span>
+        ) : (
+          "Order not provided"
+        )
+      }
       muted={!item.order && isActivePhase}
       trailing={
         resolutionStatus && (
@@ -541,12 +581,7 @@ const OrdersScreen: React.FC = () => {
   const handleDeleteOrder = async (sourceId: string) => {
     try {
       await deleteOrderMutation.mutateAsync({ gameId, sourceId });
-      queryClient.invalidateQueries({
-        queryKey: getGameOrdersListQueryKey(gameId, selectedPhase),
-      });
-      queryClient.invalidateQueries({
-        queryKey: getGamePhaseStatesListQueryKey(gameId),
-      });
+      refreshOrders(queryClient, gameId, selectedPhase);
       toast.success("Order deleted");
     } catch {
       toast.error("Failed to delete order");

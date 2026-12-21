@@ -24,6 +24,8 @@ from .domain import (
     Resolution,
     State,
     SupplyCenter,
+    SupplyCenterLeadTarget,
+    SupplyCenterLeadVictory,
     SupplyCenterMajorityVictory,
     TimedResolutionVictory,
     Unit,
@@ -142,6 +144,25 @@ def _validate_supply_center_targets(
         overridden.add(condition.nation)
 
 
+def _validate_supply_center_lead_schedules(
+    victory_conditions: Tuple[VictoryCondition, ...],
+) -> None:
+    for condition in victory_conditions:
+        if not isinstance(condition, SupplyCenterLeadVictory):
+            continue
+        for key, field in (("in", "in_year"), ("from", "from_year")):
+            seen: set = set()
+            for target in condition.schedule:
+                year = getattr(target, field)
+                if year is None:
+                    continue
+                if year in seen:
+                    raise VariantValidationError(
+                        f"Duplicate supply-center-lead schedule year {year} for {key!r}"
+                    )
+                seen.add(year)
+
+
 def _deserialize_victory_condition(data: Dict[str, Any]) -> VictoryCondition:
     type_ = data["type"]
     if type_ == VictoryConditionType.SUPPLY_CENTER_MAJORITY:
@@ -153,6 +174,16 @@ def _deserialize_victory_condition(data: Dict[str, Any]) -> VictoryCondition:
     if type_ == VictoryConditionType.PROVINCE_CONTROL:
         return ProvinceControlVictory(
             provinces=tuple(data["provinces"]), year=data.get("year")
+        )
+    if type_ == VictoryConditionType.SUPPLY_CENTER_LEAD:
+        return SupplyCenterLeadVictory(
+            lead=data.get("lead"),
+            schedule=tuple(
+                SupplyCenterLeadTarget(
+                    lead=t["lead"], in_year=t.get("in"), from_year=t.get("from")
+                )
+                for t in data.get("schedule", [])
+            ),
         )
     raise VariantValidationError(f"Unknown victory condition type: {type_!r}")
 
@@ -245,6 +276,7 @@ def deserialize_variant(data: Dict[str, Any]) -> Variant:
         _deserialize_victory_condition(vc) for vc in data["victoryConditions"]
     )
     _validate_supply_center_targets(victory_conditions, nations)
+    _validate_supply_center_lead_schedules(victory_conditions)
 
     modifiers = tuple(data.get("adjudicationModifiers", []))
     for tag in modifiers:

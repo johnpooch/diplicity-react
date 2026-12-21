@@ -57,6 +57,7 @@ function buildOptimisticOrder(
     step: null,
     title: null,
     summary: null,
+    warning: null,
   };
 }
 

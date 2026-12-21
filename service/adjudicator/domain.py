@@ -92,6 +92,7 @@ class VictoryConditionType:
     SUPPLY_CENTER_MAJORITY: ClassVar[str] = "supply-center-majority"
     TIMED_RESOLUTION: ClassVar[str] = "timed-resolution"
     PROVINCE_CONTROL: ClassVar[str] = "province-control"
+    SUPPLY_CENTER_LEAD: ClassVar[str] = "supply-center-lead"
 
 
 @dataclass(frozen=True)
@@ -112,8 +113,24 @@ class ProvinceControlVictory:
     year: Optional[int]
 
 
+@dataclass(frozen=True)
+class SupplyCenterLeadTarget:
+    lead: int
+    in_year: Optional[int] = None
+    from_year: Optional[int] = None
+
+
+@dataclass(frozen=True)
+class SupplyCenterLeadVictory:
+    lead: Optional[int]
+    schedule: Tuple[SupplyCenterLeadTarget, ...]
+
+
 VictoryCondition = Union[
-    SupplyCenterMajorityVictory, TimedResolutionVictory, ProvinceControlVictory
+    SupplyCenterMajorityVictory,
+    TimedResolutionVictory,
+    ProvinceControlVictory,
+    SupplyCenterLeadVictory,
 ]
 
 

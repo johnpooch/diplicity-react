@@ -8,7 +8,12 @@ from rest_framework.response import Response
 from phase.models import Phase
 from .models import Order
 from .serializers import OrderSerializer, OrderOptionsResponseSerializer
-from .utils import flatten_options, build_move_coast_lookup, FIELD_ORDER
+from .utils import (
+    flatten_options,
+    build_move_coast_lookup,
+    build_order_warnings,
+    FIELD_ORDER,
+)
 from common.permissions import IsActiveGame, IsActiveGamePlayer, IsCurrentPhaseActive
 from common.views import (
     CompletedPhaseCacheMixin,
@@ -35,6 +40,7 @@ class OrderListView(CompletedPhaseCacheMixin, SelectedPhaseMixin, generics.ListA
         orders = list(self.get_queryset())
         context = self.get_serializer_context()
         context["move_coast_lookup"] = build_move_coast_lookup(orders)
+        context["order_warnings"] = build_order_warnings(orders)
         serializer = self.get_serializer(orders, many=True, context=context)
         return Response(serializer.data)
 

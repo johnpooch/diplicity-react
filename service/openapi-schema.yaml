@@ -479,6 +479,29 @@ paths:
                 items:
                   $ref: '#/components/schemas/AddableUser'
           description: ''
+  /game/{gameId}/bots/:
+    post:
+      operationId: gameBotsCreate
+      description: |-
+        Used by views that have a game parameter in the URL. Provides a get_game
+        method that returns the game object. Also adds game to the serializer context.
+      parameters:
+      - in: path
+        name: gameId
+        schema:
+          type: string
+        required: true
+      tags:
+      - game
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
   /game/{gameId}/clone-to-sandbox/:
     post:
       operationId: gameCloneToSandboxCreate
@@ -2376,6 +2399,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicUserProfile'
           description: ''
+  /users/{userId}/games/:
+    get:
+      operationId: usersGamesList
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: path
+        name: userId
+        schema:
+          type: integer
+        required: true
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPublicUserGameList'
+          description: ''
   /variants/:
     get:
       operationId: variantsList
@@ -3041,6 +3096,7 @@ components:
       - early_withdrawal
       - late_withdrawal
       - muster_no_show
+      - against_bots_only
       type: string
       description: |-
         * `submitted` - Submitted
@@ -3049,6 +3105,7 @@ components:
         * `early_withdrawal` - Early withdrawal
         * `late_withdrawal` - Late withdrawal
         * `muster_no_show` - Muster no-show
+        * `against_bots_only` - Against bots only
     CommitmentRequirementEnum:
       enum:
       - open
@@ -3401,6 +3458,14 @@ components:
         * `leave` - Leave
         * `withdraw` - Withdraw
         * `delete` - Delete
+    GameBotKindEnum:
+      enum:
+      - none
+      - basic
+      type: string
+      description: |-
+        * `none` - No bots
+        * `basic` - Basic bots
     GameCloneToSandbox:
       type: object
       properties:
@@ -3436,6 +3501,10 @@ components:
         ranked:
           type: boolean
           default: false
+        botKind:
+          allOf:
+          - $ref: '#/components/schemas/GameBotKindEnum'
+          default: none
         gameMaster:
           type: boolean
           default: false
@@ -3595,6 +3664,9 @@ components:
         ranked:
           type: boolean
           readOnly: true
+        botKind:
+          type: string
+          readOnly: true
         movementPhaseDuration:
           type: string
           readOnly: true
@@ -3682,6 +3754,7 @@ components:
           default: 0
       required:
       - anonymous
+      - botKind
       - canDelete
       - canJoin
       - canLeave
@@ -3951,6 +4024,9 @@ components:
         ranked:
           type: boolean
           readOnly: true
+        botKind:
+          type: string
+          readOnly: true
         isPaused:
           type: boolean
           readOnly: true
@@ -4024,6 +4100,7 @@ components:
       required:
       - actions
       - anonymous
+      - botKind
       - canCreateChannel
       - canDelete
       - canJoin
@@ -4924,6 +5001,10 @@ components:
           type: string
           readOnly: true
           nullable: true
+        warning:
+          type: string
+          nullable: true
+          readOnly: true
         selected:
           type: array
           items:
@@ -4944,6 +5025,7 @@ components:
       - targetCoast
       - title
       - unitType
+      - warning
     OrderOptionsResponse:
       type: object
       properties:
@@ -5076,6 +5158,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MyGame'
+    PaginatedPublicUserGameList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicUserGame'
     ParticipationStatusEnum:
       enum:
       - game_master
@@ -5416,6 +5521,47 @@ components:
       - parentId
       - supplyCenter
       - type
+    PublicUserGame:
+      type: object
+      properties:
+        gameId:
+          type: string
+          readOnly: true
+        gameName:
+          type: string
+          readOnly: true
+        variantId:
+          type: string
+          readOnly: true
+        variantName:
+          type: string
+          readOnly: true
+        nation:
+          type: string
+          readOnly: true
+          nullable: true
+        participationStatus:
+          allOf:
+          - $ref: '#/components/schemas/ParticipationStatusEnum'
+          readOnly: true
+        ratingChange:
+          type: integer
+          nullable: true
+          readOnly: true
+        finishedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - finishedAt
+      - gameId
+      - gameName
+      - nation
+      - participationStatus
+      - ratingChange
+      - variantId
+      - variantName
     PublicUserProfile:
       type: object
       properties:
