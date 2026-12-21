@@ -61,6 +61,7 @@ python -m pytest -n auto --reuse-db # full suite
 - **Do not add comments or docstrings**, including in tests. Do not annotate assertions to explain their values.
 - **Never suppress lint or type violations** — no `eslint-disable`, `@ts-ignore`, `# noqa`, `pytest.mark.skip`. The only exception is the mutation-in-`useEffect` pattern documented in `.claude/rules/frontend.md`.
 - **Write tests alongside features**, not as an afterthought.
+- **Do not modify agent guidance unless explicitly asked** — `CLAUDE.md` files, `.claude/rules/`, `.claude/skills/` and `.github/instructions/`.
 - **Absent beats dormant scaffolding.** Do not leave unused domain, apps, or wire fields “for later” — remove them and re-add when the feature is real.
 
 ## Backend
