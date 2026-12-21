@@ -43,8 +43,7 @@
       "Bash(gh repo archive:*)",
       "Bash(gh repo archive)",
       "Bash(rm -rf:*)"
-    ],
-    "defaultMode": "acceptEdits"
+    ]
   },
   "hooks": {
     "SessionStart": [
