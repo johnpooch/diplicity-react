@@ -56,7 +56,9 @@ const GameInfo: React.FC = () => {
   const handleJoinGame = async () => {
     try {
       await joinGameMutation.mutateAsync({ gameId });
-      await queryClient.invalidateQueries({ queryKey: getGameRetrieveQueryKey(gameId) });
+      await queryClient.invalidateQueries({
+        queryKey: getGameRetrieveQueryKey(gameId),
+      });
       toast.success("Game joined successfully");
       if (!game.sandbox) {
         checkNotificationPermission();
@@ -77,7 +79,9 @@ const GameInfo: React.FC = () => {
   const handleLeaveGame = async () => {
     try {
       await leaveGameMutation.mutateAsync({ gameId });
-      await queryClient.invalidateQueries({ queryKey: getGameRetrieveQueryKey(gameId) });
+      await queryClient.invalidateQueries({
+        queryKey: getGameRetrieveQueryKey(gameId),
+      });
       toast.success("Game left successfully");
     } catch {
       toast.error("Failed to leave game");
@@ -102,48 +106,52 @@ const GameInfo: React.FC = () => {
     userProfile.canCreateBotGames &&
     openSeats > 0;
 
-  const pendingAction = game.status === "pending" ? (
-    game.canJoin ? (
-      <PrimaryButton
-        onClick={handleClickJoinGame}
-        disabled={joinGameMutation.isPending}
-        className="w-full sm:w-auto"
-      >
-        Join game
-      </PrimaryButton>
-    ) : game.joinBlockedReason === "commitment_too_low" ? (
-      <LockedJoinTooltip className="w-full sm:w-auto">
-        <PrimaryButton disabled className="w-full">
+  const pendingAction =
+    game.status === "pending" ? (
+      game.canJoin ? (
+        <PrimaryButton
+          onClick={handleClickJoinGame}
+          disabled={joinGameMutation.isPending}
+          className="w-full sm:w-auto"
+        >
           Join game
         </PrimaryButton>
-      </LockedJoinTooltip>
-    ) : game.canLeave || canAddBots ? (
-      <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-        {canAddBots && (
-          <PrimaryButton
-            onClick={() => setAddBotOpen(true)}
-            className="flex-1 sm:flex-none"
-          >
-            <Bot className="size-4" />
-            Add AI player
+      ) : game.joinBlockedReason === "commitment_too_low" ? (
+        <LockedJoinTooltip className="w-full sm:w-auto">
+          <PrimaryButton disabled className="w-full">
+            Join game
           </PrimaryButton>
-        )}
-        {game.canLeave && (
+        </LockedJoinTooltip>
+      ) : game.canLeave || canAddBots ? (
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+          {canAddBots && (
+            <PrimaryButton
+              onClick={() => setAddBotOpen(true)}
+              className="flex-1 sm:flex-none"
+            >
+              <Bot className="size-4" />
+              Add AI player
+            </PrimaryButton>
+          )}
+          {game.canLeave && (
+            <SecondaryButton
+              onClick={handleLeaveGame}
+              disabled={leaveGameMutation.isPending}
+              className="flex-1 sm:flex-none"
+            >
+              Leave
+            </SecondaryButton>
+          )}
           <SecondaryButton
-            onClick={handleLeaveGame}
-            disabled={leaveGameMutation.isPending}
             className="flex-1 sm:flex-none"
+            onClick={handleShare}
           >
-            Leave
+            <Share className="size-4" />
+            Share &amp; invite
           </SecondaryButton>
-        )}
-        <SecondaryButton className="flex-1 sm:flex-none" onClick={handleShare}>
-          <Share className="size-4" />
-          Share &amp; invite
-        </SecondaryButton>
-      </div>
-    ) : null
-  ) : null;
+        </div>
+      ) : null
+    ) : null;
 
   return (
     <ScreenContainer>

@@ -2,7 +2,14 @@ import React, { Suspense } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { Clock, Loader2, MessageSquare, MessageSquareOff, Star, UserX } from "lucide-react";
+import {
+  Clock,
+  Loader2,
+  MessageSquare,
+  MessageSquareOff,
+  Star,
+  UserX,
+} from "lucide-react";
 
 import { GameDetailAppBar } from "./AppBar";
 import { Panel } from "@/components/Panel";
@@ -25,6 +32,8 @@ import {
   useGameMembersReplaceCreate,
   useGamePhaseRetrieve,
   useGameRetrieveSuspense,
+  getGameOptionsRetrieveQueryKey,
+  getGamePhaseStatesListQueryKey,
   getGameRetrieveQueryKey,
   getGamesListQueryKey,
 } from "@/api/generated/endpoints";
@@ -117,6 +126,12 @@ const ReplaceContent: React.FC = () => {
           queryKey: getGameRetrieveQueryKey(gameId),
         }),
         queryClient.invalidateQueries({ queryKey: getGamesListQueryKey() }),
+        queryClient.invalidateQueries({
+          queryKey: getGamePhaseStatesListQueryKey(gameId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: getGameOptionsRetrieveQueryKey(gameId),
+        }),
       ]);
       toast.success(`You are now playing ${nation}`);
       navigate(getGameLandingPath(game, isMobile));

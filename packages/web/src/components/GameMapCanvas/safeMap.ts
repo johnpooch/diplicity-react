@@ -2,9 +2,11 @@ import L from "leaflet";
 
 type LiveMap = L.Map & { _mapPane?: HTMLElement };
 
-const onZoomTransitionEnd = (L.Map.prototype as L.Map & {
-  _onZoomTransitionEnd: () => void;
-})._onZoomTransitionEnd;
+const onZoomTransitionEnd = (
+  L.Map.prototype as L.Map & {
+    _onZoomTransitionEnd: () => void;
+  }
+)._onZoomTransitionEnd;
 
 // Leaflet schedules two pieces of deferred work without keeping a handle to
 // either, so Map.remove() has nothing to cancel: _animateZoom sets a 250ms

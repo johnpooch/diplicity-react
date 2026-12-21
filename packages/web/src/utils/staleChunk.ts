@@ -15,7 +15,7 @@ export const isStaleChunkError = (error: unknown): boolean => {
       : typeof error === "string"
         ? error
         : "";
-  return STALE_CHUNK_MESSAGES.some((candidate) => message.includes(candidate));
+  return STALE_CHUNK_MESSAGES.some(candidate => message.includes(candidate));
 };
 
 export const reloadForStaleChunk = (): void => {

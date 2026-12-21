@@ -3,7 +3,12 @@ import { Portal } from "@radix-ui/react-portal";
 import { DismissableLayer } from "@radix-ui/react-dismissable-layer";
 import * as VisuallyHidden from "@radix-ui/react-visually-hidden";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
 export interface FloatingMenuProps {

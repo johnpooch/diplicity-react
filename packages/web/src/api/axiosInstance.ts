@@ -1,15 +1,19 @@
-import axios, { AxiosError, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
-import { tokenStorage } from '../auth/tokenStorage';
-import { taggedXhrAdapter } from './requestTelemetry';
+import axios, {
+  AxiosError,
+  AxiosRequestConfig,
+  InternalAxiosRequestConfig,
+} from "axios";
+import { tokenStorage } from "../auth/tokenStorage";
+import { taggedXhrAdapter } from "./requestTelemetry";
 
 const diplictityApiBaseUrl =
-  import.meta.env.VITE_DIPLICITY_API_BASE_URL || 'http://localhost:8000';
+  import.meta.env.VITE_DIPLICITY_API_BASE_URL || "http://localhost:8000";
 
 const clientVersionHeaders = {
-  'X-Client-Version': __APP_VERSION__,
+  "X-Client-Version": __APP_VERSION__,
 };
 
-declare module 'axios' {
+declare module "axios" {
   interface AxiosRequestConfig {
     anonymous?: boolean;
   }
@@ -23,15 +27,15 @@ const axiosInstance = axios.create({
   adapter: taggedXhrAdapter,
   transitional: { clarifyTimeoutError: true },
   headers: {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
     ...clientVersionHeaders,
   },
 });
 
 axiosInstance.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (config.anonymous) {
-    config.headers.delete('Authorization');
-    config.headers.delete('X-Client-Version');
+    config.headers.delete("Authorization");
+    config.headers.delete("X-Client-Version");
     return config;
   }
   const { accessToken } = tokenStorage.getTokenState();
@@ -48,7 +52,7 @@ let failedQueue: Array<{
 }> = [];
 
 const processQueue = (error: Error | null) => {
-  failedQueue.forEach((prom) => {
+  failedQueue.forEach(prom => {
     if (error) {
       prom.reject(error);
     } else {
@@ -60,10 +64,10 @@ const processQueue = (error: Error | null) => {
 };
 
 axiosInstance.interceptors.response.use(
-  (response) => {
+  response => {
     if (!response.status) {
       throw new AxiosError(
-        'Network Error',
+        "Network Error",
         AxiosError.ERR_NETWORK,
         response.config,
         response.request
@@ -72,7 +76,9 @@ axiosInstance.interceptors.response.use(
     return response;
   },
   async (error: AxiosError) => {
-    const originalRequest = error.config as AxiosRequestConfig & { _retry?: boolean };
+    const originalRequest = error.config as AxiosRequestConfig & {
+      _retry?: boolean;
+    };
 
     const { refreshToken } = tokenStorage.getTokenState();
 
@@ -89,7 +95,7 @@ axiosInstance.interceptors.response.use(
           .then(() => {
             return axiosInstance(originalRequest);
           })
-          .catch((err) => {
+          .catch(err => {
             return Promise.reject(err);
           });
       }

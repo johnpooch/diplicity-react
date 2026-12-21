@@ -23,3 +23,6 @@ jobs:
 
     - name: Lint
       run: docker run --rm diplicity-web npm run lint
+
+    - name: Check formatting
+      run: docker run --rm diplicity-web npm run format:check

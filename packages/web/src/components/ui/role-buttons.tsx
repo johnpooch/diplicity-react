@@ -1,29 +1,29 @@
-import * as React from "react"
-import { Slot } from "@radix-ui/react-slot"
+import * as React from "react";
+import { Slot } from "@radix-ui/react-slot";
 
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 type RoleButtonProps = Omit<
   React.ComponentProps<typeof Button>,
   "variant" | "size"
->
+>;
 
 type IconRoleButtonProps = Omit<RoleButtonProps, "aria-label"> & {
-  "aria-label": string
-}
+  "aria-label": string;
+};
 
 interface SecondaryButtonProps extends RoleButtonProps {
-  destructive?: boolean
+  destructive?: boolean;
 }
 
 interface RowActionButtonProps extends React.ComponentProps<"button"> {
-  asChild?: boolean
-  destructive?: boolean
+  asChild?: boolean;
+  destructive?: boolean;
 }
 
 function PrimaryButton(props: RoleButtonProps) {
-  return <Button {...props} />
+  return <Button {...props} />;
 }
 
 function SecondaryButton({
@@ -40,19 +40,19 @@ function SecondaryButton({
       )}
       {...props}
     />
-  )
+  );
 }
 
 function DestructiveButton(props: RoleButtonProps) {
-  return <Button variant="destructive" {...props} />
+  return <Button variant="destructive" {...props} />;
 }
 
 function AppBarIconButton(props: IconRoleButtonProps) {
-  return <Button variant="outline" size="icon" {...props} />
+  return <Button variant="outline" size="icon" {...props} />;
 }
 
 function IconButton(props: IconRoleButtonProps) {
-  return <Button variant="ghost" size="icon" {...props} />
+  return <Button variant="ghost" size="icon" {...props} />;
 }
 
 function RowActionButton({
@@ -61,7 +61,7 @@ function RowActionButton({
   destructive = false,
   ...props
 }: RowActionButtonProps) {
-  const Comp = asChild ? Slot : "button"
+  const Comp = asChild ? Slot : "button";
 
   return (
     <Comp
@@ -73,7 +73,7 @@ function RowActionButton({
       )}
       {...props}
     />
-  )
+  );
 }
 
 export {
@@ -83,4 +83,4 @@ export {
   AppBarIconButton,
   IconButton,
   RowActionButton,
-}
+};

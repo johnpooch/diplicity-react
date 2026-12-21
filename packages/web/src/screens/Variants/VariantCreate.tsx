@@ -58,7 +58,11 @@ const renderErrors = (errors: ServerError | null) => {
       const messages = value.map(item => {
         if (typeof item === "string") return item;
         if (typeof item === "object" && item !== null) {
-          const obj = item as { code?: string; message?: string; path?: string };
+          const obj = item as {
+            code?: string;
+            message?: string;
+            path?: string;
+          };
           const parts = [obj.message ?? JSON.stringify(item)];
           if (obj.code) parts.unshift(`[${obj.code}]`);
           if (obj.path) parts.push(`(at ${obj.path})`);
@@ -228,7 +232,9 @@ const NationFlagRow: React.FC<{ variantId: string; nation: Nation }> = ({
       toast.success(`Uploaded flag for ${nation.name}`);
     } catch (err) {
       const axiosError = err as AxiosError<{ flag?: string }>;
-      setError(axiosError.response?.data?.flag ?? axiosError.message ?? "Upload failed");
+      setError(
+        axiosError.response?.data?.flag ?? axiosError.message ?? "Upload failed"
+      );
     }
   };
 
@@ -243,7 +249,11 @@ const NationFlagRow: React.FC<{ variantId: string; nation: Nation }> = ({
       toast.success(`Removed flag for ${nation.name}`);
     } catch (err) {
       const axiosError = err as AxiosError<{ detail?: string }>;
-      setError(axiosError.response?.data?.detail ?? axiosError.message ?? "Delete failed");
+      setError(
+        axiosError.response?.data?.detail ??
+          axiosError.message ??
+          "Delete failed"
+      );
     }
   };
 
@@ -357,7 +367,11 @@ const VariantEdit: React.FC<{ variantId: string }> = ({ variantId }) => {
         </p>
         <div className="divide-y border rounded-md px-2">
           {variant.nations.map(nation => (
-            <NationFlagRow key={nation.nationId} variantId={variantId} nation={nation} />
+            <NationFlagRow
+              key={nation.nationId}
+              variantId={variantId}
+              nation={nation}
+            />
           ))}
         </div>
       </div>

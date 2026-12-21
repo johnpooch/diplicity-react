@@ -74,7 +74,9 @@ describe("reportOtaBundle", () => {
 
   it("swallows a failure from the updater", async () => {
     current.mockRejectedValue(new Error("not implemented"));
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
 
     await expect(reportOtaBundle()).resolves.toBeUndefined();
 

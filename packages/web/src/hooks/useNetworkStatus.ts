@@ -7,17 +7,17 @@ export const useNetworkStatus = (): boolean => {
   useEffect(() => {
     let active = true;
 
-    Network.getStatus().then((status) => {
+    Network.getStatus().then(status => {
       if (active) setOnline(status.connected);
     });
 
-    const handle = Network.addListener("networkStatusChange", (status) => {
+    const handle = Network.addListener("networkStatusChange", status => {
       if (active) setOnline(status.connected);
     });
 
     return () => {
       active = false;
-      handle.then((listener) => listener.remove());
+      handle.then(listener => listener.remove());
     };
   }, []);
 

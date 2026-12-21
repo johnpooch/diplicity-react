@@ -4,12 +4,7 @@ export type { FieldValue };
 export type OrderOption = FlatOrderOption;
 
 export type FieldName =
-  | "source"
-  | "orderType"
-  | "target"
-  | "aux"
-  | "unitType"
-  | "namedCoast";
+  "source" | "orderType" | "target" | "aux" | "unitType" | "namedCoast";
 
 export interface WizardStep {
   nextField: FieldName | null;
@@ -26,7 +21,7 @@ function filterOrders(
   orders: OrderOption[],
   selections: Record<string, string>
 ): OrderOption[] {
-  return orders.filter((order) =>
+  return orders.filter(order =>
     Object.entries(selections).every(
       ([field, id]) => order[field as FieldName]?.id === id
     )
@@ -84,21 +79,21 @@ export function deriveWizardStep(
       const field = f as FieldName;
       if (resolvedSelections[field] !== undefined) {
         if (resolvedLabels[field] === undefined) {
-          const matchFV = filtered
-            .find((o) => o[field]?.id === resolvedSelections[field])
-            ?.[field];
+          const matchFV = filtered.find(
+            o => o[field]?.id === resolvedSelections[field]
+          )?.[field];
           if (matchFV) resolvedLabels[field] = matchFV.label;
         }
         continue;
       }
 
-      const allNull = filtered.every((o) => o[field] === null);
+      const allNull = filtered.every(o => o[field] === null);
       if (allNull) {
         continue;
       }
 
       const nonNullValues = filtered
-        .map((o) => o[field])
+        .map(o => o[field])
         .filter((v): v is FieldValue => v !== null);
       const distinct = distinctByIdFirstOccurrence(nonNullValues);
 
@@ -139,9 +134,9 @@ export function deriveWizardStep(
       : UNIVERSAL_PREFIX;
 
     const allResolved = sequenceNow.every(
-      (f) =>
+      f =>
         resolvedSelections[f] !== undefined ||
-        filtered.every((o) => o[f as FieldName] === null)
+        filtered.every(o => o[f as FieldName] === null)
     );
 
     if (allResolved) {
@@ -183,6 +178,6 @@ function buildSelectedArray(
     return [];
   }
   return sequence
-    .map((field) => resolvedSelections[field])
+    .map(field => resolvedSelections[field])
     .filter((v): v is string => v !== undefined);
 }

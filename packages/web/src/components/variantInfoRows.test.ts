@@ -25,17 +25,15 @@ const baseVariant: Variant = {
     drawAfterYear: null,
   },
   svgUrl: null,
-  nations: nationNames.map(
-    (nationId): VariantNation => ({
-      nationId,
-      name: nationId.charAt(0).toUpperCase() + nationId.slice(1),
-      color: "#000000",
-      nonPlayable: false,
-      flagUrl: null,
-      soloVictorySupplyCenters: null,
-      handicap: null,
-    })
-  ),
+  nations: nationNames.map((nationId): VariantNation => ({
+    nationId,
+    name: nationId.charAt(0).toUpperCase() + nationId.slice(1),
+    color: "#000000",
+    nonPlayable: false,
+    flagUrl: null,
+    soloVictorySupplyCenters: null,
+    handicap: null,
+  })),
   provinces: [],
   templatePhase: { year: 1901, units: [], supplyCenters: [] },
 };
@@ -49,13 +47,11 @@ const withTargets = (
     ...baseVariant.victoryConditions,
     soloVictorySupplyCenters: defaultTarget,
   },
-  nations: baseVariant.nations.map(
-    (nation): VariantNation => ({
-      ...nation,
-      soloVictorySupplyCenters:
-        nation.nationId in targets ? targets[nation.nationId] : defaultTarget,
-    })
-  ),
+  nations: baseVariant.nations.map((nation): VariantNation => ({
+    ...nation,
+    soloVictorySupplyCenters:
+      nation.nationId in targets ? targets[nation.nationId] : defaultTarget,
+  })),
 });
 
 const rulesText = (variant: Variant) =>

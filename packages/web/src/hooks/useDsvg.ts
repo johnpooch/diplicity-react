@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import axiosInstance from "../api/axiosInstance";
-import { parseDsvg, type ParsedDsvg } from "../components/InteractiveMap/dsvgParser";
+import {
+  parseDsvg,
+  type ParsedDsvg,
+} from "../components/InteractiveMap/dsvgParser";
 import { recordDsvgFailure } from "../components/InteractiveMap/mapTelemetry";
 
 const fetchDsvg = async (svgUrl: string): Promise<ParsedDsvg> => {
@@ -8,7 +11,7 @@ const fetchDsvg = async (svgUrl: string): Promise<ParsedDsvg> => {
     const response = await axiosInstance.get<string>(svgUrl, {
       anonymous: true,
       responseType: "text",
-      transformResponse: (data) => data,
+      transformResponse: data => data,
     });
     return parseDsvg(response.data);
   } catch (error) {

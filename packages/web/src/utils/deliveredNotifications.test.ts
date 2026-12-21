@@ -46,7 +46,9 @@ describe("clearDeliveredNotifications", () => {
   it("swallows a failure from the platform implementation", async () => {
     isNativePlatform.mockReturnValue(true);
     clearNative.mockRejectedValue(new Error("not available"));
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
 
     await expect(clearDeliveredNotifications()).resolves.toBeUndefined();
 

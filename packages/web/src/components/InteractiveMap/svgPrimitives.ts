@@ -109,7 +109,7 @@ export const octagon = (o: OctagonOptions): string => {
       y: o.y + radius * Math.sin(theta),
     };
   });
-  const pointsAttr = points.map((p) => `${n(p.x)},${n(p.y)}`).join(" ");
+  const pointsAttr = points.map(p => `${n(p.x)},${n(p.y)}`).join(" ");
   const bottomCenterX = (points[1].x + points[2].x) / 2;
   const bottomCenterY = (points[1].y + points[2].y) / 2;
   const extra = o.renderBottomCenter
@@ -165,11 +165,17 @@ export const arrow = (o: ArrowOptions): string => {
     const perpCos = Math.cos(perpAngle);
     const perpSin = Math.sin(perpAngle);
     const arrowhead: Point[] = [
-      { x: endX - (o.lineWidth / 2) * perpCos, y: endY - (o.lineWidth / 2) * perpSin },
+      {
+        x: endX - (o.lineWidth / 2) * perpCos,
+        y: endY - (o.lineWidth / 2) * perpSin,
+      },
       { x: endX - o.arrowWidth * perpCos, y: endY - o.arrowWidth * perpSin },
       { x: tipX, y: tipY },
       { x: endX + o.arrowWidth * perpCos, y: endY + o.arrowWidth * perpSin },
-      { x: endX + (o.lineWidth / 2) * perpCos, y: endY + (o.lineWidth / 2) * perpSin },
+      {
+        x: endX + (o.lineWidth / 2) * perpCos,
+        y: endY + (o.lineWidth / 2) * perpSin,
+      },
     ];
 
     const centerX = 0.25 * o.x1 + 0.5 * cx + 0.25 * o.x2;
@@ -203,11 +209,20 @@ export const arrow = (o: ArrowOptions): string => {
   const perpCos = Math.cos(perpAngle);
   const perpSin = Math.sin(perpAngle);
   const arrowhead: Point[] = [
-    { x: endX - (o.lineWidth / 2) * perpCos, y: endY - (o.lineWidth / 2) * perpSin },
+    {
+      x: endX - (o.lineWidth / 2) * perpCos,
+      y: endY - (o.lineWidth / 2) * perpSin,
+    },
     { x: endX - o.arrowWidth * perpCos, y: endY - o.arrowWidth * perpSin },
-    { x: endX + o.arrowLength * Math.cos(angle), y: endY + o.arrowLength * Math.sin(angle) },
+    {
+      x: endX + o.arrowLength * Math.cos(angle),
+      y: endY + o.arrowLength * Math.sin(angle),
+    },
     { x: endX + o.arrowWidth * perpCos, y: endY + o.arrowWidth * perpSin },
-    { x: endX + (o.lineWidth / 2) * perpCos, y: endY + (o.lineWidth / 2) * perpSin },
+    {
+      x: endX + (o.lineWidth / 2) * perpCos,
+      y: endY + (o.lineWidth / 2) * perpSin,
+    },
   ];
 
   const d = `M ${n(startX)} ${n(startY)} L ${n(endX)} ${n(endY)}`;
@@ -221,11 +236,7 @@ export const arrow = (o: ArrowOptions): string => {
   );
 };
 
-const offsetPoint = (
-  from: Point,
-  toward: Point,
-  offset: number
-): Point => {
+const offsetPoint = (from: Point, toward: Point, offset: number): Point => {
   const dx = toward.x - from.x;
   const dy = toward.y - from.y;
   const len = Math.sqrt(dx * dx + dy * dy);
@@ -285,11 +296,7 @@ export const curvedArrow = (o: CurvedArrowOptions): string => {
   };
 
   const ecp = o.endControlPoint ?? { x: o.x3, y: o.y3 };
-  const end = offsetPoint(
-    { x: o.x2, y: o.y2 },
-    ecp,
-    o.offset + o.arrowLength
-  );
+  const end = offsetPoint({ x: o.x2, y: o.y2 }, ecp, o.offset + o.arrowLength);
   const endAngle = Math.atan2(ecp.y - o.y2, ecp.x - o.x2);
   const cp2 = {
     x: end.x + (ecp.x - end.x) * 0.5,
@@ -300,11 +307,20 @@ export const curvedArrow = (o: CurvedArrowOptions): string => {
   const perpCos = Math.cos(perpAngle);
   const perpSin = Math.sin(perpAngle);
   const arrowhead: Point[] = [
-    { x: end.x - (o.lineWidth / 2) * perpCos, y: end.y - (o.lineWidth / 2) * perpSin },
+    {
+      x: end.x - (o.lineWidth / 2) * perpCos,
+      y: end.y - (o.lineWidth / 2) * perpSin,
+    },
     { x: end.x - o.arrowWidth * perpCos, y: end.y - o.arrowWidth * perpSin },
-    { x: end.x - o.arrowLength * Math.cos(endAngle), y: end.y - o.arrowLength * Math.sin(endAngle) },
+    {
+      x: end.x - o.arrowLength * Math.cos(endAngle),
+      y: end.y - o.arrowLength * Math.sin(endAngle),
+    },
     { x: end.x + o.arrowWidth * perpCos, y: end.y + o.arrowWidth * perpSin },
-    { x: end.x + (o.lineWidth / 2) * perpCos, y: end.y + (o.lineWidth / 2) * perpSin },
+    {
+      x: end.x + (o.lineWidth / 2) * perpCos,
+      y: end.y + (o.lineWidth / 2) * perpSin,
+    },
   ];
 
   const center = cubicBezierPoint(0.3, start, cp1, cp2, end);
@@ -397,10 +413,14 @@ const wavyPath = (
     const sy = start.y + i * halfWaveLength * uy;
     const ex = start.x + (i + 1) * halfWaveLength * ux;
     const ey = start.y + (i + 1) * halfWaveLength * uy;
-    const cp1x = sx + halfWaveLength * 0.25 * ux + sign * amplitude * BEZIER_K * px;
-    const cp1y = sy + halfWaveLength * 0.25 * uy + sign * amplitude * BEZIER_K * py;
-    const cp2x = ex - halfWaveLength * 0.25 * ux + sign * amplitude * BEZIER_K * px;
-    const cp2y = ey - halfWaveLength * 0.25 * uy + sign * amplitude * BEZIER_K * py;
+    const cp1x =
+      sx + halfWaveLength * 0.25 * ux + sign * amplitude * BEZIER_K * px;
+    const cp1y =
+      sy + halfWaveLength * 0.25 * uy + sign * amplitude * BEZIER_K * py;
+    const cp2x =
+      ex - halfWaveLength * 0.25 * ux + sign * amplitude * BEZIER_K * px;
+    const cp2y =
+      ey - halfWaveLength * 0.25 * uy + sign * amplitude * BEZIER_K * py;
     d += ` C ${n(cp1x)} ${n(cp1y)} ${n(cp2x)} ${n(cp2y)} ${n(ex)} ${n(ey)}`;
   }
   return d;
@@ -524,10 +544,7 @@ export const moveViaConvoyArrow = (o: MoveViaConvoyArrowOptions): string => {
   };
   const last = points[points.length - 1];
   const beforeLast = points[points.length - 2];
-  const endDirection = unitVector(
-    last.x - beforeLast.x,
-    last.y - beforeLast.y
-  );
+  const endDirection = unitVector(last.x - beforeLast.x, last.y - beforeLast.y);
   const endAngle = Math.atan2(endDirection.y, endDirection.x);
   const tipX = last.x - endDirection.x * o.offset;
   const tipY = last.y - endDirection.y * o.offset;
@@ -542,11 +559,23 @@ export const moveViaConvoyArrow = (o: MoveViaConvoyArrowOptions): string => {
   const perpCos = Math.cos(perpAngle);
   const perpSin = Math.sin(perpAngle);
   const arrowhead: Point[] = [
-    { x: lineEnd.x - (o.lineWidth / 2) * perpCos, y: lineEnd.y - (o.lineWidth / 2) * perpSin },
-    { x: lineEnd.x - o.arrowWidth * perpCos, y: lineEnd.y - o.arrowWidth * perpSin },
+    {
+      x: lineEnd.x - (o.lineWidth / 2) * perpCos,
+      y: lineEnd.y - (o.lineWidth / 2) * perpSin,
+    },
+    {
+      x: lineEnd.x - o.arrowWidth * perpCos,
+      y: lineEnd.y - o.arrowWidth * perpSin,
+    },
     { x: tipX, y: tipY },
-    { x: lineEnd.x + o.arrowWidth * perpCos, y: lineEnd.y + o.arrowWidth * perpSin },
-    { x: lineEnd.x + (o.lineWidth / 2) * perpCos, y: lineEnd.y + (o.lineWidth / 2) * perpSin },
+    {
+      x: lineEnd.x + o.arrowWidth * perpCos,
+      y: lineEnd.y + o.arrowWidth * perpSin,
+    },
+    {
+      x: lineEnd.x + (o.lineWidth / 2) * perpCos,
+      y: lineEnd.y + (o.lineWidth / 2) * perpSin,
+    },
   ];
 
   const midpoints = curvePoints.slice(0, -1).map((p, i) => ({

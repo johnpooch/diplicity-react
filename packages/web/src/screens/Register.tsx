@@ -26,7 +26,7 @@ const registerSchema = z
     confirmPassword: z.string().min(1, "Please confirm your password"),
     displayName: z.string().min(1, "Display name is required"),
   })
-  .refine((data) => data.password === data.confirmPassword, {
+  .refine(data => data.password === data.confirmPassword, {
     message: "Passwords do not match",
     path: ["confirmPassword"],
   });
@@ -73,91 +73,95 @@ const Register: React.FC = () => {
 
   return (
     <AuthLayout>
-        <h1 className="text-base">Create an Account</h1>
+      <h1 className="text-base">Create an Account</h1>
 
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(handleRegister)}
-            className="w-full space-y-4"
+      <Form {...form}>
+        <form
+          onSubmit={form.handleSubmit(handleRegister)}
+          className="w-full space-y-4"
+        >
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Email</FormLabel>
+                <FormControl>
+                  <Input
+                    type="email"
+                    placeholder="you@example.com"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Password</FormLabel>
+                <FormControl>
+                  <Input type="password" placeholder="••••••••" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="confirmPassword"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Confirm Password</FormLabel>
+                <FormControl>
+                  <Input type="password" placeholder="••••••••" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="displayName"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Display Name</FormLabel>
+                <FormControl>
+                  <Input placeholder="Your player name" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <PrimaryButton
+            type="submit"
+            className="w-full"
+            disabled={registerMutation.isPending}
           >
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email</FormLabel>
-                  <FormControl>
-                    <Input type="email" placeholder="you@example.com" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="password"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Password</FormLabel>
-                  <FormControl>
-                    <Input type="password" placeholder="••••••••" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="confirmPassword"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Confirm Password</FormLabel>
-                  <FormControl>
-                    <Input type="password" placeholder="••••••••" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="displayName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Display Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Your player name" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <PrimaryButton
-              type="submit"
-              className="w-full"
-              disabled={registerMutation.isPending}
+            Register
+          </PrimaryButton>
+          <p className="text-xs text-muted-foreground">
+            By signing up you agree to the{" "}
+            <Link
+              to="/code-of-conduct"
+              className="text-primary hover:underline"
             >
-              Register
-            </PrimaryButton>
-            <p className="text-xs text-muted-foreground">
-              By signing up you agree to the{" "}
-              <Link
-                to="/code-of-conduct"
-                className="text-primary hover:underline"
-              >
-                Code of Conduct
-              </Link>
-              .
-            </p>
-          </form>
-        </Form>
+              Code of Conduct
+            </Link>
+            .
+          </p>
+        </form>
+      </Form>
 
-        <p className="text-sm text-muted-foreground">
-          Already have an account?{" "}
-          <Link to="/" className="text-primary hover:underline">
-            Sign in
-          </Link>
-        </p>
+      <p className="text-sm text-muted-foreground">
+        Already have an account?{" "}
+        <Link to="/" className="text-primary hover:underline">
+          Sign in
+        </Link>
+      </p>
     </AuthLayout>
   );
 };

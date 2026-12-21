@@ -111,7 +111,8 @@ const Login: React.FC = () => {
   const [showBackToTop, setShowBackToTop] = React.useState(false);
 
   React.useEffect(() => {
-    const handleScroll = () => setShowBackToTop(window.scrollY > window.innerHeight * 0.5);
+    const handleScroll = () =>
+      setShowBackToTop(window.scrollY > window.innerHeight * 0.5);
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -218,9 +219,9 @@ const Login: React.FC = () => {
     const onSuccess = (event: Event) => {
       document.removeEventListener("AppleIDSignInOnSuccess", onSuccess);
       document.removeEventListener("AppleIDSignInOnFailure", onFailure);
-      finishAppleLogin(parseAppleResponse((event as CustomEvent<AppleAuthResponse>).detail)).catch(
-        (error) => toast.error(loginErrorMessage(error))
-      );
+      finishAppleLogin(
+        parseAppleResponse((event as CustomEvent<AppleAuthResponse>).detail)
+      ).catch(error => toast.error(loginErrorMessage(error)));
     };
     const onFailure = () => {
       document.removeEventListener("AppleIDSignInOnSuccess", onSuccess);
@@ -235,10 +236,16 @@ const Login: React.FC = () => {
   return (
     <div className="w-full bg-background">
       {/* Back to top — sticky, appears after scrolling past hero */}
-      <div className={`fixed top-0 left-0 right-0 z-50 flex justify-center bg-background/80 backdrop-blur-sm border-b border-border transition-opacity duration-200 ${showBackToTop ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}>
+      <div
+        className={`fixed top-0 left-0 right-0 z-50 flex justify-center bg-background/80 backdrop-blur-sm border-b border-border transition-opacity duration-200 ${showBackToTop ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}
+      >
         <button
           type="button"
-          onClick={() => document.getElementById("top")?.scrollIntoView({ behavior: "smooth" })}
+          onClick={() =>
+            document
+              .getElementById("top")
+              ?.scrollIntoView({ behavior: "smooth" })
+          }
           className="flex items-center gap-1.5 text-muted-foreground text-xs tracking-[0.16em] uppercase hover:text-foreground transition-colors bg-transparent border-0 cursor-pointer px-8 py-3"
         >
           <ChevronUp className="size-4" />
@@ -280,15 +287,14 @@ const Login: React.FC = () => {
             <em className="font-normal text-white/85">Empires won.</em>
           </h2>
           <p className="text-[17px] leading-[1.6] text-white/85 max-w-[520px]">
-            Diplomacy is the legendary game of negotiation, alliance, and betrayal — a war where every move is decided by the people playing, not by chance. Outwit, out-talk, and outlast everyone else to take the map.
+            Diplomacy is the legendary game of negotiation, alliance, and
+            betrayal — a war where every move is decided by the people playing,
+            not by chance. Outwit, out-talk, and outlast everyone else to take
+            the map.
           </p>
           {(!isNativePlatform() || isIosPlatform()) && (
             <div className="flex items-center gap-3 mt-8">
-              <a
-                href={APP_STORE_URL}
-                target="_blank"
-                rel="noreferrer"
-              >
+              <a href={APP_STORE_URL} target="_blank" rel="noreferrer">
                 <img
                   src="https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/en-us"
                   alt="Download on the App Store"
@@ -303,7 +309,11 @@ const Login: React.FC = () => {
         {/* Scroll hint */}
         <button
           type="button"
-          onClick={() => document.getElementById("guide")?.scrollIntoView({ behavior: "smooth" })}
+          onClick={() =>
+            document
+              .getElementById("guide")
+              ?.scrollIntoView({ behavior: "smooth" })
+          }
           className="flex absolute left-1/2 bottom-8 -translate-x-1/2 z-10 flex-col items-center gap-2.5 text-white/75 text-xs tracking-[0.16em] uppercase hover:text-white transition-colors bg-transparent border-0 cursor-pointer px-8 py-4"
         >
           <span>Learn how to play</span>
@@ -424,11 +434,7 @@ const Login: React.FC = () => {
         {/* App/Play Store badges — mobile only, inside hero below login card */}
         {(!isNativePlatform() || isIosPlatform()) && (
           <div className="relative z-10 lg:hidden mt-6 flex items-center gap-3">
-            <a
-              href={APP_STORE_URL}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a href={APP_STORE_URL} target="_blank" rel="noreferrer">
               <img
                 src="https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/en-us"
                 alt="Download on the App Store"
@@ -438,7 +444,6 @@ const Login: React.FC = () => {
             {!isNativePlatform() && <PlayStoreBadge />}
           </div>
         )}
-
       </section>
 
       {/* Mobile intro — below the fold, scrolled to from the sticky hint */}
@@ -454,12 +459,17 @@ const Login: React.FC = () => {
           <em className="font-normal text-foreground/70">Empires won.</em>
         </h2>
         <p className="text-[17px] leading-[1.6] text-muted-foreground">
-          Diplomacy is the legendary game of negotiation, alliance, and betrayal — a war where every move is decided by the people playing, not by chance. Outwit, out-talk, and outlast everyone else to take the map.
+          Diplomacy is the legendary game of negotiation, alliance, and betrayal
+          — a war where every move is decided by the people playing, not by
+          chance. Outwit, out-talk, and outlast everyone else to take the map.
         </p>
       </section>
 
       {/* Guide intro */}
-      <section id="guide" className="px-6 pt-24 pb-12 text-center bg-background">
+      <section
+        id="guide"
+        className="px-6 pt-24 pb-12 text-center bg-background"
+      >
         <div className="text-xs tracking-[0.18em] uppercase text-muted-foreground mb-[18px]">
           Quick-start guide · 5 minute read
         </div>

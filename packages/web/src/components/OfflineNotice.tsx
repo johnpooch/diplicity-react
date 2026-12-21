@@ -11,7 +11,10 @@ interface OfflineNoticeProps {
   fullScreen?: boolean;
 }
 
-const OfflineNotice: React.FC<OfflineNoticeProps> = ({ onRetry, fullScreen }) => {
+const OfflineNotice: React.FC<OfflineNoticeProps> = ({
+  onRetry,
+  fullScreen,
+}) => {
   const online = useNetworkStatus();
   const wasOffline = React.useRef(!online);
 
@@ -32,9 +35,7 @@ const OfflineNotice: React.FC<OfflineNoticeProps> = ({ onRetry, fullScreen }) =>
             Diplicity needs a connection to load. Check your connection and try
             again.
           </p>
-          <SecondaryButton onClick={onRetry}>
-            Try Again
-          </SecondaryButton>
+          <SecondaryButton onClick={onRetry}>Try Again</SecondaryButton>
         </SafeAreaView>
       </div>
     );

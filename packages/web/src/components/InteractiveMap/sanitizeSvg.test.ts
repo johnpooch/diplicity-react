@@ -14,10 +14,10 @@ const isGeneratedPrefix = (name: string) => /^(xmlns:)?ns\d+(:|$)/.test(name);
 const describeTree = (markup: string): string[] => {
   const container = document.createElement("div");
   container.innerHTML = markup;
-  return Array.from(container.querySelectorAll("*")).map((element) => {
+  return Array.from(container.querySelectorAll("*")).map(element => {
     const attributes = Array.from(element.attributes)
-      .filter((attribute) => !isGeneratedPrefix(attribute.name))
-      .map((attribute) => `${attribute.name}=${attribute.value.trim()}`)
+      .filter(attribute => !isGeneratedPrefix(attribute.name))
+      .map(attribute => `${attribute.name}=${attribute.value.trim()}`)
       .sort();
     const text =
       element.children.length === 0 ? (element.textContent ?? "").trim() : "";
@@ -34,7 +34,7 @@ describe("sanitizeSvg", () => {
     ['<image href="javascript:alert(1)"/>'],
     ['<image href="data:image/svg+xml;base64,PHN2Zy8+"/>'],
     ['<use href="data:image/svg+xml;base64,PHN2Zy8+#a"/>'],
-  ])("removes script URLs from %s", (markup) => {
+  ])("removes script URLs from %s", markup => {
     const clean = sanitizeSvg(wrap(markup));
 
     expect(clean).not.toMatch(/javascript|data:image\/svg/i);
@@ -83,7 +83,7 @@ describe("sanitizeSvg", () => {
     ["url('data:font/woff2;base64,AAAA')"],
     ['url("data:font/woff2;base64,AAAA")'],
     ["url( 'data:font/woff2;base64,AAAA' )"],
-  ])("keeps @font-face with a %s source", (source) => {
+  ])("keeps @font-face with a %s source", source => {
     const stylesheet = `@font-face{font-family:'F';src:${source} format('woff2')}`;
 
     expect(sanitizeSvg(wrap(`<style>${stylesheet}</style>`))).toContain(
@@ -96,7 +96,7 @@ describe("sanitizeSvg", () => {
     ["url('https://example.com/f.woff2')"],
     ['url("https://example.com/f.woff2")'],
     ["url( 'https://example.com/f.woff2')"],
-  ])("empties @font-face with a %s source", (source) => {
+  ])("empties @font-face with a %s source", source => {
     const clean = sanitizeSvg(
       wrap(`<style>@font-face{font-family:'F';src:${source}}</style>`)
     );

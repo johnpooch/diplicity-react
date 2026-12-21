@@ -38,7 +38,10 @@ interface MapViewProps {
   cover?: boolean;
   showFillToggle?: boolean;
   focus?: string[];
-  onClickProvince?: (province: string, position: { x: number; y: number }) => void;
+  onClickProvince?: (
+    province: string,
+    position: { x: number; y: number }
+  ) => void;
   onClickBackground?: () => void;
   style?: React.CSSProperties;
   className?: string;
@@ -85,7 +88,9 @@ const StaticMap: React.FC<{
   const svg = useMemo(() => {
     if (!parsed) return null;
     const renderState = toRenderState(variant, phase, [], [], []);
-    const rendered = new DiplicityMap(parsed, variant.unitScaling).render(renderState);
+    const rendered = new DiplicityMap(parsed, variant.unitScaling).render(
+      renderState
+    );
     if (cover) {
       return sanitizeSvg(
         rendered.replace(
@@ -100,7 +105,10 @@ const StaticMap: React.FC<{
   return (
     <div ref={containerRef} className={className} style={style}>
       {svg ? (
-        <div className="w-full h-full" dangerouslySetInnerHTML={{ __html: svg }} />
+        <div
+          className="w-full h-full"
+          dangerouslySetInnerHTML={{ __html: svg }}
+        />
       ) : (
         <Skeleton className="w-full h-full" />
       )}
@@ -108,7 +116,10 @@ const StaticMap: React.FC<{
   );
 };
 
-const MapView: React.FC<MapViewProps> = ({ mode = "interactive", ...props }) => {
+const MapView: React.FC<MapViewProps> = ({
+  mode = "interactive",
+  ...props
+}) => {
   if (mode === "static") {
     return (
       <StaticMap

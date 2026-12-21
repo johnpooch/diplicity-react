@@ -44,7 +44,11 @@ describe("countOrders", () => {
   it("returns null when the user is not a member", () => {
     expect(
       countOrders(
-        [phaseState({ member: { isCurrentUser: false } as PhaseState["member"] })],
+        [
+          phaseState({
+            member: { isCurrentUser: false } as PhaseState["member"],
+          }),
+        ],
         []
       )
     ).toBeNull();
@@ -57,6 +61,8 @@ describe("countOrders", () => {
   });
 
   it("returns null when nothing is orderable", () => {
-    expect(countOrders([phaseState({ orderableProvinces: [] })], [])).toBeNull();
+    expect(
+      countOrders([phaseState({ orderableProvinces: [] })], [])
+    ).toBeNull();
   });
 });

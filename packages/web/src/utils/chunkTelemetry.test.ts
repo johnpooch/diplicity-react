@@ -2,7 +2,10 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 type StartSpan = (
   name: string,
-  options: { attributes: Record<string, string | number | boolean>; startTime?: number }
+  options: {
+    attributes: Record<string, string | number | boolean>;
+    startTime?: number;
+  }
 ) => { end: () => void };
 
 const { startSpanSpy, endSpy } = vi.hoisted(() => {

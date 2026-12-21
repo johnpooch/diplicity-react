@@ -94,7 +94,9 @@ describe("mapTelemetry", () => {
     expect(startSpanSpy).toHaveBeenLastCalledWith(
       "map.gesture",
       expect.objectContaining({
-        attributes: expect.objectContaining({ "map.implementation": "leaflet" }),
+        attributes: expect.objectContaining({
+          "map.implementation": "leaflet",
+        }),
       })
     );
   });

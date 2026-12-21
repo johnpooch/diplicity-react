@@ -79,15 +79,24 @@ const stateBadge = (
   const { state } = game;
   switch (state.kind) {
     case "confirm_seat":
-      return { label: timed("Confirm seat", state.deadline), icon: AlertCircle };
+      return {
+        label: timed("Confirm seat", state.deadline),
+        icon: AlertCircle,
+      };
     case "submit_orders":
       return { label: timed("Submit orders", state.deadline), icon: Clock3 };
     case "vote_on_draw":
       return { label: timed("Vote on draw", state.deadline), icon: Handshake };
     case "seat_confirmed":
-      return { label: timed("Seat confirmed", state.deadline), icon: CheckCircle2 };
+      return {
+        label: timed("Seat confirmed", state.deadline),
+        icon: CheckCircle2,
+      };
     case "orders_unconfirmed":
-      return { label: "Orders in · confirm to resolve early", icon: CircleDashed };
+      return {
+        label: "Orders in · confirm to resolve early",
+        icon: CircleDashed,
+      };
     case "orders_confirmed":
       return {
         label: state.deadline
@@ -97,13 +106,19 @@ const stateBadge = (
       };
     case "resolving":
       return state.deadline
-        ? { label: `Resolves in ${formatTimeLeft(state.deadline)}`, icon: Clock3 }
+        ? {
+            label: `Resolves in ${formatTimeLeft(state.deadline)}`,
+            icon: Clock3,
+          }
         : null;
     case "mustering":
       return { label: timed("Mustering", state.deadline), icon: Users };
     case "waiting_for_players":
       return game.seats
-        ? { label: `${game.seats.filled}/${game.seats.total} players`, icon: Users }
+        ? {
+            label: `${game.seats.filled}/${game.seats.total} players`,
+            icon: Users,
+          }
         : null;
     case "paused":
       return { label: "Paused", icon: Pause };
@@ -144,7 +159,8 @@ const MyGameCard: React.FC<MyGameCardProps> = ({ game }) => {
         isMobile && "absolute bottom-2 right-2 max-w-[58%]",
         attentionKinds.includes(game.state.kind) &&
           "border-orange-400 bg-amber-50 text-amber-950 dark:bg-amber-100 dark:text-amber-950",
-        game.state.kind === "orders_confirmed" && "border-green-600 dark:border-green-500"
+        game.state.kind === "orders_confirmed" &&
+          "border-green-600 dark:border-green-500"
       )}
     >
       <badge.icon />
@@ -202,7 +218,9 @@ const MyGameCard: React.FC<MyGameCardProps> = ({ game }) => {
           <div className="flex min-w-0 flex-col gap-1">
             <h3 className="truncate font-semibold">{game.name}</h3>
             {gameSubtitle && (
-              <p className="truncate text-sm text-muted-foreground">{gameSubtitle}</p>
+              <p className="truncate text-sm text-muted-foreground">
+                {gameSubtitle}
+              </p>
             )}
             {!isMobile && stateBadgeElement && (
               <div className="mt-2">{stateBadgeElement}</div>

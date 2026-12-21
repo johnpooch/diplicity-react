@@ -24,7 +24,11 @@ interface LeaderboardRowProps {
   ref?: React.Ref<HTMLAnchorElement>;
 }
 
-const LeaderboardRow: React.FC<LeaderboardRowProps> = ({ entry, isOwn, ref }) => (
+const LeaderboardRow: React.FC<LeaderboardRowProps> = ({
+  entry,
+  isOwn,
+  ref,
+}) => (
   <Link
     ref={ref}
     to={`/player/${entry.userId}`}
@@ -34,16 +38,22 @@ const LeaderboardRow: React.FC<LeaderboardRowProps> = ({ entry, isOwn, ref }) =>
       isOwn && "bg-accent"
     )}
   >
-    <span className="w-10 tabular-nums text-muted-foreground">#{entry.rank}</span>
+    <span className="w-10 tabular-nums text-muted-foreground">
+      #{entry.rank}
+    </span>
     <Avatar className="size-8">
       <AvatarImage src={entry.picture ?? undefined} />
       <AvatarFallback>{entry.name[0]?.toUpperCase()}</AvatarFallback>
     </Avatar>
     <span className="flex-1 truncate font-medium">
       {entry.name}
-      {isOwn && <span className="font-normal text-muted-foreground"> (you)</span>}
+      {isOwn && (
+        <span className="font-normal text-muted-foreground"> (you)</span>
+      )}
     </span>
-    <span className="tabular-nums">{Math.round(entry.rating).toLocaleString()}</span>
+    <span className="tabular-nums">
+      {Math.round(entry.rating).toLocaleString()}
+    </span>
   </Link>
 );
 
@@ -60,7 +70,11 @@ const Leaderboard: React.FC = () => {
       },
       staleTime: 0,
     });
-  const sentinelRef = useInfiniteScroll(fetchNextPage, hasNextPage, isFetchingNextPage);
+  const sentinelRef = useInfiniteScroll(
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage
+  );
   const [isOwnRowVisible, setIsOwnRowVisible] = useState(false);
   const ownRowRef = useCallback((element: HTMLAnchorElement | null) => {
     if (!element) return;

@@ -10,7 +10,9 @@ describe("canEnterOrdersForPhase", () => {
   });
 
   it("disallows order entry on a historical phase", () => {
-    expect(canEnterOrdersForPhase(activeGame, { status: "completed" }, 1)).toBe(false);
+    expect(canEnterOrdersForPhase(activeGame, { status: "completed" }, 1)).toBe(
+      false
+    );
   });
 
   it("disallows order entry on a selected phase that is no longer current", () => {
@@ -18,12 +20,18 @@ describe("canEnterOrdersForPhase", () => {
   });
 
   it("disallows order entry while the phase is processing", () => {
-    expect(canEnterOrdersForPhase(activeGame, { status: "processing" }, 2)).toBe(false);
+    expect(
+      canEnterOrdersForPhase(activeGame, { status: "processing" }, 2)
+    ).toBe(false);
   });
 
   it("disallows order entry once the game is completed", () => {
     expect(
-      canEnterOrdersForPhase({ ...activeGame, status: "completed" }, activePhase, 2)
+      canEnterOrdersForPhase(
+        { ...activeGame, status: "completed" },
+        activePhase,
+        2
+      )
     ).toBe(false);
   });
 });
