@@ -64,3 +64,10 @@ class DrawProposalManager(Manager.from_queryset(DrawProposalQuerySet)):
                 vote.release()
             self.conclude(proposal)
         return phase
+
+    @command()
+    def reset_member(self, phase, member):
+        for proposal in phase.draw_proposals.pending():
+            for vote in proposal.votes.filter(member=member):
+                vote.reset()
+        return phase

@@ -405,6 +405,7 @@ class GameRetrieveSerializer(serializers.Serializer):
     total_unread_message_count = serializers.SerializerMethodField()
     actions = serializers.SerializerMethodField()
     player_list_actions = serializers.SerializerMethodField()
+    orders_actions = serializers.SerializerMethodField()
 
     @extend_schema_field(
         serializers.ChoiceField(
@@ -449,6 +450,12 @@ class GameRetrieveSerializer(serializers.Serializer):
     def get_player_list_actions(self, obj):
         return GameActionSerializer(
             obj.player_list_actions_for(self.context["request"].user), many=True
+        ).data
+
+    @extend_schema_field(GameActionSerializer(many=True))
+    def get_orders_actions(self, obj):
+        return GameActionSerializer(
+            obj.orders_actions_for(self.context["request"].user), many=True
         ).data
 
     @extend_schema_field(serializers.IntegerField)
@@ -862,22 +869,14 @@ class GameCloneToSandboxSerializer(serializers.Serializer):
                 oldest_sandbox = user_sandboxes.first()
                 oldest_sandbox.delete()
 
-            game = Game.objects.clone_from_phase(
-                source_phase,
+            game = Game.objects.clone_to_sandbox(
+                user,
+                source_phase=source_phase,
                 name=f"{source_game.name} (Sandbox)",
             )
 
-            nations_list = [
-                n for n in source_game.variant.nations.all() if not n.non_playable
-            ]
-            members_to_create = [
-                Member(game=game, user=user, sandbox=True) for _ in nations_list
-            ]
-            created_members = Member.objects.bulk_create(members_to_create)
-
-            game.start(current_phase=game._created_phase, members=created_members)
-
-        game = Game.objects.all().with_related_data().get(id=game.id)
+        game = Game.objects.all().with_retrieve_data().get(id=game.id)
+        Game.objects.hydrate_retrieve_phases([game])
         Game.objects.hydrate_member_commitment_totals([game])
         return game
 

@@ -282,6 +282,7 @@ class TestRegistry:
             "seat_filled",
             "entered_civil_disorder",
             "civil_disorder",
+            "civil_disorder_recovery",
             "withdrawal",
             "elimination",
             "nmr_extension_used",
@@ -380,6 +381,21 @@ class TestNotificationLinks:
         )
 
     @pytest.mark.django_db
+    def test_civil_disorder_recovery_links_to_player_info(
+        self, active_game, primary_user
+    ):
+        rendered = render_push(
+            "civil_disorder_recovery",
+            game=active_game,
+            actor=primary_user,
+            nation_name="England",
+        )
+        assert rendered["link"] == (
+            f"{settings.FRONTEND_URL}/game/{active_game.id}"
+            f"/phase/{active_game.current_phase.id}/player-info"
+        )
+
+    @pytest.mark.django_db
     def test_civil_disorder_push_data_carries_the_link(self, active_game):
         rendered = render_push(
             "civil_disorder", game=active_game, nation_names=["England"]
@@ -433,6 +449,22 @@ class TestNotificationCopy:
         assert (
             rendered["body"]
             == "England has withdrawn from the game. The seat is open for another player to take."
+        )
+
+    @pytest.mark.django_db
+    def test_civil_disorder_recovery_names_the_returning_nation(
+        self, active_game, primary_user
+    ):
+        rendered = render_push(
+            "civil_disorder_recovery",
+            game=active_game,
+            actor=primary_user,
+            nation_name="England",
+        )
+        assert rendered["heading"] == active_game.name
+        assert (
+            rendered["body"]
+            == "England has returned from civil disorder and is playing again."
         )
 
     @pytest.mark.django_db

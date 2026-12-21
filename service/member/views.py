@@ -12,6 +12,7 @@ from .serializers import (
     MemberJoinSerializer,
     MemberNationAssignSerializer,
     MemberNationPreferenceSerializer,
+    MemberReclaimSerializer,
     MemberReplaceSerializer,
     MemberSerializer,
     MemberWithdrawSerializer,
@@ -31,6 +32,7 @@ from common.permissions import (
     IsPendingGame,
     IsPendingOrActiveGame,
     IsPendingOrMusteringGame,
+    IsReclaimableSeat,
     IsNotGamePlayer,
     IsNotGameMaster,
     IsRemovableMember,
@@ -260,16 +262,22 @@ class MemberNationAssignView(SelectedGameMixin, generics.GenericAPIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-@extend_schema(exclude=True)
-class CivilDisorderRecoveryView(generics.GenericAPIView):
-    """Serves POST /game/<id>/recover-from-civil-disorder/ for mobile builds shipped
-    before civil disorder became permanent. Kept out of the schema so codegen no
-    longer emits it. Remove once those builds are out of circulation."""
+class CivilDisorderRecoveryView(SelectedGameMixin, generics.GenericAPIView):
+    serializer_class = MemberReclaimSerializer
+    permission_classes = [
+        permissions.IsAuthenticated,
+        IsActiveGame,
+        IsReclaimableSeat,
+    ]
 
-    permission_classes = [permissions.IsAuthenticated]
-
+    @extend_schema(request=EmptySerializer, responses={200: MemberSerializer})
     def post(self, request, *args, **kwargs):
-        return Response(
-            {"detail": "Civil disorder is permanent. You cannot return to this game."},
-            status=status.HTTP_410_GONE,
+        serializer = self.get_serializer(
+            get_object_or_404(
+                Member.objects.players(), game=self.get_game(), user=request.user
+            ),
+            data={},
         )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)

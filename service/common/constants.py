@@ -332,6 +332,7 @@ class GameActionKey:
     CLONE_TO_SANDBOX = "clone_to_sandbox"
     LEAVE = "leave"
     WITHDRAW = "withdraw"
+    RECLAIM_SEAT = "reclaim_seat"
     DELETE = "delete"
 
     KEY_CHOICES = (
@@ -345,6 +346,7 @@ class GameActionKey:
         (CLONE_TO_SANDBOX, "Clone to sandbox"),
         (LEAVE, "Leave"),
         (WITHDRAW, "Withdraw"),
+        (RECLAIM_SEAT, "Reclaim seat"),
         (DELETE, "Delete"),
     )
 
@@ -361,7 +363,8 @@ class GameActionKey:
         DELETE,
     )
     PLAYER_LIST_KEYS = (EDIT_NATION_PREFERENCES,)
-    SEAT_KEYS = (CONFIRM_SEAT, LEAVE, WITHDRAW)
+    SEAT_KEYS = (CONFIRM_SEAT, RECLAIM_SEAT, LEAVE, WITHDRAW)
+    ORDERS_KEYS = (RECLAIM_SEAT,)
 
 
 class MemberActionKey:

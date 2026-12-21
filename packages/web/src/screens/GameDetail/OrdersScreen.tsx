@@ -56,6 +56,7 @@ import {
 } from "@/components/NationFlag";
 import { NationBadge } from "@/components/NationBadge";
 import { ConfirmOrdersButton } from "@/components/ConfirmOrdersButton";
+import { ActionList } from "@/components/ActionList";
 import { GameDetailAppBar } from "./AppBar";
 import { Panel } from "@/components/Panel";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -765,6 +766,14 @@ const OrdersScreen: React.FC = () => {
               />
             )}
           </Panel.Content>
+
+          {isCurrentMemberInCivilDisorder && game.ordersActions.length > 0 && (
+            <Panel.Footer>
+              <div className="flex-1">
+                <ActionList gameId={gameId} actions={game.ordersActions} />
+              </div>
+            </Panel.Footer>
+          )}
 
           {!isCurrentMemberInCivilDisorder &&
             !isCurrentMemberWithdrawn &&

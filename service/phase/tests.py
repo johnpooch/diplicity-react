@@ -6101,6 +6101,27 @@ class TestCommitmentLedger:
         assert self._ledger(italy) == ([], 0, 0)
 
     @pytest.mark.django_db
+    def test_reclaimed_player_who_misses_again_is_debited_again(
+        self, italy_vs_germany_phase_with_orders, mock_adjudication_data_basic
+    ):
+        italy, germany = self._rate(italy_vs_germany_phase_with_orders)
+        self._add_previous_nmr(italy_vs_germany_phase_with_orders, italy)
+        Order.objects.filter(phase_state__member=italy).delete()
+        Member.objects.filter(id=italy.id).update(civil_disorder_at=timezone.now())
+        italy.refresh_from_db()
+        Member.objects.reclaim_seat(italy)
+
+        self._resolve(italy_vs_germany_phase_with_orders, mock_adjudication_data_basic)
+
+        italy.refresh_from_db()
+        assert italy.civil_disorder is True
+        assert self._ledger(italy) == (
+            [CommitmentEvent.NMR, CommitmentEvent.CIVIL_DISORDER],
+            -12,
+            -12,
+        )
+
+    @pytest.mark.django_db
     def test_civil_disorder_square_stays_after_the_seat_is_taken_over(
         self,
         italy_vs_germany_phase_with_orders,
