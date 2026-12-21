@@ -837,6 +837,7 @@ class GameManager(models.Manager):
                         type=source_phase.type,
                         status=PhaseStatus.PENDING,
                         ordinal=source_phase.ordinal,
+                        contested_provinces=source_phase.contested_provinces,
                     )
                 ]
             )
