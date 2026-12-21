@@ -248,6 +248,17 @@ class IsReplaceableMember(BasePermission):
         return member.replaceable
 
 
+class IsReclaimableSeat(BasePermission):
+    message = "You have no seat to reclaim in this game."
+
+    def has_permission(self, request, view):
+        game = resolve_game(request, view.kwargs.get("game_id"))
+        return any(
+            member.reclaimable
+            for member in game.members.players().filter(user=request.user)
+        )
+
+
 class IsRemovableMember(BasePermission):
     message = "This player has not missed any orders."
 

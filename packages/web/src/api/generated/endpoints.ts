@@ -487,6 +487,7 @@ export interface FlatOrderOption {
  * `clone_to_sandbox` - Clone to sandbox
  * `leave` - Leave
  * `withdraw` - Withdraw
+ * `reclaim_seat` - Reclaim seat
  * `delete` - Delete
  */
 export type GameActionKeyEnum =
@@ -503,6 +504,7 @@ export const GameActionKeyEnum = {
   clone_to_sandbox: "clone_to_sandbox",
   leave: "leave",
   withdraw: "withdraw",
+  reclaim_seat: "reclaim_seat",
   delete: "delete",
 } as const;
 
@@ -856,6 +858,7 @@ export interface GameRetrieve {
   readonly totalUnreadMessageCount: number;
   readonly actions: readonly GameAction[];
   readonly playerListActions: readonly GameAction[];
+  readonly ordersActions: readonly GameAction[];
 }
 
 export interface GoogleAuth {
@@ -940,6 +943,7 @@ export interface Mark {
  * `clone_to_sandbox` - Clone to sandbox
  * `leave` - Leave
  * `withdraw` - Withdraw
+ * `reclaim_seat` - Reclaim seat
  * `delete` - Delete
  * `take_over` - Take over
  * `share_replacement_link` - Share replacement link
@@ -960,6 +964,7 @@ export const MemberActionKeyEnum = {
   clone_to_sandbox: "clone_to_sandbox",
   leave: "leave",
   withdraw: "withdraw",
+  reclaim_seat: "reclaim_seat",
   delete: "delete",
   take_over: "take_over",
   share_replacement_link: "share_replacement_link",
@@ -8743,6 +8748,89 @@ export function useGamePhasesListSuspense<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Used by views that have a game parameter in the URL. Provides a get_game
+method that returns the game object. Also adds game to the serializer context.
+ */
+export const gameRecoverFromCivilDisorderCreate = (
+  gameId: string,
+  signal?: AbortSignal
+) => {
+  return customInstance<Member>({
+    url: `/game/${gameId}/recover-from-civil-disorder/`,
+    method: "POST",
+    signal,
+  });
+};
+
+export const getGameRecoverFromCivilDisorderCreateMutationOptions = <
+  TError = unknown,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof gameRecoverFromCivilDisorderCreate>>,
+    TError,
+    { gameId: string },
+    TContext
+  >;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof gameRecoverFromCivilDisorderCreate>>,
+  TError,
+  { gameId: string },
+  TContext
+> => {
+  const mutationKey = ["gameRecoverFromCivilDisorderCreate"];
+  const { mutation: mutationOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey } };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof gameRecoverFromCivilDisorderCreate>>,
+    { gameId: string }
+  > = props => {
+    const { gameId } = props ?? {};
+
+    return gameRecoverFromCivilDisorderCreate(gameId);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GameRecoverFromCivilDisorderCreateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof gameRecoverFromCivilDisorderCreate>>
+>;
+
+export type GameRecoverFromCivilDisorderCreateMutationError = unknown;
+
+export const useGameRecoverFromCivilDisorderCreate = <
+  TError = unknown,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof gameRecoverFromCivilDisorderCreate>>,
+      TError,
+      { gameId: string },
+      TContext
+    >;
+  },
+  queryClient?: QueryClient
+): UseMutationResult<
+  Awaited<ReturnType<typeof gameRecoverFromCivilDisorderCreate>>,
+  TError,
+  { gameId: string },
+  TContext
+> => {
+  return useMutation(
+    getGameRecoverFromCivilDisorderCreateMutationOptions(options),
+    queryClient
+  );
+};
 
 /**
  * Used by views that have a game parameter in the URL. Provides a get_game

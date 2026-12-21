@@ -8,6 +8,7 @@ import {
   Pause,
   Play,
   Trash2,
+  UserCheck,
   UserCog,
   UserMinus,
   UserPlus,
@@ -94,6 +95,12 @@ const ACTION_DISPLAY: Record<MemberActionKeyEnum, ActionDisplay> = {
     icon: LogOut,
     destructive: true,
     error: "Failed to withdraw from game",
+  },
+  reclaim_seat: {
+    label: "Reclaim seat",
+    icon: UserCheck,
+    primary: true,
+    error: "Failed to reclaim seat",
   },
   delete: {
     label: "Delete game",

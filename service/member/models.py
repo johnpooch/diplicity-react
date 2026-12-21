@@ -284,6 +284,31 @@ class MemberManager(models.Manager.from_queryset(MemberQuerySet)):
 
         return member
 
+    def reclaim_seat(self, member):
+        DrawProposal = apps.get_model("draw_proposal", "DrawProposal")
+        Phase = apps.get_model("phase", "Phase")
+
+        with transaction.atomic():
+            phase = self._lock_active_phase(member.game)
+            if phase is None:
+                return None
+
+            member.civil_disorder_at = None
+            member.save(update_fields=["civil_disorder_at"])
+
+            phase.phase_states.filter(member=member).update(orders_confirmed=False)
+            Phase.objects.arm_resolution(phase)
+            DrawProposal.objects.restore_member(phase, member)
+
+            emit(
+                "civil_disorder_recovery",
+                game=member.game,
+                actor=member.user,
+                nation_name=member.nation.name,
+            )
+
+        return member
+
     def _lock_active_phase(self, game):
         Phase = apps.get_model("phase", "Phase")
 
@@ -421,6 +446,15 @@ class Member(BaseModel):
     @property
     def occupied(self):
         return self.replaced_by_id is None and not self.vacant
+
+    @property
+    def reclaimable(self):
+        return self.civil_disorder and not (
+            self.eliminated
+            or self.removed
+            or self.withdrawn
+            or self.replaced_by_id is not None
+        )
 
     @property
     def replaceable(self):

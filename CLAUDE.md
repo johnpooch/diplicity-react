@@ -98,7 +98,7 @@ The iOS and Android apps are Capacitor builds that bake in their own web bundle,
 ### Domain
 
 - A `Member` is a participant, not necessarily a player: a game master holds a member row with no nation. Anything that means a player goes through `players()`.
-- Seat mechanics key off `Member.vacant` and `Member.occupied`, never the departure fields directly. A replaced member is not vacant; exclude it with `not_replaced()`. Civil disorder is permanent.
+- Seat mechanics key off `Member.vacant` and `Member.occupied`, never the departure fields directly. A replaced member is not vacant; exclude it with `not_replaced()`. A player in civil disorder can reclaim their seat until someone takes it over.
 - Commitment is an append-only log. Never store a square or total, never edit an entry, and write events through `CommitmentEntry.objects.record()`.
 - There is no email notification channel. Player notifications are push only; email is only sent for verification and password reset.
 

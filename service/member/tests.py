@@ -13,6 +13,7 @@ from agent.constants import AgentTaskKind, AgentTaskStatus
 from agent.models import AgentTask
 from bot.constants import BotKind
 from bot.models import Bot
+from draw_proposal.constants import DrawProposalStatus
 from draw_proposal.models import DrawProposal
 from game.models import Game
 from django.apps import apps
@@ -26,6 +27,7 @@ from victory.models import Victory
 from common.constants import (
     CommitmentEvent,
     CommitmentRequirement,
+    GameActionKey,
     GameStatus,
     MemberKind,
     OrderType,
@@ -1388,7 +1390,7 @@ class TestMemberReplace:
         assert response.data[0]["member"]["civil_disorder"] is True
 
     @pytest.mark.django_db
-    def test_civil_disorder_player_cannot_reclaim_their_own_seat(
+    def test_civil_disorder_player_cannot_take_over_their_own_seat(
         self, authenticated_client, active_game_factory, primary_user
     ):
         game = active_game_factory()
@@ -1652,20 +1654,202 @@ class TestCivilDisorderRecoveryView:
         )
 
     @pytest.mark.django_db
-    def test_civil_disorder_is_permanent(
-        self, authenticated_client, active_game_factory, primary_user
+    def test_reclaim_clears_civil_disorder(self, active_game_factory):
+        game = active_game_factory()
+        member = _enter_civil_disorder(game)
+
+        response = _reclaim(game, member)
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["civil_disorder"] is False
+        member.refresh_from_db()
+        assert member.civil_disorder is False
+        assert member.occupied is True
+
+    @pytest.mark.django_db
+    def test_reclaim_reopens_the_phase_for_orders(self, active_game_factory):
+        game = active_game_factory()
+        member = _enter_civil_disorder(game)
+        phase = game.current_phase
+
+        _reclaim(game, member)
+
+        assert phase.phase_states.get(member=member).orders_confirmed is False
+
+    @pytest.mark.django_db
+    def test_reclaim_stops_the_phase_resolving_early(self, active_game_factory):
+        game = active_game_factory()
+        member = _enter_civil_disorder(game)
+        phase = game.current_phase
+        phase.phase_states.update(orders_confirmed=True)
+
+        assert phase.id in [p.id for p in Phase.objects.filter_due_phases()]
+
+        _reclaim(game, member)
+
+        assert phase.id not in [p.id for p in Phase.objects.filter_due_phases()]
+
+    @pytest.mark.django_db
+    def test_reclaim_no_longer_offered_after_reclaiming(self, active_game_factory):
+        game = active_game_factory()
+        member = _enter_civil_disorder(game)
+
+        _reclaim(game, member)
+
+        response = _client_for(member.user).get(
+            reverse(retrieve_viewname, args=[game.id])
+        )
+        assert response.data["orders_actions"] == []
+        current = next(m for m in response.data["members"] if m["id"] == member.id)
+        assert current["civil_disorder"] is False
+
+    @pytest.mark.django_db
+    def test_reclaim_keeps_the_civil_disorder_penalty(self, active_game_factory):
+        game = active_game_factory()
+        member = _enter_civil_disorder(game)
+        CommitmentEntry.objects.record(member, CommitmentEvent.CIVIL_DISORDER)
+
+        _reclaim(game, member)
+
+        assert list(member.commitment_entries.values_list("kind", flat=True)) == [
+            CommitmentEvent.CIVIL_DISORDER
+        ]
+
+    @pytest.mark.django_db
+    def test_reclaim_restores_the_players_vote_on_a_pending_draw(
+        self, active_game_factory
     ):
         game = active_game_factory()
-        member = game.members.get(user=primary_user)
-        member.civil_disorder_at = timezone.now()
-        member.save()
+        member = _enter_civil_disorder(game)
+        proposal = DrawProposal.objects.propose(game, game.admin)
 
-        url = reverse(recovery_viewname, args=[game.id])
-        response = authenticated_client.post(url)
+        _reclaim(game, member)
 
-        assert response.status_code == status.HTTP_410_GONE
-        member.refresh_from_db()
-        assert member.civil_disorder is True
+        vote = proposal.votes.get(member=member)
+        assert vote.included is True
+        assert vote.accepted is None
+
+    @pytest.mark.django_db
+    def test_reclaimed_player_can_reject_a_pending_draw(self, active_game_factory):
+        game = active_game_factory()
+        member = _enter_civil_disorder(game)
+        proposal = DrawProposal.objects.propose(game, game.admin)
+
+        _reclaim(game, member)
+        DrawProposal.objects.vote(proposal, member.user, False)
+
+        assert (
+            DrawProposal.objects.get(id=proposal.id).status
+            == DrawProposalStatus.REJECTED
+        )
+
+    @pytest.mark.django_db
+    def test_reclaim_notifies_the_other_players(self, active_game_factory):
+        game = active_game_factory()
+        member = _enter_civil_disorder(game)
+
+        _reclaim(game, member)
+
+        recipients = set(
+            Notification.objects.filter(
+                event_type="civil_disorder_recovery"
+            ).values_list("recipient_id", flat=True)
+        )
+        others = set(
+            game.members.players()
+            .exclude(id=member.id)
+            .values_list("user_id", flat=True)
+        )
+        assert recipients == others
+
+    @pytest.mark.django_db
+    def test_reclaim_rejected_once_the_seat_is_taken_over(
+        self, active_game_factory, tertiary_user
+    ):
+        game = active_game_factory()
+        member = _enter_civil_disorder(game)
+        Member.objects.hand_over_seat(member, tertiary_user)
+
+        response = _reclaim(game, member)
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    @pytest.mark.django_db
+    def test_reclaim_rejected_for_a_player_not_in_civil_disorder(
+        self, active_game_factory
+    ):
+        game = active_game_factory()
+        member = _non_admin_player(game)
+
+        response = _reclaim(game, member)
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    @pytest.mark.django_db
+    def test_reclaim_rejected_for_an_eliminated_player(self, active_game_factory):
+        game = active_game_factory()
+        member = _enter_civil_disorder(game)
+        Member.objects.filter(id=member.id).update(eliminated_at=timezone.now())
+
+        response = _reclaim(game, member)
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    @pytest.mark.django_db
+    def test_reclaim_rejected_for_a_non_player(self, active_game_factory, tertiary_user):
+        game = active_game_factory()
+        _enter_civil_disorder(game)
+
+        response = _client_for(tertiary_user).post(
+            reverse(recovery_viewname, args=[game.id])
+        )
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    @pytest.mark.django_db
+    def test_reclaim_rejected_unless_the_game_is_active(self, active_game_factory):
+        game = active_game_factory()
+        member = _enter_civil_disorder(game)
+        game.status = GameStatus.COMPLETED
+        game.save(update_fields=["status"])
+
+        response = _reclaim(game, member)
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    @pytest.mark.django_db
+    def test_reclaim_offered_on_the_orders_screen_and_the_seat(
+        self, active_game_factory
+    ):
+        game = active_game_factory()
+        member = _enter_civil_disorder(game)
+        client = _client_for(member.user)
+
+        game_response = client.get(reverse(retrieve_viewname, args=[game.id]))
+        member_response = client.get(
+            reverse("game-member-retrieve", args=[game.id, member.id])
+        )
+
+        assert game_response.data["orders_actions"] == [
+            {"key": GameActionKey.RECLAIM_SEAT, "blocked_reason": None}
+        ]
+        assert GameActionKey.RECLAIM_SEAT in [
+            action["key"] for action in member_response.data["actions"]
+        ]
+
+    @pytest.mark.django_db
+    def test_reclaim_not_offered_once_the_seat_is_taken_over(
+        self, active_game_factory, tertiary_user
+    ):
+        game = active_game_factory()
+        member = _enter_civil_disorder(game)
+        Member.objects.hand_over_seat(member, tertiary_user)
+
+        response = _client_for(member.user).get(
+            reverse(retrieve_viewname, args=[game.id])
+        )
+
+        assert response.data["orders_actions"] == []
 
     @pytest.mark.django_db
     def test_unauthenticated(self, unauthenticated_client, active_game_factory):
@@ -2809,6 +2993,18 @@ def _withdraw(game, member, data=None):
 
 def _non_admin_player(game):
     return game.members.players().exclude(user=game.admin).first()
+
+
+def _enter_civil_disorder(game):
+    member = _non_admin_player(game)
+    Member.objects.filter(id=member.id).update(civil_disorder_at=timezone.now())
+    game.current_phase.phase_states.filter(member=member).update(orders_confirmed=True)
+    member.refresh_from_db()
+    return member
+
+
+def _reclaim(game, member):
+    return _client_for(member.user).post(reverse(recovery_viewname, args=[game.id]))
 
 
 class TestMemberWithdrawView:

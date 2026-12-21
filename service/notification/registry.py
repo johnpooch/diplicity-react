@@ -411,6 +411,21 @@ class WithdrawalSpec(NotificationSpec):
         return f"{nation} has withdrawn from the game. The seat is open for another player to take."
 
 
+@register("civil_disorder_recovery")
+class CivilDisorderRecoverySpec(NotificationSpec):
+    exclude_actor = True
+
+    def get_audience(self):
+        return self.context.game.seated_member_user_ids()
+
+    def get_link(self):
+        return self._phase_url("player-info")
+
+    def get_body(self):
+        nation = self.player_name(nation=self.context.payload["nation_name"])
+        return f"{nation} has returned from civil disorder and is playing again."
+
+
 @register("elimination")
 class EliminationSpec(NotificationSpec):
     def get_body(self):

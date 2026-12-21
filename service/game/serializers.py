@@ -405,6 +405,7 @@ class GameRetrieveSerializer(serializers.Serializer):
     total_unread_message_count = serializers.SerializerMethodField()
     actions = serializers.SerializerMethodField()
     player_list_actions = serializers.SerializerMethodField()
+    orders_actions = serializers.SerializerMethodField()
 
     @extend_schema_field(
         serializers.ChoiceField(
@@ -449,6 +450,12 @@ class GameRetrieveSerializer(serializers.Serializer):
     def get_player_list_actions(self, obj):
         return GameActionSerializer(
             obj.player_list_actions_for(self.context["request"].user), many=True
+        ).data
+
+    @extend_schema_field(GameActionSerializer(many=True))
+    def get_orders_actions(self, obj):
+        return GameActionSerializer(
+            obj.orders_actions_for(self.context["request"].user), many=True
         ).data
 
     @extend_schema_field(serializers.IntegerField)
