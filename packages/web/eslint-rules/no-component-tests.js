@@ -19,7 +19,7 @@ export default {
     schema: [],
     messages: {
       noComponentTests:
-        "Component tests are not allowed on the frontend; only unit tests of plain TypeScript logic are. Delete this file. Do not move it to a .ts file, rewrite it as another kind of test, or add it to eslint-suppressions.json. After deleting it, run `npx eslint . --prune-suppressions` in packages/web so the suppressions list shrinks.",
+        "Component tests are not allowed on the frontend; only unit tests of plain TypeScript logic are. Delete this file. Do not move it to a .ts file, rewrite it as another kind of test, or add it to eslint-suppressions.json.",
     },
   },
   create(context) {
