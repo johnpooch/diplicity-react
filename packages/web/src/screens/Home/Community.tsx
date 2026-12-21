@@ -7,7 +7,7 @@ import { ScreenContainer } from "@/components/ui/screen-container";
 import { ScreenCard, ScreenCardContent } from "@/components/ui/screen-card";
 import { PrimaryButton } from "@/components/ui/role-buttons";
 
-const VARIANT_CREATOR_URL = "http://variantcreator.diplicity.com";
+const VARIANT_CREATOR_URL = "https://diplicityvariantcreator.netlify.app/";
 
 const DISCORD_URL = "https://discord.gg/cwjzxEqTuN";
 
