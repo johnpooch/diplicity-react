@@ -60,7 +60,6 @@ python -m pytest -n auto --reuse-db # full suite
 - **Follow existing patterns.** New code should be indistinguishable from existing code in style and structure. Raise deviations as a discussion; do not silently deviate.
 - **Do not add comments or docstrings**, including in tests. Do not annotate assertions to explain their values.
 - **Never suppress lint or type violations** — no `eslint-disable`, `@ts-ignore`, `# noqa`, `pytest.mark.skip`. The only exception is the mutation-in-`useEffect` pattern documented in `.claude/rules/frontend.md`.
-- **Write tests alongside features**, not as an afterthought.
 - **Do not modify agent guidance unless explicitly asked** — `CLAUDE.md` files, `.claude/rules/`, `.claude/skills/` and `.github/instructions/`.
 - **Absent beats dormant scaffolding.** Do not leave unused domain, apps, or wire fields “for later” — remove them and re-add when the feature is real.
 
@@ -122,4 +121,4 @@ The iOS and Android apps are Capacitor builds that bake in their own web bundle,
 
 ### Tests
 
-Each app has one `tests.py`. Check the root `service/conftest.py` before adding a fixture.
+Write tests alongside features, not as an afterthought. Each app has one `tests.py`. Check the root `service/conftest.py` before adding a fixture.
