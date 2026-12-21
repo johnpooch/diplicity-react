@@ -56,6 +56,7 @@ from phase.utils import (
 )
 from member.checks import MeetsCommitmentRequirementCheck
 from member.models import CommitmentEntry, Member, NationPreference
+from order.models import Order, OrderResolution
 from unit.models import Unit
 from supply_center.models import SupplyCenter
 from victory.models import Victory
@@ -787,52 +788,160 @@ class GameManager(models.Manager):
 
         return game
 
-    def clone_from_phase(self, source_phase, name):
-        game = self.create(
-            variant=source_phase.game.variant,
-            name=name,
-            sandbox=True,
-            private=True,
-            movement_phase_duration=None,
+    def clone_to_sandbox(self, user, *, source_phase, name):
+        source_game = source_phase.game
+        variant = source_game.variant
+        history = list(
+            source_game.phases.filter(
+                ordinal__lt=source_phase.ordinal, status=PhaseStatus.COMPLETED
+            ).prefetch_related(
+                "units",
+                "supply_centers",
+                "phase_states__member__nation",
+                "phase_states__orders__resolution",
+            )
         )
 
-        phase = game.phases.create(
-            game=game,
-            variant=source_phase.game.variant,
-            season=source_phase.season,
-            year=source_phase.year,
-            type=source_phase.type,
-            status=PhaseStatus.PENDING,
-            ordinal=1,
-        )
-
-        units_to_create = [
-            Unit(
-                phase=phase,
-                type=unit.type,
-                nation=unit.nation,
-                province=unit.province,
-                dislodged=unit.dislodged,
-                dislodged_from=unit.dislodged_from,
+        with transaction.atomic():
+            game = self.create(
+                variant=variant,
+                name=name,
+                sandbox=True,
+                private=True,
+                movement_phase_duration=None,
             )
-            for unit in source_phase.units.select_related(
-                "nation", "province", "dislodged_from"
-            )
-        ]
-        Unit.objects.bulk_create(units_to_create)
 
-        supply_centers_to_create = [
-            SupplyCenter(
-                phase=phase,
-                nation=sc.nation,
-                province=sc.province,
+            phases = Phase.objects.bulk_create(
+                [
+                    Phase(
+                        game=game,
+                        variant=variant,
+                        season=phase.season,
+                        year=phase.year,
+                        type=phase.type,
+                        status=PhaseStatus.COMPLETED,
+                        ordinal=phase.ordinal,
+                        started_at=phase.started_at,
+                        completed_at=phase.completed_at,
+                        options=phase.options,
+                        contested_provinces=phase.contested_provinces,
+                    )
+                    for phase in history
+                ]
+                + [
+                    Phase(
+                        game=game,
+                        variant=variant,
+                        season=source_phase.season,
+                        year=source_phase.year,
+                        type=source_phase.type,
+                        status=PhaseStatus.PENDING,
+                        ordinal=source_phase.ordinal,
+                    )
+                ]
             )
-            for sc in source_phase.supply_centers.select_related("nation", "province")
-        ]
-        SupplyCenter.objects.bulk_create(supply_centers_to_create)
+            current_phase = phases[-1]
+            phase_pairs = list(zip(history + [source_phase], phases))
 
-        game._created_phase = phase
+            Unit.objects.bulk_create(
+                [
+                    Unit(
+                        phase=phase,
+                        type=unit.type,
+                        nation_id=unit.nation_id,
+                        province_id=unit.province_id,
+                        dislodged=unit.dislodged,
+                        dislodged_from_id=unit.dislodged_from_id,
+                    )
+                    for source, phase in phase_pairs
+                    for unit in source.units.all()
+                ]
+            )
+            SupplyCenter.objects.bulk_create(
+                [
+                    SupplyCenter(
+                        phase=phase,
+                        nation_id=supply_center.nation_id,
+                        province_id=supply_center.province_id,
+                    )
+                    for source, phase in phase_pairs
+                    for supply_center in source.supply_centers.all()
+                ]
+            )
+
+            nations = [n for n in variant.nations.all() if not n.non_playable]
+            members = Member.objects.bulk_create(
+                [Member(game=game, user=user, sandbox=True) for _ in nations]
+            )
+
+            game.start(current_phase=current_phase, members=members)
+
+            self._clone_order_history(list(zip(history, phases)), members)
+
         return game
+
+    def _clone_order_history(self, phase_pairs, members):
+        phase_states = []
+        source_orders = []
+        for source, phase in phase_pairs:
+            source_phase_states = defaultdict(list)
+            for phase_state in source.phase_states.all():
+                source_phase_states[phase_state.member.nation_id].append(phase_state)
+
+            nations_with_orders = phase.nations_with_possible_orders
+            for member in members:
+                matches = source_phase_states[member.nation_id]
+                primary = next(
+                    (ps for ps in matches if ps.has_possible_orders),
+                    matches[0] if matches else None,
+                )
+                phase_states.append(
+                    PhaseState(
+                        phase=phase,
+                        member=member,
+                        has_possible_orders=member.nation.name in nations_with_orders,
+                        orders_confirmed=True,
+                        eliminated=primary.eliminated if primary else False,
+                        orders_outcome=primary.orders_outcome if primary else None,
+                    )
+                )
+                source_orders.append(
+                    [order for ps in matches for order in ps.orders.all()]
+                )
+
+        PhaseState.objects.bulk_create(phase_states)
+
+        order_pairs = [
+            (
+                order,
+                Order(
+                    phase_state=phase_state,
+                    order_type=order.order_type,
+                    source_id=order.source_id,
+                    target_id=order.target_id,
+                    aux_id=order.aux_id,
+                    unit_type=order.unit_type,
+                    named_coast_id=order.named_coast_id,
+                    is_implicit=order.is_implicit,
+                ),
+            )
+            for phase_state, orders in zip(phase_states, source_orders)
+            for order in orders
+        ]
+        Order.objects.bulk_create([order for _, order in order_pairs])
+
+        resolutions = []
+        for source, order in order_pairs:
+            resolution = getattr(source, "resolution", None)
+            if resolution is not None:
+                resolutions.append(
+                    OrderResolution(
+                        order=order,
+                        status=resolution.status,
+                        by_id=resolution.by_id,
+                    )
+                )
+        OrderResolution.objects.bulk_create(resolutions)
 
 
 class Game(BaseModel):
