@@ -44,7 +44,8 @@ const PARTICIPATION_LABELS: Record<ParticipationStatusEnum, string> = {
   playing: "Playing",
 };
 
-const formatRating = (rating: number) => Math.round(rating).toLocaleString("en-US");
+const formatRating = (rating: number) =>
+  Math.round(rating).toLocaleString("en-US");
 
 const formatChange = (change: number) => {
   const rounded = Math.round(change);
@@ -66,10 +67,17 @@ interface RatingSectionProps {
 
 const RatingSection: React.FC<RatingSectionProps> = ({ memberId }) => {
   const { gameId } = useRequiredParams<{ gameId: string }>();
-  const { data: rating } = useGameMemberRatingRetrieveSuspense(gameId, memberId);
+  const { data: rating } = useGameMemberRatingRetrieveSuspense(
+    gameId,
+    memberId
+  );
 
   const rows: SettingsRow[] = [
-    { key: "before", label: "Before", value: formatRating(rating.ratingBefore) },
+    {
+      key: "before",
+      label: "Before",
+      value: formatRating(rating.ratingBefore),
+    },
     { key: "after", label: "After", value: formatRating(rating.ratingAfter) },
     {
       key: "change",
@@ -89,7 +97,9 @@ const RatingSection: React.FC<RatingSectionProps> = ({ memberId }) => {
       </section>
       {rating.pairings.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-medium text-muted-foreground">Rating breakdown</h2>
+          <h2 className="text-sm font-medium text-muted-foreground">
+            Rating breakdown
+          </h2>
           <Card className="overflow-hidden py-0">
             <CardContent className="flex flex-col divide-y p-0">
               {rating.pairings.map(pairing => (
@@ -174,11 +184,17 @@ const PlayerCard: React.FC<PlayerCardProps> = ({ member, profilePath }) => {
       </div>
       {member.supplyCenterCount !== null && member.unitCount !== null && (
         <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
-          <span className="inline-flex items-center gap-1" aria-label={`Supply centres: ${member.supplyCenterCount}`}>
+          <span
+            className="inline-flex items-center gap-1"
+            aria-label={`Supply centres: ${member.supplyCenterCount}`}
+          >
             <Star className="size-3" />
             {member.supplyCenterCount}
           </span>
-          <span className="inline-flex items-center gap-1" aria-label={`Units: ${member.unitCount}`}>
+          <span
+            className="inline-flex items-center gap-1"
+            aria-label={`Units: ${member.unitCount}`}
+          >
             <Swords className="size-3" />
             {member.unitCount}
           </span>
@@ -225,7 +241,13 @@ const MemberContent: React.FC = () => {
   const gameRows: SettingsRow[] = [
     ...(isGameMaster
       ? []
-      : [{ key: "nation", label: "Nation", value: member.nation ?? "Unassigned" }]),
+      : [
+          {
+            key: "nation",
+            label: "Nation",
+            value: member.nation ?? "Unassigned",
+          },
+        ]),
     {
       key: "status",
       label: "Participation status",
@@ -257,7 +279,9 @@ const MemberContent: React.FC = () => {
           profilePath={`/game/${gameId}/phase/${phaseId}/player/${member.userId}?member=${member.id}`}
         />
         <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-medium text-muted-foreground">In this game</h2>
+          <h2 className="text-sm font-medium text-muted-foreground">
+            In this game
+          </h2>
           <SettingsTable rows={gameRows} />
         </section>
         {showsHistory && member.userId !== null && (
@@ -277,7 +301,9 @@ const MemberContent: React.FC = () => {
         )}
         {member.nationPreferences !== null && (
           <section className="flex flex-col gap-2">
-            <h2 className="text-sm font-medium text-muted-foreground">Your settings</h2>
+            <h2 className="text-sm font-medium text-muted-foreground">
+              Your settings
+            </h2>
             <Card className="overflow-hidden py-0">
               <Link
                 to={`/game/${gameId}/phase/${phaseId}/nation-preference`}
@@ -299,7 +325,9 @@ const MemberContent: React.FC = () => {
       </ActionList>
       {member.canReport && (
         <SecondaryButton asChild>
-          <Link to={`/game/${gameId}/phase/${phaseId}/member/${member.id}/report`}>
+          <Link
+            to={`/game/${gameId}/phase/${phaseId}/member/${member.id}/report`}
+          >
             <Flag />
             Report player
           </Link>

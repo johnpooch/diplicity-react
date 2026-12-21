@@ -32,7 +32,9 @@ export function determineRenderableProvinces(
     const mainProvince = group.find(p => p.id === mainProvinceId);
 
     // Check which provinces in this group are highlighted
-    const highlightedInGroup = group.filter(p => highlightedProvinceIds.includes(p.id));
+    const highlightedInGroup = group.filter(p =>
+      highlightedProvinceIds.includes(p.id)
+    );
 
     if (highlightedInGroup.length === 0) {
       // Nothing highlighted in this group - show main province only

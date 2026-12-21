@@ -640,7 +640,9 @@ const CreateGameForm: React.FC<CreateGameFormProps> = ({
                     <Checkbox
                       checked={field.value}
                       onCheckedChange={field.onChange}
-                      disabled={isSubmitting || isSandbox || !canCreateCommittedGame}
+                      disabled={
+                        isSubmitting || isSandbox || !canCreateCommittedGame
+                      }
                     />
                   </FormControl>
                   <div className="space-y-1 leading-none">

@@ -8,7 +8,7 @@
 @custom-variant short (@media (max-height: 699px));
 
 :root {
-  font-family: 'Cabin', system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: "Cabin", system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 

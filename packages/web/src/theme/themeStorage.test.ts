@@ -10,8 +10,7 @@ const createMatchMediaMock = (prefersDark = false) =>
   vi.fn().mockImplementation(
     (query: string) =>
       ({
-        matches:
-          query === "(prefers-color-scheme: dark)" ? prefersDark : false,
+        matches: query === "(prefers-color-scheme: dark)" ? prefersDark : false,
         media: query,
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),

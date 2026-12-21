@@ -3,7 +3,10 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 
 import { QueryErrorBoundary } from "@/components/QueryErrorBoundary";
-import { DestructiveButton, SecondaryButton } from "@/components/ui/role-buttons";
+import {
+  DestructiveButton,
+  SecondaryButton,
+} from "@/components/ui/role-buttons";
 import { Input } from "@/components/ui/input";
 import { ScreenCard, ScreenCardContent } from "@/components/ui/screen-card";
 import { ScreenHeader } from "@/components/ui/screen-header";
@@ -51,7 +54,7 @@ const DeleteAccount: React.FC = () => {
           </p>
           <Input
             value={confirmText}
-            onChange={(e) => setConfirmText(e.target.value)}
+            onChange={e => setConfirmText(e.target.value)}
             placeholder="delete"
             autoComplete="off"
           />

@@ -31,7 +31,8 @@ const useNotificationPermissionPrompt = () => {
   const hasActiveNonSandboxGame = Array.isArray(activeGamesData?.pages)
     ? activeGamesData.pages.some(
         page =>
-          Array.isArray(page.results) && page.results.some(game => !game.sandbox)
+          Array.isArray(page.results) &&
+          page.results.some(game => !game.sandbox)
       )
     : false;
 
@@ -53,7 +54,9 @@ const useNotificationPermissionPrompt = () => {
     if (!loggedIn || devicesLoading || !Array.isArray(devicesData)) return;
 
     const deviceType = isNativePlatform()
-      ? isIosPlatform() ? "ios" : "android"
+      ? isIosPlatform()
+        ? "ios"
+        : "android"
       : "web";
 
     if (devicesData.some(d => d.active && d.type === deviceType)) return;
@@ -63,7 +66,11 @@ const useNotificationPermissionPrompt = () => {
         const permission = await checkPermission();
         if (permission !== "granted") return;
       } else {
-        if (!("Notification" in window) || Notification.permission !== "granted") return;
+        if (
+          !("Notification" in window) ||
+          Notification.permission !== "granted"
+        )
+          return;
       }
 
       const result = await requestNotificationPermission();

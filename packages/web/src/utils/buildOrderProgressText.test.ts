@@ -19,7 +19,13 @@ const makePhase = (units: PhaseRetrieve["units"] = []): PhaseRetrieve => ({
   nextPhaseId: null,
 });
 
-const nation = { nationId: "england", name: "England", color: "#fff", nonPlayable: false, flagUrl: null };
+const nation = {
+  nationId: "england",
+  name: "England",
+  color: "#fff",
+  nonPlayable: false,
+  flagUrl: null,
+};
 
 const province = (id: string, name: string) => ({
   id,
@@ -49,8 +55,10 @@ const fleet = (provinceId: string, provinceName: string) => ({
 describe("unitAbbrev", () => {
   it("returns A for Army", () => expect(unitAbbrev("Army")).toBe("A"));
   it("returns F for Fleet", () => expect(unitAbbrev("Fleet")).toBe("F"));
-  it("returns empty string for unknown", () => expect(unitAbbrev("unknown")).toBe(""));
-  it("returns empty string for undefined", () => expect(unitAbbrev(undefined)).toBe(""));
+  it("returns empty string for unknown", () =>
+    expect(unitAbbrev("unknown")).toBe(""));
+  it("returns empty string for undefined", () =>
+    expect(unitAbbrev(undefined)).toBe(""));
 });
 
 describe("buildOrderProgressText", () => {
@@ -65,20 +73,30 @@ describe("buildOrderProgressText", () => {
   describe("source only (no orderType)", () => {
     it("shows unit abbreviation and label when unit is in province", () => {
       expect(
-        buildOrderProgressText({ source: "par" }, { source: "Paris" }, phase, false)
+        buildOrderProgressText(
+          { source: "par" },
+          { source: "Paris" },
+          phase,
+          false
+        )
       ).toBe("A Paris");
     });
 
     it("shows just the province label when no unit is there", () => {
       expect(
-        buildOrderProgressText({ source: "lon" }, { source: "London" }, phase, false)
+        buildOrderProgressText(
+          { source: "lon" },
+          { source: "London" },
+          phase,
+          false
+        )
       ).toBe("London");
     });
 
     it("falls back to the province id when no label", () => {
-      expect(
-        buildOrderProgressText({ source: "par" }, {}, phase, false)
-      ).toBe("A par");
+      expect(buildOrderProgressText({ source: "par" }, {}, phase, false)).toBe(
+        "A par"
+      );
     });
   });
 

@@ -41,7 +41,9 @@ const getOption = name => {
   return index === -1 ? null : args[index + 1];
 };
 
-const dsvgPath = getOption("dsvg") ?? resolve(repoRoot, "service/variant/data/svg/classical.d.svg");
+const dsvgPath =
+  getOption("dsvg") ??
+  resolve(repoRoot, "service/variant/data/svg/classical.d.svg");
 const width = Number(getOption("width") ?? 1600);
 
 const state = JSON.parse(readFileSync(statePath, "utf8"));
@@ -54,7 +56,10 @@ if (!viewBox) {
 }
 const [, , vw, vh] = viewBox[1].split(/\s+/).map(Number);
 const height = Math.round((width * vh) / vw);
-const svg = rawSvg.replace("<svg ", `<svg width="${width}" height="${height}" `);
+const svg = rawSvg.replace(
+  "<svg ",
+  `<svg width="${width}" height="${height}" `
+);
 
 const resolveExecutablePath = async () => {
   try {

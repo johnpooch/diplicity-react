@@ -38,7 +38,10 @@ const reportSchema = z.object({
     .string()
     .trim()
     .min(1, "Add a note describing what happened")
-    .max(NOTE_MAX_LENGTH, `Notes cannot be longer than ${NOTE_MAX_LENGTH} characters.`),
+    .max(
+      NOTE_MAX_LENGTH,
+      `Notes cannot be longer than ${NOTE_MAX_LENGTH} characters.`
+    ),
 });
 
 type ReportFormValues = z.infer<typeof reportSchema>;
@@ -104,9 +107,14 @@ const ReportMemberForm: React.FC = () => {
                           key={reason.key}
                           className="flex cursor-pointer items-start gap-3 p-3 hover:bg-accent/50"
                         >
-                          <RadioGroupItem value={reason.key} className="mt-0.5" />
+                          <RadioGroupItem
+                            value={reason.key}
+                            className="mt-0.5"
+                          />
                           <span className="flex flex-col gap-1">
-                            <span className="text-sm font-medium">{reason.label}</span>
+                            <span className="text-sm font-medium">
+                              {reason.label}
+                            </span>
                             <span className="text-sm text-muted-foreground">
                               {reason.description}
                             </span>
@@ -185,7 +193,10 @@ const ReportMemberScreen: React.FC = () => {
               </p>
               <p>
                 Only report breaches of the{" "}
-                <Link to="/code-of-conduct" className="text-primary hover:underline">
+                <Link
+                  to="/code-of-conduct"
+                  className="text-primary hover:underline"
+                >
                   Code of Conduct
                 </Link>
                 .

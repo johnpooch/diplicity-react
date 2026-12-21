@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { buildOptimisticOrder } from "./buildOptimisticOrder";
-import type { Province, Nation, Variant, PhaseRetrieve, VariantProvince } from "../api/generated/endpoints";
+import type {
+  Province,
+  Nation,
+  Variant,
+  PhaseRetrieve,
+  VariantProvince,
+} from "../api/generated/endpoints";
 
 const makeProvince = (id: string): Province & VariantProvince => ({
   id,
@@ -12,8 +18,20 @@ const makeProvince = (id: string): Province & VariantProvince => ({
   adjacencies: [],
 });
 
-const england: Nation = { nationId: "england", name: "England", color: "rgb(255,0,0)", nonPlayable: false, flagUrl: null };
-const france: Nation = { nationId: "france", name: "France", color: "rgb(0,0,255)", nonPlayable: false, flagUrl: null };
+const england: Nation = {
+  nationId: "england",
+  name: "England",
+  color: "rgb(255,0,0)",
+  nonPlayable: false,
+  flagUrl: null,
+};
+const france: Nation = {
+  nationId: "france",
+  name: "France",
+  color: "rgb(0,0,255)",
+  nonPlayable: false,
+  flagUrl: null,
+};
 
 const lon = makeProvince("lon");
 const nth = makeProvince("nth");
@@ -24,7 +42,10 @@ const variant: Pick<Variant, "provinces"> = {
   provinces: [lon, nth, bre, par],
 };
 
-const phaseWithUnit = (provinceId: string, nation: Nation): Pick<PhaseRetrieve, "units" | "supplyCenters"> => ({
+const phaseWithUnit = (
+  provinceId: string,
+  nation: Nation
+): Pick<PhaseRetrieve, "units" | "supplyCenters"> => ({
   units: [
     {
       type: "Army",
@@ -37,7 +58,10 @@ const phaseWithUnit = (provinceId: string, nation: Nation): Pick<PhaseRetrieve, 
   supplyCenters: [],
 });
 
-const phaseWithSupplyCenter = (provinceId: string, nation: Nation): Pick<PhaseRetrieve, "units" | "supplyCenters"> => ({
+const phaseWithSupplyCenter = (
+  provinceId: string,
+  nation: Nation
+): Pick<PhaseRetrieve, "units" | "supplyCenters"> => ({
   units: [],
   supplyCenters: [{ province: makeProvince(provinceId), nation }],
 });

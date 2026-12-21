@@ -80,7 +80,10 @@ const PlayerRatingSection: React.FC<PlayerProfileContentProps> = ({
         <p className="px-6 py-3 text-sm">No ranked games yet</p>
       ) : (
         <div className="divide-y">
-          <StatRow label="Rating" value={rating.rating.toLocaleString("en-US")} />
+          <StatRow
+            label="Rating"
+            value={rating.rating.toLocaleString("en-US")}
+          />
           {rating.rank === null ? (
             <StatRow label="Leaderboard" value="Not ranked yet" />
           ) : (
@@ -133,7 +136,9 @@ const PlayerCompletedGamesSectionSkeleton: React.FC = () => (
   </Section>
 );
 
-const PlayerCompletedGamesSection: React.FC<PlayerProfileContentProps> = ({ userId }) => {
+const PlayerCompletedGamesSection: React.FC<PlayerProfileContentProps> = ({
+  userId,
+}) => {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useSuspenseInfiniteQuery({
       queryKey: [...getUsersGamesListQueryKey(userId), "infinite"],

@@ -41,7 +41,9 @@ const useView = (): View =>
   useSearchParams()[0].get("view") === "finished" ? "finished" : "current";
 
 const CurrentGames: React.FC = () => {
-  const { data } = useGamesMineCurrentRetrieveSuspense({ query: { staleTime: 0 } });
+  const { data } = useGamesMineCurrentRetrieveSuspense({
+    query: { staleTime: 0 },
+  });
 
   if (data.sections.length === 0) {
     return (
@@ -68,7 +70,9 @@ const CurrentGames: React.FC = () => {
     );
   }
 
-  const hasAttention = data.sections.some(section => section.key === "needs_attention");
+  const hasAttention = data.sections.some(
+    section => section.key === "needs_attention"
+  );
 
   return (
     <div className="space-y-6">
@@ -108,7 +112,11 @@ const FinishedGames: React.FC = () => {
       },
       staleTime: 0,
     });
-  const sentinelRef = useInfiniteScroll(fetchNextPage, hasNextPage, isFetchingNextPage);
+  const sentinelRef = useInfiniteScroll(
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage
+  );
   const games = data.pages.flatMap(page => page.results);
 
   if (games.length === 0) {
@@ -144,7 +152,10 @@ const MyGamesSkeleton: React.FC<MyGamesSkeletonProps> = ({ view }) => (
   <div className="space-y-3">
     {view === "current" && <Skeleton className="h-6 w-32" />}
     {[0, 1, 2].map(index => (
-      <div key={index} className="flex flex-col overflow-hidden rounded-xl border md:flex-row">
+      <div
+        key={index}
+        className="flex flex-col overflow-hidden rounded-xl border md:flex-row"
+      >
         <Skeleton className="h-40 rounded-none md:h-44 md:w-48" />
         <div className="flex flex-col gap-2 p-4 md:py-3">
           <Skeleton className="h-5 w-40" />
@@ -168,7 +179,9 @@ const MyGamesSuspense: React.FC = () => {
             options={views}
             value={view}
             defaultValue="current"
-            onChange={next => setSearchParams(next === "finished" ? { view: next } : {})}
+            onChange={next =>
+              setSearchParams(next === "finished" ? { view: next } : {})
+            }
             label="Choose game view"
             title="View games"
             description="Choose which games to show"

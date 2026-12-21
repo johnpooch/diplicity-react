@@ -62,7 +62,9 @@ const CoachCard: React.FC<CoachCardProps> = ({ engine }) => {
         </div>
 
         {step.title && (
-          <h2 className="text-lg font-semibold leading-tight short:text-base">{step.title}</h2>
+          <h2 className="text-lg font-semibold leading-tight short:text-base">
+            {step.title}
+          </h2>
         )}
 
         <p className="whitespace-pre-line text-[15px] leading-relaxed text-muted-foreground short:text-[13px] short:leading-snug">

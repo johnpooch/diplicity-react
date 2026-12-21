@@ -45,7 +45,9 @@ const applyTheme = (resolvedTheme: ResolvedTheme) => {
   }
 
   const themeColor = resolvedTheme === "dark" ? "#1a1a1a" : "#ffffff";
-  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  let meta = document.querySelector<HTMLMetaElement>(
+    'meta[name="theme-color"]'
+  );
   if (!meta) {
     meta = document.createElement("meta");
     meta.setAttribute("name", "theme-color");

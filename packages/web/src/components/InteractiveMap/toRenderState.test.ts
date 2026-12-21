@@ -17,8 +17,20 @@ const province = (id: string, parentId: string | null = null): Province => ({
 });
 
 const nations: Nation[] = [
-  { nationId: "england", name: "England", color: "#2196F3", nonPlayable: false, flagUrl: null },
-  { nationId: "france", name: "France", color: "#80DEEA", nonPlayable: false, flagUrl: null },
+  {
+    nationId: "england",
+    name: "England",
+    color: "#2196F3",
+    nonPlayable: false,
+    flagUrl: null,
+  },
+  {
+    nationId: "france",
+    name: "France",
+    color: "#80DEEA",
+    nonPlayable: false,
+    flagUrl: null,
+  },
 ];
 
 const variant = { nations };
@@ -94,8 +106,20 @@ describe("toRenderState", () => {
     );
 
     expect(state.units).toEqual([
-      { province: "lon", nation: "England", type: "Army", dislodged: false, civilDisorder: false },
-      { province: "bre", nation: "France", type: "Fleet", dislodged: true, civilDisorder: false },
+      {
+        province: "lon",
+        nation: "England",
+        type: "Army",
+        dislodged: false,
+        civilDisorder: false,
+      },
+      {
+        province: "bre",
+        nation: "France",
+        type: "Fleet",
+        dislodged: true,
+        civilDisorder: false,
+      },
     ]);
   });
 
@@ -433,7 +457,10 @@ describe("toRenderState", () => {
     test("maps provinceNations nation names to colours from the variant", () => {
       const state = toRenderState(
         variant,
-        { ...emptyPhase, provinceNations: JSON.stringify({ yor: "England", gas: "France" }) },
+        {
+          ...emptyPhase,
+          provinceNations: JSON.stringify({ yor: "England", gas: "France" }),
+        },
         [],
         []
       );
@@ -451,7 +478,10 @@ describe("toRenderState", () => {
     test("omits provinces whose nation name has no matching colour", () => {
       const state = toRenderState(
         variant,
-        { ...emptyPhase, provinceNations: JSON.stringify({ yor: "UnknownNation" }) },
+        {
+          ...emptyPhase,
+          provinceNations: JSON.stringify({ yor: "UnknownNation" }),
+        },
         [],
         []
       );

@@ -67,7 +67,11 @@ const hitTestStyle = (): L.PathOptions => ({
 });
 
 const CanvasOverlay = L.ImageOverlay.extend({
-  _initImage(this: { _url: HTMLCanvasElement; _image: HTMLCanvasElement; _zoomAnimated: boolean }) {
+  _initImage(this: {
+    _url: HTMLCanvasElement;
+    _image: HTMLCanvasElement;
+    _zoomAnimated: boolean;
+  }) {
     const canvas = this._url;
     this._image = canvas;
     canvas.classList.add("leaflet-image-layer");
@@ -389,7 +393,7 @@ export class GameMapController {
     this.polygonsByProvince.clear();
     for (const ring of rings) {
       const polygon = L.polygon(ring.points.map(toLatLng), hitTestStyle());
-      polygon.on("click", (event) => this.handleClick(ring.id, event));
+      polygon.on("click", event => this.handleClick(ring.id, event));
       if (this.options.enableHover) {
         polygon.on("mouseover", () => this.handleHover(ring.id));
         polygon.on("mouseout", () => this.handleHover(null));

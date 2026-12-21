@@ -2,10 +2,7 @@ import {
   infiniteQueryOptions,
   useSuspenseInfiniteQuery,
 } from "@tanstack/react-query";
-import {
-  gamesList,
-  getGamesListQueryKey,
-} from "@/api/generated/endpoints";
+import { gamesList, getGamesListQueryKey } from "@/api/generated/endpoints";
 import type { GamesListParams } from "@/api/generated/endpoints";
 
 const getNextPageParam = (lastPage: Awaited<ReturnType<typeof gamesList>>) => {

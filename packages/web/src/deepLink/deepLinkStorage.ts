@@ -5,7 +5,7 @@ const listeners: Set<Listener> = new Set();
 let pendingPath: string | null = null;
 
 const notifyListeners = () => {
-  listeners.forEach((listener) => listener());
+  listeners.forEach(listener => listener());
 };
 
 const setPendingPath = (path: string) => {

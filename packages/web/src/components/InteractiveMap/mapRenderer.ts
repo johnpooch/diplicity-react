@@ -144,7 +144,7 @@ type ProvinceFill = {
 const provinceFill = (provinceId: string, state: RenderState): ProvinceFill => {
   const selected = state.selected?.includes(provinceId) ?? false;
   const highlighted = state.highlighted?.includes(provinceId) ?? false;
-  const owner = state.supplyCenters?.find((sc) => sc.province === provinceId);
+  const owner = state.supplyCenters?.find(sc => sc.province === provinceId);
 
   let fill = DEFAULT_FILL;
   if (owner) {
@@ -207,7 +207,9 @@ const provinceFillsLayer = (
   return parts.join("\n");
 };
 
-const supplyCenterMarkersLayer = (supplyCenters: Map<string, Point>): string => {
+const supplyCenterMarkersLayer = (
+  supplyCenters: Map<string, Point>
+): string => {
   const parts: string[] = [];
   for (const [, position] of supplyCenters) {
     const cx = formatCoord(position.x);
@@ -271,7 +273,8 @@ const unitMarkup = (
     scale
   );
   const flag = unit.dislodged && !dimmed ? retreatFlag(cx, cy, scale) : "";
-  const cdBadge = unit.civilDisorder && !dimmed ? civilDisorderBadge(cx, cy, scale) : "";
+  const cdBadge =
+    unit.civilDisorder && !dimmed ? civilDisorderBadge(cx, cy, scale) : "";
   return `<g>${token}${flag}${cdBadge}</g>`;
 };
 
@@ -285,8 +288,8 @@ const unitsLayer = (
   );
   const disbanding = new Set(
     (state.orders ?? [])
-      .filter((order) => order.type === "Disband")
-      .map((order) => order.source)
+      .filter(order => order.type === "Disband")
+      .map(order => order.source)
   );
   const parts: string[] = [];
   for (const unit of ordered) {
@@ -319,7 +322,11 @@ const failureCross = (x: number, y: number, scale: number): string =>
     strokeWidth: 2 * scale,
   });
 
-const holdMarkup = (order: OrderState, position: Point, scale: number): string =>
+const holdMarkup = (
+  order: OrderState,
+  position: Point,
+  scale: number
+): string =>
   octagon({
     x: position.x,
     y: position.y,
@@ -378,12 +385,12 @@ const headToHeadControlPoints = (
   unitPositions: Map<string, Point>
 ): Map<string, Point> => {
   const moves = orders.filter(
-    (order) => order.type === "Move" || order.type === "MoveViaConvoy"
+    order => order.type === "Move" || order.type === "MoveViaConvoy"
   );
   const moveKeys = new Set(
     moves
-      .filter((order) => order.target)
-      .map((order) => `${order.source}->${order.target}`)
+      .filter(order => order.target)
+      .map(order => `${order.source}->${order.target}`)
   );
   const controlPoints = new Map<string, Point>();
   for (const order of moves) {
@@ -431,7 +438,7 @@ const convoyRoutes = (
   unitPositions: Map<string, Point>
 ): Map<string, ConvoyRoute> => {
   const routes = new Map<string, ConvoyRoute>();
-  const convoys = orders.filter((order) => order.type === "Convoy");
+  const convoys = orders.filter(order => order.type === "Convoy");
   for (const move of orders) {
     if (move.type !== "MoveViaConvoy" || !move.target) {
       continue;
@@ -443,9 +450,9 @@ const convoyRoutes = (
     }
     const fleets = convoys
       .filter(
-        (convoy) => convoy.aux === move.source && convoy.target === move.target
+        convoy => convoy.aux === move.source && convoy.target === move.target
       )
-      .map((convoy) => ({
+      .map(convoy => ({
         id: convoy.source,
         point: unitPositions.get(convoy.source),
       }))
@@ -504,7 +511,10 @@ const supportOrderParts = (
           tipGap: SUPPORT_HOLD_TIP_GAP * scale,
           octagonSize: SUPPORT_HOLD_OCTAGON_SIZE * scale,
           octagonStrokeWidth: SUPPORT_HOLD_OCTAGON_STROKE_WIDTH * scale,
-          dash: { length: ORDER_DASH.length * scale, spacing: ORDER_DASH.spacing * scale },
+          dash: {
+            length: ORDER_DASH.length * scale,
+            spacing: ORDER_DASH.spacing * scale,
+          },
           renderCenter,
         })
       );
@@ -534,7 +544,10 @@ const supportOrderParts = (
         strokeWidth: ORDER_STROKE_WIDTH * scale,
         stroke: SUCCESS_COLOR,
         fill: color,
-        dash: { length: ORDER_DASH.length * scale, spacing: ORDER_DASH.spacing * scale },
+        dash: {
+          length: ORDER_DASH.length * scale,
+          spacing: ORDER_DASH.spacing * scale,
+        },
         endControlPoint: moveControlPoint,
         renderCenter,
       })
@@ -661,7 +674,7 @@ const ordersLayer = (
 ): string => {
   const orders = state.orders ?? [];
   const ofType = (type: OrderType): OrderState[] =>
-    orders.filter((order) => order.type === type);
+    orders.filter(order => order.type === type);
   const headToHead = headToHeadControlPoints(orders, unitPositions);
   const groups = supportMoveGroups(orders);
   const routes = convoyRoutes(orders, unitPositions);
@@ -673,13 +686,26 @@ const ordersLayer = (
       parts.push(holdMarkup(order, position, scale));
     }
   }
-  parts.push(...supportOrderParts(orders, unitPositions, state, groups, headToHead, scale));
-  parts.push(...moveOrderParts(orders, unitPositions, state, headToHead, routes, scale));
+  parts.push(
+    ...supportOrderParts(
+      orders,
+      unitPositions,
+      state,
+      groups,
+      headToHead,
+      scale
+    )
+  );
+  parts.push(
+    ...moveOrderParts(orders, unitPositions, state, headToHead, routes, scale)
+  );
   parts.push(...convoyOrderParts(orders, unitPositions, state, routes, scale));
   for (const order of ofType("Build")) {
     const position = unitPositions.get(order.source);
     if (position) {
-      parts.push(buildMarkup(order, position, nationColor(state, order.nation), scale));
+      parts.push(
+        buildMarkup(order, position, nationColor(state, order.nation), scale)
+      );
     }
   }
   for (const order of ofType("Disband")) {
@@ -701,20 +727,28 @@ export class DiplicityMap {
   }
 
   render(state: RenderState = {}): string {
-    const { viewBox, rootFill, defs, background, provinceNames, borders, foreground } =
-      this.parsed;
+    const {
+      viewBox,
+      rootFill,
+      defs,
+      background,
+      provinceNames,
+      borders,
+      foreground,
+    } = this.parsed;
     const viewBoxAttr = `${viewBox.minX} ${viewBox.minY} ${viewBox.width} ${viewBox.height}`;
     const fillAttr = rootFill !== null ? ` fill="${rootFill}"` : "";
     const fills = provinceFillsLayer(
-      new Map([
-        ...this.parsed.provincePaths,
-        ...this.parsed.namedCoastPaths,
-      ]),
+      new Map([...this.parsed.provincePaths, ...this.parsed.namedCoastPaths]),
       state
     );
     const markers = supplyCenterMarkersLayer(this.parsed.supplyCenters);
     const units = unitsLayer(this.parsed.unitPositions, state, this.unitScale);
-    const orders = ordersLayer(this.parsed.unitPositions, state, this.unitScale);
+    const orders = ordersLayer(
+      this.parsed.unitPositions,
+      state,
+      this.unitScale
+    );
 
     const parts = [
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBoxAttr}"${fillAttr}>`,

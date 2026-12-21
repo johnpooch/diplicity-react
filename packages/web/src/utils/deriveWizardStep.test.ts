@@ -34,7 +34,10 @@ describe("deriveWizardStep", () => {
     ];
     const result = deriveWizardStep(orders, FIELD_ORDER, {});
     expect(result.nextField).toBe("source");
-    expect(result.choices).toEqual([fv("lon", "London"), fv("edi", "Edinburgh")]);
+    expect(result.choices).toEqual([
+      fv("lon", "London"),
+      fv("edi", "Edinburgh"),
+    ]);
     expect(result.isComplete).toBe(false);
   });
 
@@ -49,18 +52,14 @@ describe("deriveWizardStep", () => {
   });
 
   it("3. Source selected, single order type → auto-advance", () => {
-    const orders = [
-      option({ source: fv("lon"), orderType: fv("Hold") }),
-    ];
+    const orders = [option({ source: fv("lon"), orderType: fv("Hold") })];
     const result = deriveWizardStep(orders, FIELD_ORDER, { source: "lon" });
     expect(result.isComplete).toBe(true);
     expect(result.selectedArray).toEqual(["lon", "Hold"]);
   });
 
   it("4. Hold complete", () => {
-    const orders = [
-      option({ source: fv("lon"), orderType: fv("Hold") }),
-    ];
+    const orders = [option({ source: fv("lon"), orderType: fv("Hold") })];
     const result = deriveWizardStep(orders, FIELD_ORDER, {
       source: "lon",
       orderType: "Hold",
@@ -236,9 +235,7 @@ describe("deriveWizardStep", () => {
   });
 
   it("14. Single order, no selections → source presented (not auto-completed)", () => {
-    const orders = [
-      option({ source: fv("lon"), orderType: fv("Hold") }),
-    ];
+    const orders = [option({ source: fv("lon"), orderType: fv("Hold") })];
     const result = deriveWizardStep(orders, FIELD_ORDER, {});
     expect(result.nextField).toBe("source");
     expect(result.choices).toEqual([fv("lon")]);

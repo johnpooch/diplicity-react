@@ -19,13 +19,29 @@ const imgY = (d: number, ya: YAlign, yb: number): number => {
   return yb - d / 2;
 };
 
-interface FlagImg { url: string; x: number; y: number; d: number }
+interface FlagImg {
+  url: string;
+  x: number;
+  y: number;
+  d: number;
+}
 
-const buildImgs = (size: number, count: number, flag: (i: number) => string | null): FlagImg[] => {
+const buildImgs = (
+  size: number,
+  count: number,
+  flag: (i: number) => string | null
+): FlagImg[] => {
   const half = size / 2;
   const third = size / 3;
   const imgs: FlagImg[] = [];
-  const add = (fi: number, d: number, xa: XAlign, xb: number, ya: YAlign, yb: number) => {
+  const add = (
+    fi: number,
+    d: number,
+    xa: XAlign,
+    xb: number,
+    ya: YAlign,
+    yb: number
+  ) => {
     const url = flag(fi);
     if (url) imgs.push({ url, x: imgX(d, xa, xb), y: imgY(d, ya, yb), d });
   };
@@ -69,7 +85,10 @@ interface ChannelAvatarProps {
   size?: number;
 }
 
-const ChannelAvatar: React.FC<ChannelAvatarProps> = ({ nations, size = 40 }) => {
+const ChannelAvatar: React.FC<ChannelAvatarProps> = ({
+  nations,
+  size = 40,
+}) => {
   const items = nations.slice(0, 9);
   const count = items.length;
 
@@ -100,33 +119,36 @@ const ChannelAvatar: React.FC<ChannelAvatarProps> = ({ nations, size = 40 }) => 
           clipPath: "circle(50% at 50% 50%)",
         }}
       >
-        {isSingle ? (
-          singleUrl && (
-            <img
-              src={singleUrl}
-              alt=""
-              style={{ width: size, height: size, objectFit: "cover", display: "block" }}
-            />
-          )
-        ) : (
-          buildImgs(size, count, flag).map((img, i) => (
-            <img
-              key={`grid-${i}`}
-              src={img.url}
-              alt=""
-              style={{
-                position: "absolute",
-                left: img.x,
-                top: img.y,
-                width: img.d,
-                height: img.d,
-                objectFit: "cover",
-                display: "block",
-                borderRadius: "50%",
-              }}
-            />
-          ))
-        )}
+        {isSingle
+          ? singleUrl && (
+              <img
+                src={singleUrl}
+                alt=""
+                style={{
+                  width: size,
+                  height: size,
+                  objectFit: "cover",
+                  display: "block",
+                }}
+              />
+            )
+          : buildImgs(size, count, flag).map((img, i) => (
+              <img
+                key={`grid-${i}`}
+                src={img.url}
+                alt=""
+                style={{
+                  position: "absolute",
+                  left: img.x,
+                  top: img.y,
+                  width: img.d,
+                  height: img.d,
+                  objectFit: "cover",
+                  display: "block",
+                  borderRadius: "50%",
+                }}
+              />
+            ))}
       </div>
     </div>
   );

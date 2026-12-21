@@ -16,7 +16,9 @@ const requestNotificationPermission =
       const result = await requestPermission();
       if (result !== "granted") return null;
       const token = await getNativeToken();
-      return token ? { token, type: isIosPlatform() ? "ios" : "android" } : null;
+      return token
+        ? { token, type: isIosPlatform() ? "ios" : "android" }
+        : null;
     }
 
     if (!("Notification" in window)) return null;

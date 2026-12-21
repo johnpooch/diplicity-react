@@ -1,8 +1,8 @@
-import * as React from "react"
-import { Link, useLocation } from "react-router"
-import { CircleHelp } from "lucide-react"
+import * as React from "react";
+import { Link, useLocation } from "react-router";
+import { CircleHelp } from "lucide-react";
 
-import { UserAvatar } from "@/components/UserAvatar"
+import { UserAvatar } from "@/components/UserAvatar";
 
 interface ScreenHeaderProps {
   title: string;
@@ -33,4 +33,4 @@ function ScreenHeader({ title, actions }: ScreenHeaderProps) {
   );
 }
 
-export { ScreenHeader }
+export { ScreenHeader };

@@ -81,8 +81,12 @@ export const ActionList: React.FC<ActionListProps> = ({
   const { phaseId } = useParams<{ phaseId: string }>();
   const { data: game } = useGameRetrieveSuspense(gameId);
   const checkNotificationPermission = useCheckNotificationPermission();
-  const [openDialog, setOpenDialog] = useState<MemberActionKeyEnum | null>(null);
-  const [runningKey, setRunningKey] = useState<MemberActionKeyEnum | null>(null);
+  const [openDialog, setOpenDialog] = useState<MemberActionKeyEnum | null>(
+    null
+  );
+  const [runningKey, setRunningKey] = useState<MemberActionKeyEnum | null>(
+    null
+  );
 
   const joinMutation = useGameMemberJoinCreate();
   const musterMutation = useGameMusterCreate();
@@ -135,7 +139,9 @@ export const ActionList: React.FC<ActionListProps> = ({
         return;
       case "remove_from_lobby":
       case "remove_from_game":
-        return member && kickMutation.mutateAsync({ gameId, memberId: member.id });
+        return (
+          member && kickMutation.mutateAsync({ gameId, memberId: member.id })
+        );
     }
   };
 
@@ -163,7 +169,10 @@ export const ActionList: React.FC<ActionListProps> = ({
     );
   };
 
-  const runMutation = async (key: MemberActionKeyEnum, input: MutationInput = {}) => {
+  const runMutation = async (
+    key: MemberActionKeyEnum,
+    input: MutationInput = {}
+  ) => {
     setOpenDialog(null);
     setRunningKey(key);
     const display = ACTION_DISPLAY[key];
@@ -181,12 +190,16 @@ export const ActionList: React.FC<ActionListProps> = ({
 
   const handleClick = (key: MemberActionKeyEnum) => {
     const replacePath = member && `/game/${gameId}/replace/${member.id}`;
-    if (key === "edit_nation_preferences") navigate(getNationPreferencePath(gameId, phaseId));
+    if (key === "edit_nation_preferences")
+      navigate(getNationPreferencePath(gameId, phaseId));
     else if (key === "assign_nations") navigate(`/nation-assignment/${gameId}`);
     else if (key === "take_over" && replacePath) navigate(replacePath);
-    else if (key === "share_replacement_link" && replacePath) copyLink(replacePath);
-    else if (key === "extend_deadline" || key === "withdraw") setOpenDialog(key);
-    else if (key === "join" && game.showShortGameJoinWarning) setOpenDialog(key);
+    else if (key === "share_replacement_link" && replacePath)
+      copyLink(replacePath);
+    else if (key === "extend_deadline" || key === "withdraw")
+      setOpenDialog(key);
+    else if (key === "join" && game.showShortGameJoinWarning)
+      setOpenDialog(key);
     else if (confirmationFor(key, member, game)) setOpenDialog(key);
     else runMutation(key);
   };
@@ -195,8 +208,12 @@ export const ActionList: React.FC<ActionListProps> = ({
     ? confirmationFor(openDialog, member, game)
     : null;
   const closeDialog = (open: boolean) => !open && setOpenDialog(null);
-  const primaryActions = actions.filter(action => ACTION_DISPLAY[action.key].primary);
-  const rowActions = actions.filter(action => !ACTION_DISPLAY[action.key].primary);
+  const primaryActions = actions.filter(
+    action => ACTION_DISPLAY[action.key].primary
+  );
+  const rowActions = actions.filter(
+    action => !ACTION_DISPLAY[action.key].primary
+  );
   const blockedInfo = (action: Action, className?: string) =>
     action.blockedReason && (
       <InfoButton
@@ -237,7 +254,9 @@ export const ActionList: React.FC<ActionListProps> = ({
                 <div key={action.key} className="flex items-center">
                   <RowActionButton
                     destructive={display.destructive}
-                    disabled={action.blockedReason !== null || runningKey !== null}
+                    disabled={
+                      action.blockedReason !== null || runningKey !== null
+                    }
                     onClick={() => handleClick(action.key)}
                   >
                     <display.icon />

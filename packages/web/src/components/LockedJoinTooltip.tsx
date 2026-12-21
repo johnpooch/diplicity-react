@@ -27,7 +27,9 @@ export const LockedJoinTooltip: React.FC<LockedJoinTooltipProps> = ({
           {children}
         </span>
       </TooltipTrigger>
-      <TooltipContent>Your commitment is too low to join this game</TooltipContent>
+      <TooltipContent>
+        Your commitment is too low to join this game
+      </TooltipContent>
     </Tooltip>
   );
 };

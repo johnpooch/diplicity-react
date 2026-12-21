@@ -23,7 +23,11 @@ import {
 import { BotBadge } from "@/components/BotBadge";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { Card, CardContent } from "@/components/ui/card";
-import { NationFlag, findNationFlagUrl, findNationColor } from "@/components/NationFlag";
+import {
+  NationFlag,
+  findNationFlagUrl,
+  findNationColor,
+} from "@/components/NationFlag";
 import { cn } from "@/lib/utils";
 import { useGameVariant } from "@/hooks/useGameVariant";
 import { GameDetailAppBar } from "./AppBar";
@@ -141,7 +145,9 @@ const ChannelCreateScreen: React.FC = () => {
       });
       toast.success("Channel created successfully");
       if (response) {
-        navigate(`/game/${gameId}/phase/${phaseId}/chat/channel/${response.id}`);
+        navigate(
+          `/game/${gameId}/phase/${phaseId}/chat/channel/${response.id}`
+        );
       }
     } catch (error) {
       toast.error(createChannelErrorMessage(error, "Failed to create channel"));
@@ -192,7 +198,9 @@ const ChannelCreateScreen: React.FC = () => {
                   name="memberIds"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-muted-foreground">Members</FormLabel>
+                      <FormLabel className="text-muted-foreground">
+                        Members
+                      </FormLabel>
                       <FormControl>
                         <Card className="overflow-hidden py-0">
                           <CardContent className="flex flex-col divide-y p-0">
@@ -202,14 +210,22 @@ const ChannelCreateScreen: React.FC = () => {
                                 <MemberRow
                                   key={member.id}
                                   member={member}
-                                  nationFlagUrl={findNationFlagUrl(variantNations, member.nation)}
-                                  nationColor={findNationColor(variantNations, member.nation)}
+                                  nationFlagUrl={findNationFlagUrl(
+                                    variantNations,
+                                    member.nation
+                                  )}
+                                  nationColor={findNationColor(
+                                    variantNations,
+                                    member.nation
+                                  )}
                                   selected={field.value.includes(member.id)}
                                   disabled={isSubmitting}
                                   onToggle={() =>
                                     field.onChange(
                                       field.value.includes(member.id)
-                                        ? field.value.filter(id => id !== member.id)
+                                        ? field.value.filter(
+                                            id => id !== member.id
+                                          )
                                         : [...field.value, member.id]
                                     )
                                   }

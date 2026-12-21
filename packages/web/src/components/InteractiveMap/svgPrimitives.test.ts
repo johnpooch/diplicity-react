@@ -301,7 +301,10 @@ describe("convoyArrow", () => {
 describe("moveViaConvoyArrow", () => {
   test("returns nothing for fewer than two waypoints", () => {
     expect(
-      moveViaConvoyArrow({ ...MOVE_VIA_CONVOY_OPTS, waypoints: [{ x: 0, y: 0 }] })
+      moveViaConvoyArrow({
+        ...MOVE_VIA_CONVOY_OPTS,
+        waypoints: [{ x: 0, y: 0 }],
+      })
     ).toBe("");
   });
 

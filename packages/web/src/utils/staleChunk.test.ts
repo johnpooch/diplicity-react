@@ -17,9 +17,9 @@ describe("isStaleChunkError", () => {
   });
 
   it("returns true for a string error message", () => {
-    expect(
-      isStaleChunkError("error loading dynamically imported module")
-    ).toBe(true);
+    expect(isStaleChunkError("error loading dynamically imported module")).toBe(
+      true
+    );
   });
 
   it("returns false for an unrelated error", () => {
