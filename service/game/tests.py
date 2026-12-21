@@ -39,6 +39,7 @@ from phase.models import Phase, PhaseState
 from nation.models import Nation
 from variant.models import Variant
 from province.models import Province
+from order.models import Order, OrderResolution
 from notification.models import Notification, NotificationDelivery
 from user_profile.models import UserProfile, UserProfilePicture
 from report.models import ReportReview
@@ -5300,43 +5301,193 @@ class TestGameCloneToSandbox:
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
     @pytest.mark.django_db
-    def test_clone_from_phase_query_count_independent_of_unit_count(
-        self, classical_variant
+    def test_clone_to_sandbox_query_count_independent_of_history_length(
+        self, classical_variant, primary_user, adjudication_data_classical
     ):
         nation = Nation.objects.filter(variant=classical_variant).first()
         provinces = list(Province.objects.filter(variant=classical_variant)[:20])
 
-        def build_source_phase(name, count):
+        def build_source_phase(name, completed_phases):
             game = Game.objects.create(
                 name=name, variant=classical_variant, status=GameStatus.ACTIVE
             )
-            phase = game.phases.create(
-                variant=classical_variant,
-                season="Spring",
-                year=1901,
-                type=PhaseType.MOVEMENT,
-                status=PhaseStatus.ACTIVE,
-                ordinal=1,
-            )
-            for province in provinces[:count]:
-                phase.units.create(type=UnitType.ARMY, nation=nation, province=province)
-                phase.supply_centers.create(nation=nation, province=province)
+            member = game.members.create(user=primary_user, nation=nation)
+            for ordinal in range(1, completed_phases + 2):
+                phase = game.phases.create(
+                    variant=classical_variant,
+                    season="Spring",
+                    year=1900 + ordinal,
+                    type=PhaseType.MOVEMENT,
+                    status=(
+                        PhaseStatus.ACTIVE
+                        if ordinal == completed_phases + 1
+                        else PhaseStatus.COMPLETED
+                    ),
+                    ordinal=ordinal,
+                )
+                phase_state = phase.phase_states.create(member=member)
+                for province in provinces[: ordinal * 3]:
+                    phase.units.create(
+                        type=UnitType.ARMY, nation=nation, province=province
+                    )
+                    phase.supply_centers.create(nation=nation, province=province)
+                    order = phase_state.orders.create(
+                        source=province, order_type=OrderType.HOLD
+                    )
+                    OrderResolution.objects.create(order=order, status="OK")
             return phase
 
-        small_phase = build_source_phase("Small Source", 2)
-        large_phase = build_source_phase("Large Source", 15)
+        short_phase = build_source_phase("Short Source", 1)
+        long_phase = build_source_phase("Long Source", 4)
 
-        connection.queries_log.clear()
-        with override_settings(DEBUG=True):
-            Game.objects.clone_from_phase(small_phase, name="Small Source (Sandbox)")
-        small_query_count = len(connection.queries)
+        with patch("adjudicator.service.start") as mock_start:
+            mock_start.return_value = adjudication_data_classical
 
-        connection.queries_log.clear()
-        with override_settings(DEBUG=True):
-            Game.objects.clone_from_phase(large_phase, name="Large Source (Sandbox)")
-        large_query_count = len(connection.queries)
+            connection.queries_log.clear()
+            with override_settings(DEBUG=True):
+                Game.objects.clone_to_sandbox(
+                    primary_user, source_phase=short_phase, name="Short (Sandbox)"
+                )
+            short_query_count = len(connection.queries)
 
-        assert large_query_count == small_query_count
+            connection.queries_log.clear()
+            with override_settings(DEBUG=True):
+                Game.objects.clone_to_sandbox(
+                    primary_user, source_phase=long_phase, name="Long (Sandbox)"
+                )
+            long_query_count = len(connection.queries)
+
+        assert long_query_count == short_query_count
+
+    @pytest.mark.django_db
+    def test_clone_to_sandbox_copies_completed_phases(
+        self, authenticated_client, game_with_three_phases
+    ):
+        url = reverse(clone_to_sandbox_viewname, args=[game_with_three_phases.id])
+        response = authenticated_client.post(url)
+        assert response.status_code == status.HTTP_201_CREATED
+
+        sandbox = Game.objects.get(id=response.data["id"])
+        assert [
+            (phase.ordinal, phase.season, phase.year, phase.status)
+            for phase in sandbox.phases.all()
+        ] == [
+            (1, "Spring", 1901, PhaseStatus.COMPLETED),
+            (2, "Fall", 1901, PhaseStatus.COMPLETED),
+            (3, "Spring", 1902, PhaseStatus.ACTIVE),
+        ]
+        assert [
+            sorted(unit.province.province_id for unit in phase.units.all())
+            for phase in sandbox.phases.all()
+        ] == [
+            ["ber", "kie", "mun", "nap", "rom", "ven"],
+            ["ber", "kie", "mun", "nap", "rom", "ven"],
+            ["ber", "kie", "nap", "rom", "ven"],
+        ]
+
+    @pytest.mark.django_db
+    def test_clone_to_sandbox_copies_orders_of_completed_phases(
+        self, authenticated_client, game_with_three_phases
+    ):
+        url = reverse(clone_to_sandbox_viewname, args=[game_with_three_phases.id])
+        response = authenticated_client.post(url)
+        assert response.status_code == status.HTTP_201_CREATED
+
+        orders = Order.objects.filter(
+            phase_state__phase__game_id=response.data["id"]
+        ).order_by("phase_state__phase__ordinal", "source__province_id")
+        assert [
+            (
+                order.phase_state.phase.ordinal,
+                order.phase_state.member.nation.name,
+                order.source.province_id,
+                order.order_type,
+                order.resolution.status,
+            )
+            for order in orders
+        ] == [
+            (1, "Germany", "kie", OrderType.HOLD, "OK"),
+            (1, "Italy", "ven", OrderType.HOLD, "OK"),
+            (2, "Italy", "ven", OrderType.HOLD, "OK"),
+        ]
+        assert all(
+            order.phase_state.member.user_id
+            == game_with_three_phases.members.get(nation__name="Italy").user_id
+            for order in orders
+        )
+
+    @pytest.mark.django_db
+    def test_clone_to_sandbox_creates_phase_states_for_every_member_in_completed_phases(
+        self, authenticated_client, game_with_three_phases
+    ):
+        url = reverse(clone_to_sandbox_viewname, args=[game_with_three_phases.id])
+        response = authenticated_client.post(url)
+        assert response.status_code == status.HTTP_201_CREATED
+
+        sandbox = Game.objects.get(id=response.data["id"])
+        assert [
+            sorted(ps.member.nation.name for ps in phase.phase_states.all())
+            for phase in sandbox.phases.all()
+        ] == [["Germany", "Italy"], ["Germany", "Italy"], ["Germany", "Italy"]]
+
+    @pytest.mark.django_db
+    def test_clone_to_sandbox_does_not_copy_current_phase_orders(
+        self, authenticated_client, game_with_three_phases
+    ):
+        url = reverse(clone_to_sandbox_viewname, args=[game_with_three_phases.id])
+        response = authenticated_client.post(url)
+        assert response.status_code == status.HTTP_201_CREATED
+
+        sandbox = Game.objects.get(id=response.data["id"])
+        assert not Order.objects.filter(
+            phase_state__phase=sandbox.current_phase
+        ).exists()
+
+    @pytest.mark.django_db
+    def test_cloned_sandbox_resolves_after_revert_to_first_phase(
+        self,
+        authenticated_client,
+        primary_user,
+        secondary_user,
+        italy_vs_germany_variant,
+        in_memory_procrastinate,
+    ):
+        source = Game.objects.create_from_template(
+            italy_vs_germany_variant,
+            name="Played Game",
+            deadline_mode=DeadlineMode.DURATION,
+        )
+        source.members.create(user=primary_user)
+        source.members.create(user=secondary_user)
+        source.start()
+        Phase.objects.resolve(source.current_phase)
+
+        response = authenticated_client.post(
+            reverse(clone_to_sandbox_viewname, args=[source.id])
+        )
+        assert response.status_code == status.HTTP_201_CREATED
+        sandbox = Game.objects.get(id=response.data["id"])
+        first_phase = sandbox.phases.get(ordinal=1)
+
+        revert_response = authenticated_client.put(
+            reverse("game-revert-phase", args=[sandbox.id, first_phase.id])
+        )
+        assert revert_response.status_code == status.HTTP_200_OK
+
+        options_response = authenticated_client.get(
+            reverse("order-options", args=[sandbox.id])
+        )
+        assert options_response.status_code == status.HTTP_200_OK
+        assert options_response.data["orders"]
+
+        resolve_response = authenticated_client.post(
+            reverse("game-resolve-phase", args=[sandbox.id])
+        )
+        assert resolve_response.status_code == status.HTTP_200_OK
+        assert [(phase.ordinal, phase.status) for phase in sandbox.phases.all()] == [
+            (1, PhaseStatus.COMPLETED),
+            (2, PhaseStatus.ACTIVE),
+        ]
 
     @pytest.mark.django_db
     def test_clone_to_sandbox_preserves_dislodged_unit_origin(
