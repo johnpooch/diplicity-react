@@ -1,4 +1,6 @@
 import { trace, type Attributes } from "@opentelemetry/api";
+import * as Sentry from "@sentry/react";
+import { isAxiosError } from "axios";
 
 const tracer = trace.getTracer("map-performance");
 
@@ -116,4 +118,34 @@ const recordRasterFailure = (params: {
   span.end();
 };
 
-export { recordInitialRender, recordGesture, recordRasterFailure };
+const recordDsvgFailure = (params: { svgUrl: string; error: unknown }): void => {
+  const errorMessage =
+    params.error instanceof Error ? params.error.message : String(params.error);
+  const httpStatus = isAxiosError(params.error)
+    ? params.error.response?.status
+    : undefined;
+  const attributes: Attributes = {
+    "map.svg_url": params.svgUrl,
+    "map.error_message": errorMessage,
+    ...deviceContext(),
+  };
+  if (httpStatus !== undefined) {
+    attributes["http.status_code"] = httpStatus;
+  }
+  const span = tracer.startSpan("map.dsvg_failure", { attributes });
+  span.end();
+
+  Sentry.captureMessage("Map SVG failed to load", {
+    level: "error",
+    fingerprint: ["map.dsvg_failure"],
+    tags: { "map.svg_url": params.svgUrl },
+    extra: { errorMessage, httpStatus },
+  });
+};
+
+export {
+  recordInitialRender,
+  recordGesture,
+  recordRasterFailure,
+  recordDsvgFailure,
+};
