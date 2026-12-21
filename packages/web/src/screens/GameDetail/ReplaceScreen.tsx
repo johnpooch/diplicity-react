@@ -25,6 +25,8 @@ import {
   useGameMembersReplaceCreate,
   useGamePhaseRetrieve,
   useGameRetrieveSuspense,
+  getGameOptionsRetrieveQueryKey,
+  getGamePhaseStatesListQueryKey,
   getGameRetrieveQueryKey,
   getGamesListQueryKey,
 } from "@/api/generated/endpoints";
@@ -117,6 +119,12 @@ const ReplaceContent: React.FC = () => {
           queryKey: getGameRetrieveQueryKey(gameId),
         }),
         queryClient.invalidateQueries({ queryKey: getGamesListQueryKey() }),
+        queryClient.invalidateQueries({
+          queryKey: getGamePhaseStatesListQueryKey(gameId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: getGameOptionsRetrieveQueryKey(gameId),
+        }),
       ]);
       toast.success(`You are now playing ${nation}`);
       navigate(getGameLandingPath(game, isMobile));
