@@ -25,12 +25,15 @@ import {
   useGameMembersReplaceCreate,
   useGamePhaseRetrieve,
   useGameRetrieveSuspense,
+  getGameOptionsRetrieveQueryKey,
+  getGamePhaseStatesListQueryKey,
+  getGameRetrieveQueryKey,
+  getGamesListQueryKey,
 } from "@/api/generated/endpoints";
 import { useGameVariant } from "@/hooks/useGameVariant";
 import { useRequiredParams } from "@/hooks";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { getCurrentPhaseId, getGameLandingPath } from "@/util";
-import { refreshTakenSeat } from "@/utils/refreshTakenSeat";
 
 interface DetailRowProps {
   icon: React.ReactNode;
@@ -111,7 +114,18 @@ const ReplaceContent: React.FC = () => {
   const handleTakeOver = async () => {
     try {
       await replaceMutation.mutateAsync({ gameId, memberId: Number(memberId) });
-      await refreshTakenSeat(queryClient, gameId);
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: getGameRetrieveQueryKey(gameId),
+        }),
+        queryClient.invalidateQueries({ queryKey: getGamesListQueryKey() }),
+        queryClient.invalidateQueries({
+          queryKey: getGamePhaseStatesListQueryKey(gameId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: getGameOptionsRetrieveQueryKey(gameId),
+        }),
+      ]);
       toast.success(`You are now playing ${nation}`);
       navigate(getGameLandingPath(game, isMobile));
     } catch {
