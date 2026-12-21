@@ -1,0 +1,97 @@
+{
+  "src/components/ActionList.tsx": {
+    "local/no-success-toast": {
+      "count": 1
+    }
+  },
+  "src/components/AddBotSheet.tsx": {
+    "local/no-success-toast": {
+      "count": 1
+    }
+  },
+  "src/components/ConfirmOrdersButton.tsx": {
+    "local/no-success-toast": {
+      "count": 1
+    }
+  },
+  "src/components/GameCard.tsx": {
+    "local/no-success-toast": {
+      "count": 1
+    }
+  },
+  "src/components/GameDropdownMenu.tsx": {
+    "local/no-success-toast": {
+      "count": 2
+    }
+  },
+  "src/components/GameMap.tsx": {
+    "local/no-success-toast": {
+      "count": 1
+    }
+  },
+  "src/components/NationPreferenceContent.tsx": {
+    "local/no-success-toast": {
+      "count": 1
+    }
+  },
+  "src/components/PhaseStepper.tsx": {
+    "local/no-success-toast": {
+      "count": 1
+    }
+  },
+  "src/screens/GameDetail/ChannelCreateScreen.tsx": {
+    "local/no-success-toast": {
+      "count": 1
+    }
+  },
+  "src/screens/GameDetail/OrdersScreen.tsx": {
+    "local/no-success-toast": {
+      "count": 2
+    }
+  },
+  "src/screens/GameDetail/ProposeDrawScreen.tsx": {
+    "local/no-success-toast": {
+      "count": 1
+    }
+  },
+  "src/screens/GameDetail/ReplaceScreen.tsx": {
+    "local/no-success-toast": {
+      "count": 1
+    }
+  },
+  "src/screens/GameDetail/ReportMemberScreen.tsx": {
+    "local/no-success-toast": {
+      "count": 1
+    }
+  },
+  "src/screens/Home/CreateGame.tsx": {
+    "local/no-success-toast": {
+      "count": 2
+    }
+  },
+  "src/screens/Home/GameInfo.tsx": {
+    "local/no-success-toast": {
+      "count": 2
+    }
+  },
+  "src/screens/Login.tsx": {
+    "local/no-success-toast": {
+      "count": 3
+    }
+  },
+  "src/screens/Variants/VariantCreate.tsx": {
+    "local/no-success-toast": {
+      "count": 4
+    }
+  },
+  "src/screens/Variants/VariantsList.tsx": {
+    "local/no-success-toast": {
+      "count": 2
+    }
+  },
+  "src/utils/copyLink.ts": {
+    "local/no-success-toast": {
+      "count": 1
+    }
+  }
+}
