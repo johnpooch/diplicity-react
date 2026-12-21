@@ -653,9 +653,6 @@ class _Solver:
         resolutions = self._initial_resolutions
         order = parsed[i]
         assert isinstance(order, MoveOrder)
-        attack = self._dec_value((_ATTACK_STRENGTH, i))
-        if attack is None:
-            return None
         if resolutions[i].via_convoy:
             intact = self._dec_value((_CONVOY_PATH_INTACT, i))
             if intact is None:
@@ -666,6 +663,9 @@ class _Solver:
                     ResolutionCode.MISSING_CONVOY_PATH,
                     "The convoy was disrupted.",
                 )
+        attack = self._dec_value((_ATTACK_STRENGTH, i))
+        if attack is None:
+            return None
         target_parent = variant.parent_of(order.target)
         max_prevent = 0
         for j, other in enumerate(parsed):
@@ -926,6 +926,10 @@ class _Solver:
         for member_idx in cycle:
             member = parsed[member_idx]
             assert isinstance(member, MoveOrder)
+            if resolutions[member_idx].via_convoy and (
+                self._dec_value((_CONVOY_PATH_INTACT, member_idx)) is not True
+            ):
+                return False
             attack = self._dec_value((_ATTACK_STRENGTH, member_idx))
             if attack is None:
                 # In swap cycles (each member's defender is itself a
@@ -1103,9 +1107,9 @@ class _Solver:
         A Move needs its attack strength to *strictly exceed* both every
         competitor's prevent strength and the defender's hold strength.
         The most attack strength a Move could ever muster is one plus
-        each of its matched supports — support cuts and the own-nation
-        exclusion only ever reduce it. So if that ceiling is no greater
-        than an already-resolved competitor's prevent strength, or no
+        each of its matched supports not already known to be cut — further
+        cuts and the own-nation exclusion only ever reduce it. So if that
+        ceiling is no greater than an already-resolved competitor's prevent strength, or no
         greater than the already-resolved hold strength of the unit at
         its target, the Move is beaten no matter what the unresolved
         decisions turn out to be, and it bounces.
@@ -1146,7 +1150,10 @@ class _Solver:
                 self._dec_value((_CONVOY_PATH_INTACT, i)) is not True
             ):
                 continue
-            ceiling = 1 + len(_matching_attack_supports(self._state, i))
+            ceiling = 1 + sum(
+                self._dec_value((_SUPPORT_CUT, k)) != Status.CUT
+                for k in _matching_attack_supports(self._state, i)
+            )
             target_parent = variant.parent_of(order.target)
             forced_reason: Optional[str] = None
             for j, other in enumerate(parsed):

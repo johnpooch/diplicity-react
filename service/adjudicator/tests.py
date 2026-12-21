@@ -9320,6 +9320,82 @@ def test_convoyed_move_into_rotational_cycle_resolves():
     assert _datc_has_unit(result, "italy", "Army", "mar", dislodged=True)
 
 
+def test_contested_rotation_resolves_when_own_nation_support_is_cut():
+    variant = _datc_classical_variant()
+    state = (
+        _DatcStateBuilder(variant)
+        .at_phase("Spring", 1902, "Movement")
+        .with_unit("germany", "Army", "pic")
+        .with_unit("france", "Army", "bur")
+        .with_unit("france", "Army", "par")
+        .with_unit("france", "Army", "gas")
+        .with_unit("italy", "Army", "spa")
+        .with_unit("italy", "Army", "mun")
+        .with_order("germany", "pic", "Move", target="bur")
+        .with_order("france", "bur", "Move", target="par")
+        .with_order("france", "par", "Move", target="pic")
+        .with_order("france", "gas", "Support", aux="pic", target="bur")
+        .with_order("italy", "spa", "Move", target="gas")
+        .with_order("italy", "mun", "Move", target="bur")
+        .build()
+    )
+
+    result = _datc_adjudicate_one(variant, state)
+
+    assert _datc_resolution_for(result, "gas") == "CUT"
+    assert _datc_resolution_for(result, "pic") == "BOUNCE"
+    assert _datc_resolution_for(result, "mun") == "BOUNCE"
+    assert _datc_resolution_for(result, "bur") == "BOUNCE"
+    assert _datc_resolution_for(result, "par") == "BOUNCE"
+
+
+def test_contested_swap_resolves_when_convoy_is_missing():
+    variant = _datc_classical_variant()
+    state = (
+        _DatcStateBuilder(variant)
+        .at_phase("Spring", 1902, "Movement")
+        .with_unit("england", "Army", "edi")
+        .with_unit("england", "Army", "lon")
+        .with_unit("france", "Army", "lvp")
+        .with_unit("france", "Army", "wal")
+        .with_unit("france", "Army", "yor")
+        .with_order("england", "edi", "Move", target="lvp")
+        .with_order("england", "lon", "Move", target="yor")
+        .with_order("france", "lvp", "Support", aux="wal", target="yor")
+        .with_order("france", "wal", "Move", target="yor", via_convoy=True)
+        .with_order("france", "yor", "Move", target="wal")
+        .build()
+    )
+
+    result = _datc_adjudicate_one(variant, state)
+
+    assert _datc_resolution_for(result, "lvp") == "CUT"
+    assert _datc_resolution_for(result, "edi") == "BOUNCE"
+    assert _datc_resolution_for(result, "lon") == "BOUNCE"
+    assert _datc_resolution_for(result, "wal") == "BOUNCE"
+    assert _datc_resolution_for(result, "yor") == "BOUNCE"
+
+
+def test_swap_fails_when_convoy_is_missing():
+    variant = _datc_classical_variant()
+    state = (
+        _DatcStateBuilder(variant)
+        .at_phase("Spring", 1902, "Movement")
+        .with_unit("england", "Army", "rom")
+        .with_unit("england", "Army", "tus")
+        .with_unit("england", "Fleet", "tys")
+        .with_order("england", "rom", "Move", target="tus")
+        .with_order("england", "tus", "Move", target="rom", via_convoy=True)
+        .with_order("england", "tys", "Support", aux="tus", target="rom")
+        .build()
+    )
+
+    result = _datc_adjudicate_one(variant, state)
+
+    assert _datc_resolution_for(result, "rom") == "BOUNCE"
+    assert _datc_resolution_for(result, "tus") == "BOUNCE"
+
+
 # ======================================================================
 # Convoy path-finding
 # ======================================================================
