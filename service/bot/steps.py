@@ -15,6 +15,7 @@ class Step:
     name = None
     task = None
     timeout = None
+    queue_timeout = timedelta(minutes=10)
 
     def __init__(self, factory=None):
         self.factory = factory or BotFactory()

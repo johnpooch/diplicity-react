@@ -32,4 +32,6 @@ class RunStatus:
     )
 
 
+RUN_MAX_ATTEMPTS = 3
+
 COORDINATE_TASK = "bot.coordinate"

@@ -4,7 +4,7 @@ from .steps import STEPS
 
 class Coordinator:
     def tick(self):
-        for run in Run.objects.stale_phase():
+        for run in Run.objects.stale():
             Run.objects.skip(run)
         for run in Run.objects.overdue(STEPS):
             Run.objects.time_out(run)

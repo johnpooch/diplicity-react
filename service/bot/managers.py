@@ -8,7 +8,7 @@ from draw_proposal.models import DrawProposal
 from .checks import IsPendingCheck, IsRunningCheck, IsUnfinishedCheck
 from .constants import COORDINATE_TASK
 from .listeners import LISTENERS
-from .policies import CanAddBotPolicy
+from .policies import CanAddBotPolicy, CanRetryPolicy
 from .querysets import BotQuerySet, RunQuerySet
 from .steps import STEPS
 
@@ -65,9 +65,15 @@ class RunManager(Manager.from_queryset(RunQuerySet)):
     @command(only_if=IsRunningCheck)
     def fail(self, run, error):
         run.mark_failed(error)
+        self.retry(run)
         return run
 
     @command(only_if=IsRunningCheck)
     def time_out(self, run):
         run.mark_timed_out()
+        self.retry(run)
         return run
+
+    @command(only_if=CanRetryPolicy)
+    def retry(self, run):
+        return run.retry()

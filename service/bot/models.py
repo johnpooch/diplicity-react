@@ -82,6 +82,15 @@ class Run(BaseModel):
         self.error = str(error)
         self.complete(RunStatus.FAILED)
 
+    def retry(self):
+        return type(self).objects.create(
+            step=self.step,
+            bot_id=self.bot_id,
+            member_id=self.member_id,
+            phase_id=self.phase_id,
+            draw_proposal_id=self.draw_proposal_id,
+        )
+
     def complete(self, status):
         self.status = status
         self.completed_at = timezone.now()
