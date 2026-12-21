@@ -1,0 +1,187 @@
+{
+  "src/Router.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/components/ActionList.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/components/GameCard.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/components/GameDetailLayout.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/components/HomeLayout.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/components/NationPreferenceContent.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/components/PhaseStepper.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/components/PlayerInfoContent.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/components/PlayerProfileContent.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/components/QueryErrorBoundary.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/components/WithdrawDialog.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/components/ui/role-buttons.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/hooks/useChannelMessages.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/hooks/useDraft.test.ts": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/hooks/useMessaging.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/CodeOfConduct.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/DeleteAccountInfo.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/GameDetail/ChannelCreateScreen.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/GameDetail/ChannelOptionsScreen.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/GameDetail/ChannelScreen.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/GameDetail/MemberScreen.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/GameDetail/ReportMemberScreen.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/GameDetail/VariantDetailsScreen.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/Home/Account.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/Home/CreateGame.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/Home/GameInfo.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/Home/HowRatingsWork.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/Home/Leaderboard.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/Login.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/Moderation/ModerationQueue.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/Moderation/ModerationReport.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/Register.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/Tutorial/useTutorialEngine.test.ts": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/Variants/VariantCreate.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/screens/Variants/VariantsList.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/theme/useTheme.test.ts": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  },
+  "src/utils/lazyScreen.test.tsx": {
+    "local/no-component-tests": {
+      "count": 1
+    }
+  }
+}
