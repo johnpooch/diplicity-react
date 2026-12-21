@@ -876,72 +876,72 @@ class GameManager(models.Manager):
 
             game.start(current_phase=current_phase, members=members)
 
-            self._clone_order_history(list(zip(history, phases)), members)
+            phase_states = []
+            source_orders = []
+            for source, phase in zip(history, phases):
+                source_phase_states = defaultdict(list)
+                for phase_state in source.phase_states.all():
+                    source_phase_states[phase_state.member.nation_id].append(
+                        phase_state
+                    )
+
+                nations_with_orders = phase.nations_with_possible_orders
+                for member in members:
+                    matches = source_phase_states[member.nation_id]
+                    primary = next(
+                        (ps for ps in matches if ps.has_possible_orders),
+                        matches[0] if matches else None,
+                    )
+                    phase_states.append(
+                        PhaseState(
+                            phase=phase,
+                            member=member,
+                            has_possible_orders=member.nation.name
+                            in nations_with_orders,
+                            orders_confirmed=True,
+                            eliminated=primary.eliminated if primary else False,
+                            orders_outcome=primary.orders_outcome if primary else None,
+                        )
+                    )
+                    source_orders.append(
+                        [order for ps in matches for order in ps.orders.all()]
+                    )
+
+            PhaseState.objects.bulk_create(phase_states)
+
+            order_pairs = [
+                (
+                    order,
+                    Order(
+                        phase_state=phase_state,
+                        order_type=order.order_type,
+                        source_id=order.source_id,
+                        target_id=order.target_id,
+                        aux_id=order.aux_id,
+                        unit_type=order.unit_type,
+                        named_coast_id=order.named_coast_id,
+                        is_implicit=order.is_implicit,
+                    ),
+                )
+                for phase_state, orders in zip(phase_states, source_orders)
+                for order in orders
+            ]
+            Order.objects.bulk_create([order for _, order in order_pairs])
+
+            resolutions = []
+            for source, order in order_pairs:
+                resolution = getattr(source, "resolution", None)
+                if resolution is not None:
+                    resolutions.append(
+                        OrderResolution(
+                            order=order,
+                            status=resolution.status,
+                            by_id=resolution.by_id,
+                        )
+                    )
+            OrderResolution.objects.bulk_create(resolutions)
 
         return game
-
-    def _clone_order_history(self, phase_pairs, members):
-        phase_states = []
-        source_orders = []
-        for source, phase in phase_pairs:
-            source_phase_states = defaultdict(list)
-            for phase_state in source.phase_states.all():
-                source_phase_states[phase_state.member.nation_id].append(phase_state)
-
-            nations_with_orders = phase.nations_with_possible_orders
-            for member in members:
-                matches = source_phase_states[member.nation_id]
-                primary = next(
-                    (ps for ps in matches if ps.has_possible_orders),
-                    matches[0] if matches else None,
-                )
-                phase_states.append(
-                    PhaseState(
-                        phase=phase,
-                        member=member,
-                        has_possible_orders=member.nation.name in nations_with_orders,
-                        orders_confirmed=True,
-                        eliminated=primary.eliminated if primary else False,
-                        orders_outcome=primary.orders_outcome if primary else None,
-                    )
-                )
-                source_orders.append(
-                    [order for ps in matches for order in ps.orders.all()]
-                )
-
-        PhaseState.objects.bulk_create(phase_states)
-
-        order_pairs = [
-            (
-                order,
-                Order(
-                    phase_state=phase_state,
-                    order_type=order.order_type,
-                    source_id=order.source_id,
-                    target_id=order.target_id,
-                    aux_id=order.aux_id,
-                    unit_type=order.unit_type,
-                    named_coast_id=order.named_coast_id,
-                    is_implicit=order.is_implicit,
-                ),
-            )
-            for phase_state, orders in zip(phase_states, source_orders)
-            for order in orders
-        ]
-        Order.objects.bulk_create([order for _, order in order_pairs])
-
-        resolutions = []
-        for source, order in order_pairs:
-            resolution = getattr(source, "resolution", None)
-            if resolution is not None:
-                resolutions.append(
-                    OrderResolution(
-                        order=order,
-                        status=resolution.status,
-                        by_id=resolution.by_id,
-                    )
-                )
-        OrderResolution.objects.bulk_create(resolutions)
 
 
 class Game(BaseModel):
