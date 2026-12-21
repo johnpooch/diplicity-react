@@ -3,19 +3,28 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 type StartSpan = (
   name: string,
   options: { attributes: Record<string, string> }
-) => { end: () => void; setAttribute: (key: string, value: unknown) => void; name: string };
+) => {
+  end: () => void;
+  setAttribute: (key: string, value: unknown) => void;
+  name: string;
+};
 
 const { startSpanSpy, ended, attributes, routeRef } = vi.hoisted(() => {
   const ended: string[] = [];
   const attributes: Record<string, unknown> = {};
-  const startSpanSpy = vi.fn<StartSpan>((name) => ({
+  const startSpanSpy = vi.fn<StartSpan>(name => ({
     name,
     end: () => ended.push(name),
     setAttribute: (key, value) => {
       attributes[key] = value;
     },
   }));
-  return { startSpanSpy, ended, attributes, routeRef: { current: "/" as string | undefined } };
+  return {
+    startSpanSpy,
+    ended,
+    attributes,
+    routeRef: { current: "/" as string | undefined },
+  };
 });
 
 vi.mock("@opentelemetry/api", () => ({
@@ -59,7 +68,7 @@ describe("navigationTelemetry", () => {
     vi.useFakeTimers();
     startSpanSpy.mockClear();
     ended.length = 0;
-    Object.keys(attributes).forEach((key) => delete attributes[key]);
+    Object.keys(attributes).forEach(key => delete attributes[key]);
     routeRef.current = "/";
   });
 
@@ -121,7 +130,10 @@ describe("navigationTelemetry", () => {
 
     navigate("b", "/game/:gameId/phase/:phaseId/chat");
 
-    expect(startSpanSpy).not.toHaveBeenCalledWith("game.open", expect.anything());
+    expect(startSpanSpy).not.toHaveBeenCalledWith(
+      "game.open",
+      expect.anything()
+    );
   });
 
   it("records fallback count and time on the navigation span", () => {

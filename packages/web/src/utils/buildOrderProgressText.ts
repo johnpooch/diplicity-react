@@ -17,7 +17,7 @@ function buildOrderProgressText(
   if (!source) return null;
 
   const unitsByProvince = Object.fromEntries(
-    phase.units.map((u) => [u.province.id, u])
+    phase.units.map(u => [u.province.id, u])
   );
 
   const sourceName = resolvedLabels["source"] ?? source;
@@ -33,7 +33,9 @@ function buildOrderProgressText(
   }
 
   const unit = unitsByProvince[source];
-  const sourceLabel = unit ? `${unitAbbrev(unit.type)} ${sourceName}` : sourceName;
+  const sourceLabel = unit
+    ? `${unitAbbrev(unit.type)} ${sourceName}`
+    : sourceName;
 
   if (orderType === "Hold") return `${sourceLabel} Hold`;
   if (orderType === "Disband") return `${sourceLabel} Disband`;
@@ -48,8 +50,13 @@ function buildOrderProgressText(
     if (!aux) return `${sourceLabel} Supports ...`;
     const auxUnit = unitsByProvince[aux];
     const auxName = resolvedLabels["aux"] ?? aux;
-    const auxLabel = auxUnit ? `${unitAbbrev(auxUnit.type)} ${auxName}` : auxName;
-    if (!target) return isComplete ? `${sourceLabel} Supports ${auxLabel}` : `${sourceLabel} Supports ${auxLabel} ...`;
+    const auxLabel = auxUnit
+      ? `${unitAbbrev(auxUnit.type)} ${auxName}`
+      : auxName;
+    if (!target)
+      return isComplete
+        ? `${sourceLabel} Supports ${auxLabel}`
+        : `${sourceLabel} Supports ${auxLabel} ...`;
     return `${sourceLabel} Supports ${auxLabel} to ${resolvedLabels["target"] ?? target}`;
   }
 
@@ -57,7 +64,9 @@ function buildOrderProgressText(
     if (!aux) return `${sourceLabel} Convoys ...`;
     const auxUnit = unitsByProvince[aux];
     const auxName = resolvedLabels["aux"] ?? aux;
-    const auxLabel = auxUnit ? `${unitAbbrev(auxUnit.type)} ${auxName}` : auxName;
+    const auxLabel = auxUnit
+      ? `${unitAbbrev(auxUnit.type)} ${auxName}`
+      : auxName;
     if (!target) return `${sourceLabel} Convoys ${auxLabel} to ...`;
     return `${sourceLabel} Convoys ${auxLabel} to ${resolvedLabels["target"] ?? target}`;
   }

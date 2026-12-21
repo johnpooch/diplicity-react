@@ -29,7 +29,11 @@ const NationFlag: React.FC<NationFlagProps> = ({
       <img
         src={flagUrl}
         alt={alt ?? ""}
-        className={cn("rounded-full object-cover", sizeClasses[size], className)}
+        className={cn(
+          "rounded-full object-cover",
+          sizeClasses[size],
+          className
+        )}
         style={color ? { boxShadow: `0 0 0 1px ${color}`, ...style } : style}
       />
     );
@@ -71,7 +75,7 @@ const findNationFlagUrl = (
   nationName: string | null | undefined
 ): string | null => {
   if (!nationName) return null;
-  return nations.find((n) => n.name === nationName)?.flagUrl ?? null;
+  return nations.find(n => n.name === nationName)?.flagUrl ?? null;
 };
 
 const findNationColor = (
@@ -79,7 +83,7 @@ const findNationColor = (
   nationName: string | null | undefined
 ): string | null => {
   if (!nationName) return null;
-  return nations.find((n) => n.name === nationName)?.color ?? null;
+  return nations.find(n => n.name === nationName)?.color ?? null;
 };
 
 export { NationFlag, findNationFlagUrl, findNationColor, getContrastColor };

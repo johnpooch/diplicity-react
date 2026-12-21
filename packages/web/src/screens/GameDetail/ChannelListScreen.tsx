@@ -138,7 +138,9 @@ const ChannelListScreen: React.FC = () => {
             )}
             {game.canCreateChannel && (
               <PrimaryButton className="w-full" asChild>
-                <Link to={`/game/${gameId}/phase/${phaseId}/chat/channel/create`}>
+                <Link
+                  to={`/game/${gameId}/phase/${phaseId}/chat/channel/create`}
+                >
                   <MessageSquarePlus />
                   Create Channel
                 </Link>
@@ -152,12 +154,20 @@ const ChannelListScreen: React.FC = () => {
 };
 
 const ChannelListScreenSuspense: React.FC = () => {
-  const { gameId, phaseId } = useRequiredParams<{ gameId: string; phaseId: string }>();
+  const { gameId, phaseId } = useRequiredParams<{
+    gameId: string;
+    phaseId: string;
+  }>();
   const [searchParams] = useSearchParams();
   const channelId = searchParams.get("channelId");
 
   if (channelId) {
-    return <Navigate to={`/game/${gameId}/phase/${phaseId}/chat/channel/${channelId}`} replace />;
+    return (
+      <Navigate
+        to={`/game/${gameId}/phase/${phaseId}/chat/channel/${channelId}`}
+        replace
+      />
+    );
   }
 
   return (

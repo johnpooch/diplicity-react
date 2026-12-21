@@ -29,12 +29,17 @@ const median = (xs: number[]): number => {
 const percentile = (xs: number[], p: number): number => {
   if (xs.length === 0) return 0;
   const sorted = [...xs].sort((a, b) => a - b);
-  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));
+  const idx = Math.min(
+    sorted.length - 1,
+    Math.max(0, Math.ceil((p / 100) * sorted.length) - 1)
+  );
   return sorted[idx];
 };
 
 const frameStats = (frameMs: number[]): FrameStats => {
-  const dropped = frameMs.filter((d) => d > DROPPED_THRESHOLD * FRAME_BUDGET_MS).length;
+  const dropped = frameMs.filter(
+    d => d > DROPPED_THRESHOLD * FRAME_BUDGET_MS
+  ).length;
   const total = frameMs.reduce((a, b) => a + b, 0);
   return {
     medianFrameMs: median(frameMs),
@@ -111,14 +116,19 @@ const recordRasterFailure = (params: {
       "map.variant_id": params.variantId,
       "map.implementation": params.implementation ?? "svg",
       "map.error_message":
-        params.error instanceof Error ? params.error.message : String(params.error),
+        params.error instanceof Error
+          ? params.error.message
+          : String(params.error),
       ...deviceContext(),
     },
   });
   span.end();
 };
 
-const recordDsvgFailure = (params: { svgUrl: string; error: unknown }): void => {
+const recordDsvgFailure = (params: {
+  svgUrl: string;
+  error: unknown;
+}): void => {
   const errorMessage =
     params.error instanceof Error ? params.error.message : String(params.error);
   const httpStatus = isAxiosError(params.error)

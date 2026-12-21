@@ -35,7 +35,7 @@ initializeObservability();
 reportWebVitals();
 initializeSentry();
 
-window.addEventListener("vite:preloadError", (event) => {
+window.addEventListener("vite:preloadError", event => {
   event.preventDefault();
   recordStaleChunkReload("preload_error");
   reloadForStaleChunk();

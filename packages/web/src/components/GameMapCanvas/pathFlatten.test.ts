@@ -52,7 +52,9 @@ describe("flattenPath", () => {
 
   it("mirrors the previous cubic control point for a smooth cubic", () => {
     const smooth = flattenPath("M 0 0 C 0 10 10 10 10 0 S 20 -10 20 0");
-    const explicit = flattenPath("M 0 0 C 0 10 10 10 10 0 C 10 -10 20 -10 20 0");
+    const explicit = flattenPath(
+      "M 0 0 C 0 10 10 10 10 0 C 10 -10 20 -10 20 0"
+    );
     expect(smooth[0]).toEqual(explicit[0]);
   });
 
@@ -64,15 +66,17 @@ describe("flattenPath", () => {
   });
 
   it("keeps later relative segments in place after a smooth cubic", () => {
-    const rings = flattenPath("m 0 0 c 20 -40 60 -40 80 0 s 60 40 80 0 l 0 60 l -160 0 z");
-    const xs = rings[0].map((point) => point.x);
+    const rings = flattenPath(
+      "m 0 0 c 20 -40 60 -40 80 0 s 60 40 80 0 l 0 60 l -160 0 z"
+    );
+    const xs = rings[0].map(point => point.x);
     expect(Math.min(...xs)).toBeCloseTo(0);
     expect(Math.max(...xs)).toBeCloseTo(160);
   });
 
   it("samples a quadratic and mirrors it for a smooth quadratic", () => {
     const rings = flattenPath("M 0 0 Q 10 20 20 0 T 40 0");
-    const ys = rings[0].map((point) => point.y);
+    const ys = rings[0].map(point => point.y);
     expect(Math.max(...ys)).toBeCloseTo(10);
     expect(Math.min(...ys)).toBeCloseTo(-10);
     const end = rings[0][rings[0].length - 1];
@@ -82,7 +86,7 @@ describe("flattenPath", () => {
 
   it("samples an elliptical arc along its sweep", () => {
     const rings = flattenPath("M 0 0 A 10 10 0 0 1 20 0");
-    const ys = rings[0].map((point) => point.y);
+    const ys = rings[0].map(point => point.y);
     expect(Math.min(...ys)).toBeCloseTo(-10);
     expect(Math.max(...ys)).toBeCloseTo(0);
     const end = rings[0][rings[0].length - 1];
@@ -91,7 +95,7 @@ describe("flattenPath", () => {
 
   it("sweeps an arc the other way when the sweep flag is clear", () => {
     const rings = flattenPath("M 0 0 A 10 10 0 0 0 20 0");
-    const ys = rings[0].map((point) => point.y);
+    const ys = rings[0].map(point => point.y);
     expect(Math.max(...ys)).toBeCloseTo(10);
   });
 

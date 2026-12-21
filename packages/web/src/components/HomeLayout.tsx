@@ -104,10 +104,7 @@ const HomeLayout: React.FC<HomeLayoutProps> = ({ children, className }) => {
   return (
     <SidebarProvider>
       <SafeAreaView
-        className={cn(
-          "flex flex-col h-dvh w-full overflow-hidden",
-          className
-        )}
+        className={cn("flex flex-col h-dvh w-full overflow-hidden", className)}
       >
         <OfflineBanner />
         <div className="flex items-stretch flex-1 min-h-0 w-full">
@@ -159,8 +156,6 @@ const HomeLayout: React.FC<HomeLayoutProps> = ({ children, className }) => {
               </div>
             </div>
           </SidebarInset>
-
-
         </div>
 
         {/* Bottom Navigation */}

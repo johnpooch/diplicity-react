@@ -16,7 +16,7 @@ describe("buildProvinceRings", () => {
     ]);
     const rings = buildProvinceRings(paths, 1);
     expect(rings).toHaveLength(2);
-    expect(rings.every((ring) => ring.id === "isl")).toBe(true);
+    expect(rings.every(ring => ring.id === "isl")).toBe(true);
   });
 
   it("drops rings that collapse below a triangle after decimation", () => {

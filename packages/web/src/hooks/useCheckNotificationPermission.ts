@@ -1,6 +1,9 @@
 import { useCallback } from "react";
 import { toast } from "sonner";
-import { useDevicesCreate, getDevicesListQueryKey } from "@/api/generated/endpoints";
+import {
+  useDevicesCreate,
+  getDevicesListQueryKey,
+} from "@/api/generated/endpoints";
 import { useQueryClient } from "@tanstack/react-query";
 import { checkPermission } from "@/messaging-native";
 import { isNativePlatform } from "@/utils/platform";
@@ -16,16 +19,25 @@ const useCheckNotificationPermission = () => {
   return useCallback(async () => {
     if (isNativePlatform()) {
       const permission = await checkPermission();
-      if (permission === "denied") { toast.warning(DENIED_MESSAGE); return; }
+      if (permission === "denied") {
+        toast.warning(DENIED_MESSAGE);
+        return;
+      }
       if (permission !== "prompt") return;
     } else {
       if (!("Notification" in window)) return;
-      if (Notification.permission === "denied") { toast.warning(DENIED_MESSAGE); return; }
+      if (Notification.permission === "denied") {
+        toast.warning(DENIED_MESSAGE);
+        return;
+      }
       if (Notification.permission !== "default") return;
     }
 
     const result = await requestNotificationPermission();
-    if (!result) { toast.warning(DENIED_MESSAGE); return; }
+    if (!result) {
+      toast.warning(DENIED_MESSAGE);
+      return;
+    }
 
     await createDeviceMutation.mutateAsync({
       data: { type: result.type, registrationId: result.token, active: true },

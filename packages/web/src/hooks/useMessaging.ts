@@ -46,7 +46,9 @@ const useMessaging = (): MessagingState => {
   const native = isNativePlatform();
   const deviceType = native ? getNativeDeviceType() : "web";
 
-  const devices = Array.isArray(devicesListQuery.data) ? devicesListQuery.data : [];
+  const devices = Array.isArray(devicesListQuery.data)
+    ? devicesListQuery.data
+    : [];
   const devicesRef = useRef(devices);
   devicesRef.current = devices;
 
@@ -62,22 +64,29 @@ const useMessaging = (): MessagingState => {
   // so enabled and disableMessaging are scoped to this browser session's token
   useEffect(() => {
     if (native) return;
-    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    if (!("Notification" in window) || Notification.permission !== "granted")
+      return;
     registerServiceWorker().then(() => {
-      getWebToken().then(t => { if (t) setWebToken(t); });
+      getWebToken().then(t => {
+        if (t) setWebToken(t);
+      });
     });
   }, [native]);
 
   // Token refresh listener (native only) — re-register if notifications are active
   useEffect(() => {
     if (!native) return;
-    const listener = addTokenRefreshListener(async (newToken) => {
+    const listener = addTokenRefreshListener(async newToken => {
       const activeDevice = devicesRef.current.find(
         d => d.active && d.type === getNativeDeviceType()
       );
       if (activeDevice) {
         await createDeviceMutation.mutateAsync({
-          data: { type: getNativeDeviceType(), registrationId: newToken, active: true },
+          data: {
+            type: getNativeDeviceType(),
+            registrationId: newToken,
+            active: true,
+          },
         });
         queryClient.invalidateQueries({ queryKey: getDevicesListQueryKey() });
       }
@@ -125,8 +134,14 @@ const useMessaging = (): MessagingState => {
     try {
       setError(null);
 
-      if (!native && "Notification" in window && Notification.permission === "denied") {
-        setError("Notifications are blocked. Please enable them in your browser settings.");
+      if (
+        !native &&
+        "Notification" in window &&
+        Notification.permission === "denied"
+      ) {
+        setError(
+          "Notifications are blocked. Please enable them in your browser settings."
+        );
         return;
       }
 
@@ -167,7 +182,11 @@ const useMessaging = (): MessagingState => {
         : devices.find(d => d.active && d.registrationId === webToken);
       if (activeDevice) {
         await createDeviceMutation.mutateAsync({
-          data: { registrationId: activeDevice.registrationId, type: deviceType, active: false },
+          data: {
+            registrationId: activeDevice.registrationId,
+            type: deviceType,
+            active: false,
+          },
         });
         queryClient.invalidateQueries({ queryKey: getDevicesListQueryKey() });
         if (!native) setWebToken(undefined);
@@ -179,13 +198,21 @@ const useMessaging = (): MessagingState => {
 
   const enabled = native
     ? Boolean(devices.some(d => d.active && d.type === deviceType))
-    : Boolean(webToken && devices.some(d => d.active && d.registrationId === webToken));
+    : Boolean(
+        webToken && devices.some(d => d.active && d.registrationId === webToken)
+      );
 
   const permissionDenied = native
     ? nativePermissionDenied
     : "Notification" in window && Notification.permission === "denied";
 
-  return { enabled, permissionDenied, error, disableMessaging, enableMessaging };
+  return {
+    enabled,
+    permissionDenied,
+    error,
+    disableMessaging,
+    enableMessaging,
+  };
 };
 
 export { useMessaging };

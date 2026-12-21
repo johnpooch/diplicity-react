@@ -102,11 +102,10 @@ const GameMap: React.FC = () => {
     query: { enabled: canEnterOrders },
   });
 
-  const publishedVariant = variants?.find((v) => v.id === game?.variantId);
-  const { data: fetchedVariant } = useVariantsRetrieve(
-    game?.variantId ?? "",
-    { query: { enabled: !!game?.variantId && !publishedVariant } }
-  );
+  const publishedVariant = variants?.find(v => v.id === game?.variantId);
+  const { data: fetchedVariant } = useVariantsRetrieve(game?.variantId ?? "", {
+    query: { enabled: !!game?.variantId && !publishedVariant },
+  });
 
   const isDesktopWeb = useIsDesktopWeb();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -134,8 +133,8 @@ const GameMap: React.FC = () => {
   const civilDisorderNations = useMemo(
     () =>
       (game?.members ?? [])
-        .filter((m) => (m.civilDisorder || m.withdrawn) && !m.kicked && m.nation)
-        .map((m) => m.nation as string),
+        .filter(m => (m.civilDisorder || m.withdrawn) && !m.kicked && m.nation)
+        .map(m => m.nation as string),
     [game?.members]
   );
 
@@ -143,16 +142,14 @@ const GameMap: React.FC = () => {
 
   const provinceNameMap = useMemo(
     () =>
-      Object.fromEntries(
-        (variant?.provinces ?? []).map((p) => [p.id, p.name])
-      ),
+      Object.fromEntries((variant?.provinces ?? []).map(p => [p.id, p.name])),
     [variant?.provinces]
   );
 
   const highlightedIds = useMemo(() => {
     if (!isWizardActive) return [];
     if (wizard.nextField === "target" || wizard.nextField === "aux") {
-      return wizard.choices.map((c) => c.id);
+      return wizard.choices.map(c => c.id);
     }
     return [];
   }, [isWizardActive, wizard.nextField, wizard.choices]);
@@ -174,11 +171,11 @@ const GameMap: React.FC = () => {
         gameId,
         data: { selected: wizard.selectedArray },
       })
-      .then((order) => {
+      .then(order => {
         queryClient.setQueryData<Order[]>(
           getGameOrdersListQueryKey(gameId, selectedPhase),
-          (old) => [
-            ...(old ?? []).filter((o) => o.source.id !== order.source.id),
+          old => [
+            ...(old ?? []).filter(o => o.source.id !== order.source.id),
             order,
           ]
         );
@@ -209,7 +206,7 @@ const GameMap: React.FC = () => {
   };
 
   const hasOrder = (province: string) =>
-    (orders ?? []).some((o) => o.source.id === province);
+    (orders ?? []).some(o => o.source.id === province);
 
   const handleClearOrder = async (source: string) => {
     wizard.reset();
@@ -219,7 +216,7 @@ const GameMap: React.FC = () => {
       await deleteOrderMutation.mutateAsync({ gameId, sourceId: source });
       queryClient.setQueryData<Order[]>(
         getGameOrdersListQueryKey(gameId, selectedPhase),
-        (old) => (old ?? []).filter((o) => o.source.id !== source)
+        old => (old ?? []).filter(o => o.source.id !== source)
       );
       refreshOrders(queryClient, gameId, selectedPhase);
     } catch {
@@ -239,9 +236,9 @@ const GameMap: React.FC = () => {
 
     if (wizard.nextField === "source") {
       if (!renderableProvinces.includes(province)) return;
-      if (!wizard.choices.some((c) => c.id === province)) {
+      if (!wizard.choices.some(c => c.id === province)) {
         if (!phase) return;
-        const unit = phase.units.find((u) => u.province.id === province);
+        const unit = phase.units.find(u => u.province.id === province);
         if (unit && !game?.sandbox) {
           banner.show(
             `${unitAbbrev(unit.type)} ${unit.province.name} (${unit.nation.name})`
@@ -252,7 +249,7 @@ const GameMap: React.FC = () => {
         return;
       }
       const sourceOptionCount = orderOptions.filter(
-        (o) => o.source?.id === province
+        o => o.source?.id === province
       ).length;
       if (sourceOptionCount === 1 && hasOrder(province)) {
         handleClearOrder(province);
@@ -260,11 +257,8 @@ const GameMap: React.FC = () => {
       }
       captureMenuPosition(position);
       wizard.select(province);
-    } else if (
-      wizard.nextField === "target" ||
-      wizard.nextField === "aux"
-    ) {
-      if (wizard.choices.some((c) => c.id === province)) {
+    } else if (wizard.nextField === "target" || wizard.nextField === "aux") {
+      if (wizard.choices.some(c => c.id === province)) {
         wizard.select(province);
       } else {
         handleCancelOrder();
@@ -340,7 +334,7 @@ const GameMap: React.FC = () => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const orderTypeId = keyToOrderType[event.key.toUpperCase()];
       if (!orderTypeId) return;
-      const match = wizard.choices.find((c) => c.id === orderTypeId);
+      const match = wizard.choices.find(c => c.id === orderTypeId);
       if (match) {
         wizard.select(match.id);
       }
@@ -351,13 +345,13 @@ const GameMap: React.FC = () => {
   }, [showMenu, isDesktopWeb, wizard]);
 
   const visibleOrders = clearingSource
-    ? (orders ?? []).filter((o) => o.source.id !== clearingSource)
+    ? (orders ?? []).filter(o => o.source.id !== clearingSource)
     : orders;
 
   const displayOrders = pendingOrder
     ? [
         ...(visibleOrders ?? []).filter(
-          (o) => o.source.id !== pendingOrder.source.id
+          o => o.source.id !== pendingOrder.source.id
         ),
         pendingOrder,
       ]
@@ -399,7 +393,7 @@ const GameMap: React.FC = () => {
             container={containerRef.current}
             onClose={handleCancelOrder}
           >
-            {wizard.choices.map((c) => (
+            {wizard.choices.map(c => (
               <FloatingMenuItem
                 key={c.id}
                 onClick={() => handleSelectOrderOption(c.id)}

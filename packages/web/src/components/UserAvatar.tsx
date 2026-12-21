@@ -20,9 +20,7 @@ const UserAvatarContent: React.FC = () => {
     >
       <Avatar className="size-8">
         <AvatarImage src={userProfile?.picture ?? undefined} />
-        <AvatarFallback>
-          {userProfile?.name?.[0]?.toUpperCase()}
-        </AvatarFallback>
+        <AvatarFallback>{userProfile?.name?.[0]?.toUpperCase()}</AvatarFallback>
       </Avatar>
     </button>
   );

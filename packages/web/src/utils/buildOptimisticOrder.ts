@@ -22,7 +22,7 @@ function buildOptimisticOrder(
   const findProvince = (id: string | undefined): Province | null => {
     if (!id) return null;
     const slim: VariantProvince | undefined = variant.provinces.find(
-      (p) => p.id === id
+      p => p.id === id
     );
     return slim ? (slim as unknown as Province) : null;
   };
@@ -30,10 +30,10 @@ function buildOptimisticOrder(
   const source = findProvince(sourceId);
   if (!source) return null;
 
-  const unit = phase.units.find((u) => u.province.id === sourceId);
+  const unit = phase.units.find(u => u.province.id === sourceId);
   const nation =
     unit?.nation ??
-    phase.supplyCenters.find((sc) => sc.province.id === sourceId)?.nation;
+    phase.supplyCenters.find(sc => sc.province.id === sourceId)?.nation;
   if (!nation) return null;
 
   const target = findProvince(resolvedSelections["target"]) ?? source;

@@ -37,7 +37,9 @@ export const NationAssignmentContent: React.FC = () => {
     ? variant.nations.filter(n => !n.nonPlayable)
     : [];
 
-  const nationIdByName = new Map(playableNations.map(n => [n.name, n.nationId]));
+  const nationIdByName = new Map(
+    playableNations.map(n => [n.name, n.nationId])
+  );
 
   const pinnedNationId = (member: Member) =>
     member.nation ? nationIdByName.get(member.nation) : undefined;
@@ -68,8 +70,7 @@ export const NationAssignmentContent: React.FC = () => {
     <>
       <p className="text-sm text-muted-foreground">
         Assigned nations are kept when the game starts. Players without an
-        assignment get a nation based on their preferences when the game
-        starts.
+        assignment get a nation based on their preferences when the game starts.
       </p>
 
       <ScreenCard>

@@ -1,7 +1,4 @@
-import type {
-  Nation,
-  Order,
-} from "../../api/generated/endpoints";
+import type { Nation, Order } from "../../api/generated/endpoints";
 import type { OrderState, RenderState, UnitState } from "./mapRenderer";
 
 type PhaseForRender = {
@@ -50,7 +47,7 @@ export const toRenderState = (
 
   const cdNations = new Set(civilDisorderNations);
 
-  const units: UnitState[] = phase.units.map((unit) => ({
+  const units: UnitState[] = phase.units.map(unit => ({
     province: unit.province.id,
     nation: unit.nation.name,
     type: unit.type as "Army" | "Fleet",
@@ -58,7 +55,7 @@ export const toRenderState = (
     civilDisorder: cdNations.has(unit.nation.name),
   }));
 
-  const supplyCenters = phase.supplyCenters.map((sc) => ({
+  const supplyCenters = phase.supplyCenters.map(sc => ({
     province: sc.province.id,
     nation: sc.nation.name,
   }));
@@ -66,13 +63,17 @@ export const toRenderState = (
   const nonScProvinceColors: Record<string, string> = {};
   const rawPN = phase.provinceNations;
   const pnMap: Record<string, string> =
-    typeof rawPN === "string" ? (rawPN ? JSON.parse(rawPN) : {}) : (rawPN ?? {});
+    typeof rawPN === "string"
+      ? rawPN
+        ? JSON.parse(rawPN)
+        : {}
+      : (rawPN ?? {});
   for (const [provinceId, nationName] of Object.entries(pnMap)) {
     const color = nationColors[nationName];
     if (color) nonScProvinceColors[provinceId] = color;
   }
 
-  const orderStates: OrderState[] = orders.map((order) => {
+  const orderStates: OrderState[] = orders.map(order => {
     const target = orderTargetId(order);
     const isSupportHold =
       order.orderType === "Support" &&

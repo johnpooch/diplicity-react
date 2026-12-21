@@ -39,10 +39,7 @@ import {
 } from "@/api/generated/endpoints";
 import { GameDetailAppBar } from "./AppBar";
 import { ChannelAvatar } from "./ChannelAvatar";
-import {
-  getChannelDisplayName,
-  getChannelMemberNations,
-} from "./channelUtils";
+import { getChannelDisplayName, getChannelMemberNations } from "./channelUtils";
 
 const ChannelOptionsScreen: React.FC = () => {
   const { gameId, phaseId, channelId } = useRequiredParams<{
@@ -142,10 +139,7 @@ const ChannelOptionsScreen: React.FC = () => {
           <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-6">
             <div className="flex flex-col items-center gap-3 text-center">
               {channel.private ? (
-                <ChannelAvatar
-                  size={96}
-                  nations={channelMembers}
-                />
+                <ChannelAvatar size={96} nations={channelMembers} />
               ) : (
                 <div className="flex size-24 items-center justify-center rounded-full bg-muted ring-4 ring-border">
                   <Megaphone className="size-10 text-muted-foreground" />
@@ -176,9 +170,7 @@ const ChannelOptionsScreen: React.FC = () => {
                         disabled={muteMutation.isPending}
                       >
                         <Bell />
-                        <span className="flex-1">
-                          Unmute notifications
-                        </span>
+                        <span className="flex-1">Unmute notifications</span>
                       </RowActionButton>
                     ) : (
                       <RowActionButton
@@ -186,9 +178,7 @@ const ChannelOptionsScreen: React.FC = () => {
                         disabled={muteMutation.isPending}
                       >
                         <BellOff />
-                        <span className="flex-1">
-                          Mute notifications
-                        </span>
+                        <span className="flex-1">Mute notifications</span>
                       </RowActionButton>
                     ))}
                   {channel.canLeave && (

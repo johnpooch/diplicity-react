@@ -45,7 +45,7 @@ const permutations = <T>(items: T[]): T[][] => {
     return [items];
   }
   return items.flatMap((item, i) =>
-    permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [
+    permutations([...items.slice(0, i), ...items.slice(i + 1)]).map(rest => [
       item,
       ...rest,
     ])
@@ -124,11 +124,11 @@ export const buildConvoyRoute = (
 ): ConvoyRoute => {
   const ordered = shortestWaypointOrder(
     fleets,
-    (fleet) => fleet.point,
+    fleet => fleet.point,
     source,
     destination
   );
-  const waypoints = [source, ...ordered.map((fleet) => fleet.point), destination];
+  const waypoints = [source, ...ordered.map(fleet => fleet.point), destination];
   const attachments = new Map<string, Point>();
   ordered.forEach((fleet, index) => {
     attachments.set(fleet.id, bSplineAttachmentPoint(waypoints, index + 1));

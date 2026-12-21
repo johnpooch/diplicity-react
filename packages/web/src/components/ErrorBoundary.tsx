@@ -29,15 +29,17 @@ export const ErrorFallbackUI: React.FC<ErrorFallbackUIProps> = ({ error }) => {
         <DiplicityLogo />
         <h1 className="text-2xl font-bold">Something went wrong</h1>
         <p className="text-muted-foreground">
-          We've been notified of the issue and are working to fix it.
-          Please try refreshing the page or returning to the home screen.
+          We've been notified of the issue and are working to fix it. Please try
+          refreshing the page or returning to the home screen.
         </p>
         {import.meta.env.MODE === "development" && (
           <div className="mt-2 p-4 bg-destructive/20 rounded text-left w-full">
-            <pre className="text-xs whitespace-pre-wrap">{error.toString()}</pre>
+            <pre className="text-xs whitespace-pre-wrap">
+              {error.toString()}
+            </pre>
           </div>
         )}
-        <SecondaryButton onClick={() => window.location.href = "/"}>
+        <SecondaryButton onClick={() => (window.location.href = "/")}>
           Go Home
         </SecondaryButton>
       </SafeAreaView>
@@ -72,10 +74,12 @@ const ErrorFallback: React.FC<ErrorFallbackProps> = ({ error }) => {
   return <ErrorFallbackUI error={errorObject} />;
 };
 
-export const ErrorBoundary: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const ErrorBoundary: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
   return (
     <Sentry.ErrorBoundary
-      fallback={(props) => <ErrorFallback {...props} />}
+      fallback={props => <ErrorFallback {...props} />}
       showDialog={false}
     >
       {children}

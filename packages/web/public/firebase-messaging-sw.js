@@ -18,13 +18,13 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
-self.addEventListener("notificationclick", (event) => {
+self.addEventListener("notificationclick", event => {
   event.notification.close();
   const link = event.notification.data?.FCM_MSG?.data?.link;
   event.waitUntil(
     clients
       .matchAll({ type: "window", includeUncontrolled: true })
-      .then((windowClients) => {
+      .then(windowClients => {
         for (const client of windowClients) {
           if ("focus" in client) {
             if (link) client.postMessage({ type: "NOTIFICATION_CLICK", link });

@@ -75,9 +75,7 @@ export const GameInfoContent: React.FC<GameInfoContentProps> = ({
       label: "Created",
       value: formatTimeAgo(game.createdAt),
     },
-    ...(game.private
-      ? [{ key: "private", icon: Lock, label: "Private" }]
-      : []),
+    ...(game.private ? [{ key: "private", icon: Lock, label: "Private" }] : []),
     ...(game.pressType === "no_press"
       ? [
           {

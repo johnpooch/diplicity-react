@@ -92,20 +92,26 @@ describe("DiplicityMap province fills", () => {
   });
 
   test("fills and strokes a selected non-supply-centre province", () => {
-    const svg = new DiplicityMap(parseDsvg(TOY_DSVG)).render({ selected: ["beta"] });
+    const svg = new DiplicityMap(parseDsvg(TOY_DSVG)).render({
+      selected: ["beta"],
+    });
     expect(svg).toContain('fill="rgba(255, 255, 255, 0.8)"');
     expect(svg).toContain('stroke="white"');
   });
 
   test("draws highlighted provinces with stripes, a pulse and the pattern", () => {
-    const svg = new DiplicityMap(parseDsvg(TOY_DSVG)).render({ highlighted: ["gamma"] });
+    const svg = new DiplicityMap(parseDsvg(TOY_DSVG)).render({
+      highlighted: ["gamma"],
+    });
     expect(svg).toContain('id="highlightedStripes"');
     expect(svg).toContain('fill="url(#highlightedStripes)"');
     expect(svg).toContain("<animate");
   });
 
   test("omits provinces with nothing to draw", () => {
-    const svg = new DiplicityMap(parseDsvg(TOY_DSVG)).render({ selected: ["beta"] });
+    const svg = new DiplicityMap(parseDsvg(TOY_DSVG)).render({
+      selected: ["beta"],
+    });
     const { provincePaths } = parseDsvg(TOY_DSVG);
     expect(svg).not.toContain(`d="${provincePaths.get("alpha")}"`);
     expect(svg).toContain(`d="${provincePaths.get("beta")}"`);
@@ -121,7 +127,9 @@ describe("DiplicityMap province fills", () => {
   });
 
   test("fills and strokes a selected named coast", () => {
-    const svg = new DiplicityMap(parseDsvg(TOY_DSVG)).render({ selected: ["alpha/nc"] });
+    const svg = new DiplicityMap(parseDsvg(TOY_DSVG)).render({
+      selected: ["alpha/nc"],
+    });
     const { namedCoastPaths } = parseDsvg(TOY_DSVG);
     expect(svg).toContain(
       `d="${namedCoastPaths.get("alpha/nc")}" fill="rgba(255, 255, 255, 0.8)"`
@@ -207,7 +215,12 @@ describe("DiplicityMap units", () => {
     const svg = new DiplicityMap(parseDsvg(TOY_DSVG)).render({
       nationColors: { France: "#3b9c3b" },
       units: [
-        { province: "beta", nation: "France", type: "Fleet", civilDisorder: true },
+        {
+          province: "beta",
+          nation: "France",
+          type: "Fleet",
+          civilDisorder: true,
+        },
       ],
     });
     expect(svg).toContain('data-civil-disorder="true"');
@@ -217,7 +230,12 @@ describe("DiplicityMap units", () => {
     const svg = new DiplicityMap(parseDsvg(TOY_DSVG)).render({
       nationColors: { France: "#3b9c3b" },
       units: [
-        { province: "beta", nation: "France", type: "Fleet", civilDisorder: false },
+        {
+          province: "beta",
+          nation: "France",
+          type: "Fleet",
+          civilDisorder: false,
+        },
       ],
     });
     expect(svg).not.toContain('data-civil-disorder="true"');
@@ -231,7 +249,9 @@ describe("DiplicityMap units", () => {
         { province: "alpha", nation: "England", type: "Army" },
       ],
     });
-    expect(svg.indexOf('cx="150" cy="130"')).toBeLessThan(svg.indexOf('cx="308"'));
+    expect(svg.indexOf('cx="150" cy="130"')).toBeLessThan(
+      svg.indexOf('cx="308"')
+    );
   });
 
   test("throws when a unit's nation has no colour", () => {
@@ -254,7 +274,9 @@ describe("DiplicityMap orders", () => {
 
   test("adds a failure cross to a failed Hold only", () => {
     const failed = new DiplicityMap(parseDsvg(TOY_DSVG)).render({
-      orders: [{ type: "Hold", nation: "England", source: "alpha", failed: true }],
+      orders: [
+        { type: "Hold", nation: "England", source: "alpha", failed: true },
+      ],
     });
     const succeeded = new DiplicityMap(parseDsvg(TOY_DSVG)).render({
       orders: [{ type: "Hold", nation: "England", source: "alpha" }],
@@ -472,7 +494,9 @@ describe("DiplicityMap unit scaling", () => {
 
   test("scales a failed order's cross-out stroke width", () => {
     const svg = new DiplicityMap(parseDsvg(TOY_DSVG), 2).render({
-      orders: [{ type: "Hold", nation: "England", source: "alpha", failed: true }],
+      orders: [
+        { type: "Hold", nation: "England", source: "alpha", failed: true },
+      ],
     });
     expect(svg).toContain('stroke="black" stroke-width="14"');
   });
@@ -481,7 +505,12 @@ describe("DiplicityMap unit scaling", () => {
     const svg = new DiplicityMap(parseDsvg(TOY_DSVG), 2).render({
       nationColors: { France: "#3b9c3b" },
       units: [
-        { province: "beta", nation: "France", type: "Fleet", civilDisorder: true },
+        {
+          province: "beta",
+          nation: "France",
+          type: "Fleet",
+          civilDisorder: true,
+        },
       ],
     });
     expect(svg).toContain('stroke="black" stroke-width="3"/>');
@@ -517,7 +546,9 @@ describe("DiplicityMap unit scaling", () => {
   });
 
   test("does not scale the selected province's stroke width", () => {
-    const svg = new DiplicityMap(parseDsvg(TOY_DSVG), 3).render({ selected: ["beta"] });
+    const svg = new DiplicityMap(parseDsvg(TOY_DSVG), 3).render({
+      selected: ["beta"],
+    });
     expect(svg).toContain('stroke-width="5"');
   });
 
@@ -525,13 +556,19 @@ describe("DiplicityMap unit scaling", () => {
     const opts: RenderState = {
       nationColors: { England: "#1b4f9c" },
       orders: [
-        { type: "Support", nation: "England", source: "alpha", aux: "beta", target: "beta" },
+        {
+          type: "Support",
+          nation: "England",
+          source: "alpha",
+          aux: "beta",
+          target: "beta",
+        },
       ],
     };
     const octRadius = (svg: string): number => {
       const pts = (svg.match(/<polygon points="([^"]+)"/)?.[1] ?? "")
         .split(" ")
-        .map((p) => p.split(",").map(Number));
+        .map(p => p.split(",").map(Number));
       const cx = pts.reduce((sum, p) => sum + p[0], 0) / pts.length;
       const cy = pts.reduce((sum, p) => sum + p[1], 0) / pts.length;
       return Math.hypot(pts[0][0] - cx, pts[0][1] - cy);
@@ -546,23 +583,41 @@ describe("DiplicityMap unit scaling", () => {
     const opts: RenderState = {
       nationColors: { England: "#1b4f9c" },
       orders: [
-        { type: "Convoy", nation: "England", source: "beta", aux: "alpha", target: "gamma" },
+        {
+          type: "Convoy",
+          nation: "England",
+          source: "beta",
+          aux: "alpha",
+          target: "gamma",
+        },
       ],
     };
-    expect(new DiplicityMap(parseDsvg(CONVOY_DSVG), 1).render(opts)).toContain('r="5" fill="white"');
-    expect(new DiplicityMap(parseDsvg(CONVOY_DSVG), 2).render(opts)).toContain('r="10" fill="white"');
+    expect(new DiplicityMap(parseDsvg(CONVOY_DSVG), 1).render(opts)).toContain(
+      'r="5" fill="white"'
+    );
+    expect(new DiplicityMap(parseDsvg(CONVOY_DSVG), 2).render(opts)).toContain(
+      'r="10" fill="white"'
+    );
   });
 
   test("scales the convoy wave amplitude with unit scale", () => {
     const opts: RenderState = {
       nationColors: { England: "#1b4f9c" },
       orders: [
-        { type: "Convoy", nation: "England", source: "beta", aux: "alpha", target: "gamma" },
+        {
+          type: "Convoy",
+          nation: "England",
+          source: "beta",
+          aux: "alpha",
+          target: "gamma",
+        },
       ],
     };
     const lateralSpread = (svg: string): number => {
       const d = svg.match(/<path d="(M [^"]*C[^"]*)"/)?.[1] ?? "";
-      const xs = [...d.matchAll(/(-?\d+(?:\.\d+)?) -?\d+(?:\.\d+)?/g)].map((m) => Number(m[1]));
+      const xs = [...d.matchAll(/(-?\d+(?:\.\d+)?) -?\d+(?:\.\d+)?/g)].map(m =>
+        Number(m[1])
+      );
       return Math.max(...xs) - Math.min(...xs);
     };
     const base = new DiplicityMap(parseDsvg(CONVOY_DSVG), 1).render(opts);
@@ -583,8 +638,8 @@ describe("DiplicityMap layering", () => {
       "foreground",
       "units",
       "orders",
-    ].map((id) => svg.indexOf(`id="${id}"`));
-    expect(positions.every((index) => index >= 0)).toBe(true);
+    ].map(id => svg.indexOf(`id="${id}"`));
+    expect(positions.every(index => index >= 0)).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
 

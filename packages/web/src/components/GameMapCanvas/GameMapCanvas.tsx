@@ -40,12 +40,15 @@ type GameMapCanvasProps = {
   mode?: MapMode;
   showFillToggle?: boolean;
   focus?: string[];
-  onClickProvince?: (province: string, position: { x: number; y: number }) => void;
+  onClickProvince?: (
+    province: string,
+    position: { x: number; y: number }
+  ) => void;
   onClickBackground?: () => void;
   style?: React.CSSProperties;
 };
 
-const GameMapCanvas: React.FC<GameMapCanvasProps> = (props) => {
+const GameMapCanvas: React.FC<GameMapCanvasProps> = props => {
   const containerRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<GameMapController | null>(null);
   const initialRecordedRef = useRef(false);
@@ -113,7 +116,14 @@ const GameMapCanvas: React.FC<GameMapCanvasProps> = (props) => {
             parsed.viewBox
           ).overlay
         : null,
-    [renderer, parsed, props.variant, props.phase, props.orders, civilDisorderNations]
+    [
+      renderer,
+      parsed,
+      props.variant,
+      props.phase,
+      props.orders,
+      civilDisorderNations,
+    ]
   );
 
   // Keep the latest interaction callbacks in refs so the map is created once and
@@ -152,7 +162,9 @@ const GameMapCanvas: React.FC<GameMapCanvasProps> = (props) => {
     });
     controllerRef.current = controller;
 
-    const resizeObserver = new ResizeObserver(() => controller.invalidateSize());
+    const resizeObserver = new ResizeObserver(() =>
+      controller.invalidateSize()
+    );
     resizeObserver.observe(containerRef.current);
 
     return () => {
@@ -178,7 +190,12 @@ const GameMapCanvas: React.FC<GameMapCanvasProps> = (props) => {
   const focusKey = props.focus?.join(",") ?? "";
   useEffect(() => {
     const controller = controllerRef.current;
-    if (!controller || !provincePaths || !props.focus || props.focus.length === 0) {
+    if (
+      !controller ||
+      !provincePaths ||
+      !props.focus ||
+      props.focus.length === 0
+    ) {
       return;
     }
     controller.focusProvinces(props.focus);
@@ -197,7 +214,7 @@ const GameMapCanvas: React.FC<GameMapCanvasProps> = (props) => {
     const t0 = performance.now();
     const { width, height } = parsed.viewBox;
     rasterizeSvg(baseSvg, width, height)
-      .then((canvas) => {
+      .then(canvas => {
         if (cancelled) {
           return;
         }
@@ -217,7 +234,7 @@ const GameMapCanvas: React.FC<GameMapCanvasProps> = (props) => {
           containerRef.current?.setAttribute("data-map-ready", "true");
         }
       })
-      .catch((error) => {
+      .catch(error => {
         // A failed raster leaves the previous base in place.
         recordRasterFailure({
           variantId: variantIdRef.current,
@@ -249,7 +266,7 @@ const GameMapCanvas: React.FC<GameMapCanvasProps> = (props) => {
       selected: new Set(props.selected),
       highlighted: new Set(props.highlighted ?? []),
       renderable: new Set(
-        props.renderableProvinces ?? rings?.map((ring) => ring.id) ?? []
+        props.renderableProvinces ?? rings?.map(ring => ring.id) ?? []
       ),
     });
   }, [props.selected, props.highlighted, props.renderableProvinces, rings]);
@@ -267,12 +284,16 @@ const GameMapCanvas: React.FC<GameMapCanvasProps> = (props) => {
       <div
         ref={containerRef}
         data-map-impl="leaflet"
-        style={{ width: "100%", height: "100%", background: "var(--background)" }}
+        style={{
+          width: "100%",
+          height: "100%",
+          background: "var(--background)",
+        }}
       />
       {showFillToggle && (
         <Button
           size="icon"
-          onClick={() => setFill((prev) => !prev)}
+          onClick={() => setFill(prev => !prev)}
           className="absolute bottom-5 right-5 z-[1000] rounded-full shadow-lg"
         >
           {fill ? <Minimize /> : <Maximize />}

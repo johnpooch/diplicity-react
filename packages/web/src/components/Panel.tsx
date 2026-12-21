@@ -23,7 +23,9 @@ const Panel: React.FC<PanelProps> & {
   Footer: React.FC<FooterProps>;
 } = ({ children, className }) => {
   return (
-    <div className={cn("flex flex-col flex-1 h-full overflow-hidden", className)}>
+    <div
+      className={cn("flex flex-col flex-1 h-full overflow-hidden", className)}
+    >
       {children}
     </div>
   );
@@ -37,7 +39,11 @@ const Content: React.FC<ContentProps> = ({ children, className }) => {
   );
 };
 
-const Footer: React.FC<FooterProps> = ({ children, divider = false, className }) => {
+const Footer: React.FC<FooterProps> = ({
+  children,
+  divider = false,
+  className,
+}) => {
   return (
     <>
       {divider && <Separator />}

@@ -40,7 +40,10 @@ export const useChannelMessages = (
       oldestPage(pages)?.hasOlder
         ? { before: Math.min(...messageIds(pages)) }
         : undefined,
-    getNextPageParam: (_lastPage, pages): GamesChannelsMessagesRetrieveParams => {
+    getNextPageParam: (
+      _lastPage,
+      pages
+    ): GamesChannelsMessagesRetrieveParams => {
       const ids = messageIds(pages);
       return ids.length > 0 ? { after: Math.max(...ids) } : {};
     },

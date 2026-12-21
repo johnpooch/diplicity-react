@@ -1,4 +1,7 @@
-import { stripRedundantNamespace, type ViewBox } from "../InteractiveMap/dsvgParser";
+import {
+  stripRedundantNamespace,
+  type ViewBox,
+} from "../InteractiveMap/dsvgParser";
 import { DiplicityMap, type RenderState } from "../InteractiveMap/mapRenderer";
 
 export type SplitSvg = {
@@ -47,10 +50,11 @@ const partitionNames = (markup: string): { raster: string; labels: string } => {
 export const splitRenderedSvg = (svg: string, viewBox: ViewBox): SplitSvg => {
   const rootTag = svg.slice(0, svg.indexOf(">") + 1);
   const closeIndex = svg.lastIndexOf("</svg>");
-  const overlayStarts = OVERLAY_LAYER_IDS.map((id) => svg.indexOf(id)).filter(
-    (index) => index >= 0
+  const overlayStarts = OVERLAY_LAYER_IDS.map(id => svg.indexOf(id)).filter(
+    index => index >= 0
   );
-  const cut = overlayStarts.length > 0 ? Math.min(...overlayStarts) : closeIndex;
+  const cut =
+    overlayStarts.length > 0 ? Math.min(...overlayStarts) : closeIndex;
 
   let staticLayers = svg.slice(0, cut).trimEnd();
   let labelsInner = "";

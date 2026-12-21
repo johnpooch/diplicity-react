@@ -40,11 +40,15 @@ const getNationSeatLabel = (
   return "Choose nation preferences";
 };
 
-const findNationById = (nations: readonly Nation[], nationId: string | undefined) =>
-  nationId ? nations.find(n => n.nationId === nationId) : undefined;
+const findNationById = (
+  nations: readonly Nation[],
+  nationId: string | undefined
+) => (nationId ? nations.find(n => n.nationId === nationId) : undefined);
 
-const findNationByName = (nations: readonly Nation[], name: string | null | undefined) =>
-  name ? nations.find(n => n.name === name) : undefined;
+const findNationByName = (
+  nations: readonly Nation[],
+  name: string | null | undefined
+) => (name ? nations.find(n => n.name === name) : undefined);
 
 const NationSeatFlag: React.FC<NationSeatFlagProps> = ({
   nations,
@@ -106,10 +110,13 @@ const NationSeatPill: React.FC<NationSeatPillProps> = ({
     state === "assigned"
       ? (nation as string)
       : state === "ranked"
-      ? [topChoice?.name ?? "Preferences", otherChoices > 0 && `+${otherChoices}`]
-          .filter(Boolean)
-          .join(" ")
-      : "Choose nation";
+        ? [
+            topChoice?.name ?? "Preferences",
+            otherChoices > 0 && `+${otherChoices}`,
+          ]
+            .filter(Boolean)
+            .join(" ")
+        : "Choose nation";
 
   const content = (
     <>
@@ -125,7 +132,9 @@ const NationSeatPill: React.FC<NationSeatPillProps> = ({
 
   const chrome = cn(
     "flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-full border px-2 py-1",
-    state === "assigned" ? "bg-background" : "bg-background/70 backdrop-blur-sm",
+    state === "assigned"
+      ? "bg-background"
+      : "bg-background/70 backdrop-blur-sm",
     className
   );
 
@@ -155,5 +164,10 @@ const NationSeatPill: React.FC<NationSeatPillProps> = ({
   );
 };
 
-export { NationSeatFlag, NationSeatPill, getNationSeatState, getNationSeatLabel };
+export {
+  NationSeatFlag,
+  NationSeatPill,
+  getNationSeatState,
+  getNationSeatLabel,
+};
 export type { NationSeatState };
