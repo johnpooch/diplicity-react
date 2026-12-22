@@ -5561,6 +5561,65 @@ class TestGameCloneToSandbox:
         ]
 
     @pytest.mark.django_db
+    def test_clone_to_sandbox_does_not_copy_options_of_completed_phases(
+        self,
+        authenticated_client,
+        primary_user,
+        secondary_user,
+        italy_vs_germany_variant,
+        in_memory_procrastinate,
+    ):
+        source = Game.objects.create_from_template(
+            italy_vs_germany_variant,
+            name="Played Game",
+            deadline_mode=DeadlineMode.DURATION,
+        )
+        source.members.create(user=primary_user)
+        source.members.create(user=secondary_user)
+        source.start()
+        Phase.objects.resolve(source.current_phase)
+
+        response = authenticated_client.post(
+            reverse(clone_to_sandbox_viewname, args=[source.id])
+        )
+        assert response.status_code == status.HTTP_201_CREATED
+
+        assert source.phases.get(ordinal=1).options
+        assert (
+            Game.objects.get(id=response.data["id"]).phases.get(ordinal=1).options == {}
+        )
+
+    @pytest.mark.django_db
+    def test_clone_to_sandbox_keeps_possible_orders_of_completed_phases(
+        self,
+        authenticated_client,
+        primary_user,
+        secondary_user,
+        italy_vs_germany_variant,
+        in_memory_procrastinate,
+    ):
+        source = Game.objects.create_from_template(
+            italy_vs_germany_variant,
+            name="Played Game",
+            deadline_mode=DeadlineMode.DURATION,
+        )
+        source.members.create(user=primary_user)
+        source.members.create(user=secondary_user)
+        source.start()
+        Phase.objects.resolve(source.current_phase)
+
+        response = authenticated_client.post(
+            reverse(clone_to_sandbox_viewname, args=[source.id])
+        )
+        assert response.status_code == status.HTTP_201_CREATED
+
+        sandbox = Game.objects.get(id=response.data["id"])
+        assert sorted(
+            (ps.member.nation.name, ps.has_possible_orders)
+            for ps in sandbox.phases.get(ordinal=1).phase_states.all()
+        ) == [("Germany", True), ("Italy", True)]
+
+    @pytest.mark.django_db
     def test_clone_to_sandbox_preserves_dislodged_unit_origin(
         self, authenticated_client, active_retreat_game_with_dislodged_unit
     ):

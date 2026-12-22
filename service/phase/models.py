@@ -18,7 +18,7 @@ from common.constants import (
     ResolutionJob,
     DeadlineWarningJob,
 )
-from adjudicator.service import resolve
+from adjudicator.service import resolve, start
 from member.models import CommitmentEntry, Member
 from order.models import OrderResolution, Order
 from phase.utils import (
@@ -1142,6 +1142,7 @@ class Phase(BaseModel):
         OrderResolution.objects.filter(order__in=orders).delete()
 
         self.status = PhaseStatus.ACTIVE
+        self.options = start(self)["options"]
         self.scheduled_resolution = self.game.get_scheduled_resolution(self.type)
         self.save()
 
