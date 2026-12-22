@@ -18,7 +18,7 @@ from common.views import (
 from rest_framework.response import Response
 from member.models import Member
 from province.models import Province
-from .models import Phase
+from .models import Phase, PhaseState
 from .serializers import (
     PhaseStateSerializer,
     PhaseRetrieveSerializer,
@@ -46,7 +46,9 @@ class PhaseStateUpdateView(
         game = self.get_game()
         member = self.get_current_game_member()
         current_phase = game.current_phase
-        return current_phase.phase_states.with_member_data().get(member=member)
+        phase_state = current_phase.phase_states.with_member_data().get(member=member)
+        PhaseState.objects.hydrate_orderable_provinces([phase_state])
+        return phase_state
 
 
 class PhaseStateListView(SelectedGameMixin, generics.ListAPIView):
@@ -65,6 +67,7 @@ class PhaseStateListView(SelectedGameMixin, generics.ListAPIView):
         Member.objects.hydrate_commitment_totals(
             [phase_state.member for phase_state in phase_states]
         )
+        PhaseState.objects.hydrate_orderable_provinces(phase_states)
         serializer = self.get_serializer(phase_states, many=True)
         return Response(serializer.data)
 

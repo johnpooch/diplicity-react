@@ -1132,8 +1132,78 @@ class PhaseStateQuerySet(models.QuerySet):
         ).prefetch_related("member__nation_preferences__nation")
 
 
+class PhaseStateManager(models.Manager.from_queryset(PhaseStateQuerySet)):
+    def hydrate_orderable_provinces(self, phase_states):
+        orderable_ids = {
+            phase_state.id: phase_state.phase.transformed_options.get(
+                phase_state.member.nation.name, {}
+            ).keys()
+            for phase_state in phase_states
+        }
+        provinces = (
+            Province.objects.filter(
+                variant_id__in={
+                    phase_state.phase.variant_id for phase_state in phase_states
+                },
+                province_id__in=set().union(*orderable_ids.values()),
+            )
+            .select_related("parent")
+            .prefetch_related("named_coasts")
+        )
+        provinces_by_variant = {}
+        for province in provinces:
+            provinces_by_variant.setdefault(province.variant_id, []).append(province)
+
+        adjustment_phase_states = [
+            phase_state
+            for phase_state in phase_states
+            if phase_state.phase.type == PhaseType.ADJUSTMENT
+        ]
+        adjustment_phase_ids = {
+            phase_state.phase_id for phase_state in adjustment_phase_states
+        }
+        supply_center_counts = self._counts_by_phase_and_nation(
+            SupplyCenter.objects.filter(phase_id__in=adjustment_phase_ids)
+        )
+        unit_counts = self._counts_by_phase_and_nation(
+            Unit.objects.filter(phase_id__in=adjustment_phase_ids)
+        )
+        ordered_province_ids = {}
+        for phase_state_id, province_id in Order.objects.filter(
+            phase_state__in=adjustment_phase_states
+        ).values_list("phase_state_id", "source__province_id"):
+            ordered_province_ids.setdefault(phase_state_id, []).append(province_id)
+
+        for phase_state in phase_states:
+            orderable = orderable_ids[phase_state.id]
+            phase_state.max_orders = None
+            if phase_state.phase_id in adjustment_phase_ids:
+                key = (phase_state.phase_id, phase_state.member.nation_id)
+                phase_state.max_orders = abs(
+                    supply_center_counts.get(key, 0) - unit_counts.get(key, 0)
+                )
+                ordered = ordered_province_ids.get(phase_state.id, [])
+                if len(ordered) >= phase_state.max_orders:
+                    orderable = orderable & set(ordered)
+            phase_state.orderable_provinces = [
+                province
+                for province in provinces_by_variant.get(
+                    phase_state.phase.variant_id, []
+                )
+                if province.province_id in orderable
+            ]
+
+    def _counts_by_phase_and_nation(self, queryset):
+        return {
+            (phase_id, nation_id): count
+            for phase_id, nation_id, count in queryset.order_by()
+            .values_list("phase_id", "nation_id")
+            .annotate(count=Count("id"))
+        }
+
+
 class PhaseState(BaseModel):
-    objects = PhaseStateQuerySet.as_manager()
+    objects = PhaseStateManager()
 
     class OrdersOutcome(models.TextChoices):
         RECEIVED = "received"
@@ -1165,38 +1235,3 @@ class PhaseState(BaseModel):
         supply_centers_count = self.phase.supply_centers.filter(nation=nation).count()
         units_count = self.phase.units.filter(nation=nation).count()
         return abs(supply_centers_count - units_count)
-
-    def get_orderable_provinces(self, provinces):
-
-        options = self.phase.transformed_options
-        nation = self.member.nation
-        orderable_ids = list(options[nation.name].keys())
-
-        if isinstance(provinces, dict):
-            province_ids = [
-                p.id for p in provinces.values() if p.province_id in orderable_ids
-            ]
-            base_provinces = Province.objects.filter(id__in=province_ids)
-        else:
-            base_provinces = provinces.filter(province_id__in=orderable_ids)
-
-        base_provinces = base_provinces.select_related("parent").prefetch_related(
-            "named_coasts"
-        )
-
-        if self.phase.type == PhaseType.ADJUSTMENT:
-            max_orders = self.max_allowed_adjustment_orders()
-            current_orders = self.orders.count()
-
-            if current_orders >= max_orders:
-                provinces_with_orders = self.orders.values_list(
-                    "source__province_id", flat=True
-                )
-                return base_provinces.filter(province_id__in=provinces_with_orders)
-
-        return base_provinces
-
-    @property
-    def orderable_provinces(self):
-        provinces = self.phase.variant.provinces.all()
-        return self.get_orderable_provinces(provinces)
