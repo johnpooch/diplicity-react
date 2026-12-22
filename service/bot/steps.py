@@ -40,6 +40,25 @@ class Step:
         raise NotImplementedError
 
 
+class OrdersStep(Step):
+    name = RunStep.ORDERS
+    task = "bot.select_orders"
+    timeout = timedelta(minutes=2)
+
+    def decide(self, bot, run):
+        return bot.select_orders()
+
+    def apply(self, run, orders):
+        if models.Run.objects.give_orders(run, orders) is None:
+            logger.warning(
+                "Orders run %s gave no orders: it stopped running or phase %s "
+                "is not finalizing",
+                run.pk,
+                run.phase_id,
+            )
+            models.Run.objects.skip(run)
+
+
 class DrawDecisionStep(Step):
     name = RunStep.DRAW_DECISION
     task = "bot.decide_draw"
@@ -60,4 +79,4 @@ class DrawDecisionStep(Step):
             models.Run.objects.skip(run)
 
 
-STEPS = {step.name: step for step in (DrawDecisionStep(),)}
+STEPS = {step.name: step for step in (OrdersStep(), DrawDecisionStep())}

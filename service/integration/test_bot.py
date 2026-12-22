@@ -8,12 +8,17 @@ from rest_framework import status
 from common.constants import DeadlineMode, GameStatus, PhaseStatus
 from game.models import Game
 from province.models import Province
-from agent import tasks
-from integration.utils import muster, run_due_resolution_jobs
-from agent.fallback import first_legal_options
-from agent.orders import option_to_selected
+from bot.orders import option_to_selected
+from integration.utils import muster, run_bot_orders, run_due_resolution_jobs
 from harness.adapter import orders_to_options
 from user_profile.models import UserProfile
+
+
+def first_legal_options(options):
+    first_by_source = {}
+    for option in options:
+        first_by_source.setdefault(option["source"], option)
+    return list(first_by_source.values())
 
 
 def _submit_first_legal_orders(client, game_id):
@@ -69,18 +74,20 @@ def test_bot_game_starts_on_creation_and_plays_phase(
     first_phase = game.current_phase
     assert first_phase.status == PhaseStatus.ACTIVE
 
-    tasks.plan(user_id=bot_user.id, game_id=game.id)
-
     bot_phase_state = first_phase.phase_states.get(member__user=bot_user)
-    assert bot_phase_state.orders.exists()
-    assert bot_phase_state.orders_confirmed is False
+    assert not bot_phase_state.orders.exists()
 
     _submit_first_legal_orders(human_client, game.id)
     confirm_response = human_client.put(reverse("game-confirm-phase", args=[game.id]))
     assert confirm_response.status_code == status.HTTP_200_OK
 
-    tasks.finalize(user_id=bot_user.id, game_id=game.id)
+    assert run_due_resolution_jobs() >= 1
+    first_phase.refresh_from_db()
+    assert first_phase.status == PhaseStatus.FINALIZING
+
+    run_bot_orders()
     bot_phase_state.refresh_from_db()
+    assert bot_phase_state.orders.exists()
     assert bot_phase_state.orders_confirmed is True
 
     assert run_due_resolution_jobs() >= 1
@@ -120,14 +127,16 @@ def test_dump_phase_writes_render_state_and_fixture_stubs(
 
 
 @pytest.mark.django_db
-def test_bot_plans_when_variant_has_no_adjacencies(
+def test_bot_gives_orders_when_variant_has_no_adjacencies(
     allowlisted_human, italy_vs_germany_variant
 ):
     Province.objects.filter(variant=italy_vs_germany_variant).update(adjacencies=[])
     human_client = allowlisted_human
     game, bot_user = _create_bot_game(human_client, italy_vs_germany_variant.id)
 
-    tasks.plan(user_id=bot_user.id, game_id=game.id)
+    human_client.put(reverse("game-confirm-phase", args=[game.id]))
+    run_due_resolution_jobs()
+    run_bot_orders()
 
     bot_phase_state = game.current_phase.phase_states.get(member__user=bot_user)
     assert bot_phase_state.orders.exists()
@@ -139,17 +148,19 @@ def test_bot_can_play_the_next_phase(allowlisted_human, italy_vs_germany_variant
     game, bot_user = _create_bot_game(human_client, italy_vs_germany_variant.id)
     first_phase = game.current_phase
 
-    tasks.plan(user_id=bot_user.id, game_id=game.id)
     _submit_first_legal_orders(human_client, game.id)
     human_client.put(reverse("game-confirm-phase", args=[game.id]))
-    tasks.finalize(user_id=bot_user.id, game_id=game.id)
+    run_due_resolution_jobs()
+    run_bot_orders()
     run_due_resolution_jobs()
 
     game.refresh_from_db()
     second_phase = game.current_phase
     assert second_phase.id != first_phase.id
 
-    tasks.plan(user_id=bot_user.id, game_id=game.id)
+    human_client.put(reverse("game-confirm-phase", args=[game.id]))
+    run_due_resolution_jobs()
+    run_bot_orders()
 
     bot_phase_state = second_phase.phase_states.filter(member__user=bot_user).first()
     if bot_phase_state is not None and bot_phase_state.has_possible_orders:

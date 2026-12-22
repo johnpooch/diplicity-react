@@ -895,6 +895,10 @@ class GamePauseSerializer(serializers.Serializer):
     def validate(self, attrs):
         if self.instance.is_paused:
             raise serializers.ValidationError("Game is already paused")
+        if self.instance.is_finalizing:
+            raise serializers.ValidationError(
+                "Game cannot be paused while its phase is finalizing"
+            )
         return attrs
 
     def update(self, instance, validated_data):

@@ -9,9 +9,13 @@ class BotKind:
 
 
 class RunStep:
+    ORDERS = "orders"
     DRAW_DECISION = "draw_decision"
 
-    STEP_CHOICES = ((DRAW_DECISION, "Draw decision"),)
+    STEP_CHOICES = (
+        (ORDERS, "Orders"),
+        (DRAW_DECISION, "Draw decision"),
+    )
 
 
 class RunStatus:

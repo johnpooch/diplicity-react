@@ -26,15 +26,26 @@ from channel.models import Channel, ChannelMember, ChannelMessage
 from bot.context import BotContextBuilder
 from bot.coordinator import Coordinator
 from bot.models import Bot, Run
-from bot.steps import DrawDecisionStep
-from bot.tasks import coordinate, decide_draw
-from common.constants import GameBotKind, GameStatus, UserKind
+from bot.orders import option_to_selected
+from bot.steps import DrawDecisionStep, OrdersStep
+from bot.tasks import coordinate, decide_draw, select_orders
+from common.constants import (
+    GameActionKey,
+    GameBotKind,
+    GameStatus,
+    PhaseStatus,
+    ResolutionJob,
+    UserKind,
+)
 from draw_proposal.constants import DrawProposalStatus
 from draw_proposal.models import DrawProposal
+from emit import emit
 from dumbbot.policy import select_orders as dumbbot_select_orders
 from game.models import Game
 from harness.adapter import fixture_to_context
 from member.models import Member
+from phase.models import Phase
+from phase.tasks import resolve_phase
 from user_profile.models import UserProfile
 from victory.models import Victory
 
@@ -534,6 +545,94 @@ class TestBasicOrders:
             assert BasicBot(
                 context, random.Random(seed)
             ).select_orders() == dumbbot_select_orders(context, rng=random.Random(seed))
+
+
+def _flat_option(
+    source, order_type, target=None, aux=None, unit_type=None, named_coast=None
+):
+    return {
+        "source": source,
+        "order_type": order_type,
+        "target": target,
+        "aux": aux,
+        "unit_type": unit_type,
+        "named_coast": named_coast,
+    }
+
+
+class TestOptionToSelected:
+
+    def test_hold(self):
+        assert option_to_selected(_flat_option("lon", OrderType.HOLD)) == [
+            "lon",
+            OrderType.HOLD,
+        ]
+
+    def test_disband(self):
+        assert option_to_selected(_flat_option("lon", OrderType.DISBAND)) == [
+            "lon",
+            OrderType.DISBAND,
+        ]
+
+    def test_move(self):
+        assert option_to_selected(
+            _flat_option("lon", OrderType.MOVE, target="nth")
+        ) == [
+            "lon",
+            OrderType.MOVE,
+            "nth",
+        ]
+
+    def test_move_with_named_coast(self):
+        assert option_to_selected(
+            _flat_option("mao", OrderType.MOVE, target="spa", named_coast="spa/nc")
+        ) == [
+            "mao",
+            OrderType.MOVE,
+            "spa",
+            "spa/nc",
+        ]
+
+    def test_build(self):
+        assert option_to_selected(
+            _flat_option("lon", OrderType.BUILD, unit_type="Army")
+        ) == [
+            "lon",
+            OrderType.BUILD,
+            "Army",
+        ]
+
+    def test_build_with_named_coast(self):
+        assert option_to_selected(
+            _flat_option(
+                "stp", OrderType.BUILD, unit_type="Fleet", named_coast="stp/sc"
+            )
+        ) == [
+            "stp",
+            OrderType.BUILD,
+            "Fleet",
+            "stp/sc",
+        ]
+
+    def test_support(self):
+        assert option_to_selected(
+            _flat_option("lon", OrderType.SUPPORT, aux="wal", target="yor")
+        ) == [
+            "lon",
+            OrderType.SUPPORT,
+            "wal",
+            "yor",
+        ]
+
+    def test_convoy(self):
+        assert option_to_selected(
+            _flat_option("nth", OrderType.CONVOY, aux="lon", target="nwy")
+        ) == [
+            "nth",
+            OrderType.CONVOY,
+            "lon",
+            "nwy",
+        ]
 
 
 def _channel(*sender_ids):
@@ -1143,6 +1242,315 @@ class TestRunCommands:
         assert Run.objects.retry(run) is None
 
         assert Run.objects.count() == 1
+
+
+def _orders_run(member, **kwargs):
+    return Run.objects.create(
+        step=RunStep.ORDERS,
+        bot=member.user.bot,
+        member=member,
+        phase=member.game.current_phase,
+        **kwargs,
+    )
+
+
+def _finalizing_game(active_game_factory, primary_user):
+    game = active_game_factory()
+    bot_member = game.members.exclude(user=primary_user).first()
+    _make_bot(bot_member)
+    Phase.objects.filter(pk=game.current_phase.pk).update(status=PhaseStatus.FINALIZING)
+    return game, bot_member
+
+
+class TestOrdersRuns:
+
+    def _confirm(self, client, game, capture):
+        with capture(execute=True):
+            response = client.put(reverse("game-confirm-phase", args=[game.id]))
+            assert response.status_code == status.HTTP_200_OK
+            resolve_phase(game.current_phase.id)
+
+    @pytest.mark.django_db
+    def test_bots_give_orders_once_every_human_has_confirmed(
+        self,
+        active_game_factory,
+        authenticated_client,
+        primary_user,
+        in_memory_procrastinate,
+        django_capture_on_commit_callbacks,
+    ):
+        game = active_game_factory()
+        bot_members = list(game.members.exclude(user=primary_user))
+        for member in bot_members:
+            _make_bot(member)
+        phase = game.current_phase
+
+        self._confirm(authenticated_client, game, django_capture_on_commit_callbacks)
+
+        phase.refresh_from_db()
+        assert phase.status == PhaseStatus.FINALIZING
+        runs = Run.objects.filter(step=RunStep.ORDERS)
+        assert {run.member for run in runs} == set(bot_members)
+        assert {run.status for run in runs} == {RunStatus.PENDING}
+        assert len(_jobs(in_memory_procrastinate, "bot.coordinate")) == 1
+
+        coordinate()
+
+        assert {run.status for run in runs.all()} == {RunStatus.RUNNING}
+        assert sorted(
+            job["args"]["pk"]
+            for job in _jobs(in_memory_procrastinate, "bot.select_orders")
+        ) == sorted(run.pk for run in runs)
+
+        for run in runs:
+            select_orders(run.pk)
+
+        assert {run.status for run in runs.all()} == {RunStatus.SUCCEEDED}
+        for phase_state in phase.phase_states.filter(member__in=bot_members):
+            assert phase_state.orders_confirmed is True
+            assert phase_state.orders.exists()
+            assert all(order.complete for order in phase_state.orders.all())
+
+        coordinate()
+
+        phase.refresh_from_db()
+        assert phase.resolution_job_id == max(
+            job["id"] for job in _jobs(in_memory_procrastinate, ResolutionJob.TASK_NAME)
+        )
+        with patch.object(
+            Phase.objects, "_resolve_claimed", return_value="resolved"
+        ) as mock_resolve:
+            assert Phase.objects.resolve_if_due(phase.id) == "resolved"
+        mock_resolve.assert_called_once()
+
+    @pytest.mark.django_db
+    def test_ai_bots_give_orders(
+        self,
+        active_game_factory,
+        authenticated_client,
+        primary_user,
+        in_memory_procrastinate,
+        django_capture_on_commit_callbacks,
+    ):
+        game = active_game_factory()
+        bot_member = game.members.exclude(user=primary_user).first()
+        Bot.objects.create(user=bot_member.user, kind=BotKind.AI, name="Test AI Bot")
+        game.current_phase.phase_states.exclude(
+            member__in=[bot_member, game.members.get(user=primary_user)]
+        ).update(orders_confirmed=True)
+
+        self._confirm(authenticated_client, game, django_capture_on_commit_callbacks)
+
+        assert Run.objects.get().member == bot_member
+
+    @pytest.mark.django_db
+    def test_a_phase_without_bots_resolves_without_finalizing(
+        self,
+        active_game_factory,
+        authenticated_client,
+        in_memory_procrastinate,
+        django_capture_on_commit_callbacks,
+    ):
+        game = active_game_factory()
+        game.current_phase.phase_states.exclude(member__user=game.created_by).update(
+            orders_confirmed=True
+        )
+
+        with patch.object(
+            Phase.objects, "_resolve_claimed", return_value="resolved"
+        ) as mock_resolve:
+            self._confirm(
+                authenticated_client, game, django_capture_on_commit_callbacks
+            )
+
+        mock_resolve.assert_called_once()
+        assert not Run.objects.exists()
+
+    @pytest.mark.django_db
+    def test_bots_without_orders_to_give_get_no_runs(
+        self, active_game_factory, primary_user, in_memory_procrastinate
+    ):
+        game = active_game_factory()
+        phase = game.current_phase
+        confirmed, without_orders = game.members.exclude(user=primary_user)[:2]
+        _make_bot(confirmed)
+        _make_bot(without_orders)
+        phase.phase_states.filter(member=confirmed).update(orders_confirmed=True)
+        phase.phase_states.filter(member=without_orders).update(
+            has_possible_orders=False
+        )
+
+        emit("phase_finalizing", phase=phase)
+
+        assert not Run.objects.exists()
+
+    @pytest.mark.django_db
+    def test_orders_step_gives_the_orders_the_bot_chose(
+        self, active_game_factory, primary_user
+    ):
+        game, bot_member = _finalizing_game(active_game_factory, primary_user)
+        phase_state = game.current_phase.phase_states.get(member=bot_member)
+        context = BotContextBuilder(bot_member).build()
+        chosen = [
+            option
+            for option in context["order_options"]
+            if option["order_type"] == OrderType.HOLD
+        ]
+        run = _orders_run(bot_member, status=RunStatus.RUNNING)
+        factory = Mock()
+        factory.build.return_value.select_orders.return_value = chosen
+
+        OrdersStep(factory=factory).execute(run)
+
+        run.refresh_from_db()
+        assert run.status == RunStatus.SUCCEEDED
+        phase_state.refresh_from_db()
+        assert phase_state.orders_confirmed is True
+        assert sorted(
+            (order.source.province_id, order.order_type)
+            for order in phase_state.orders.all()
+        ) == sorted((option["source"], OrderType.HOLD) for option in chosen)
+
+    @pytest.mark.django_db
+    def test_orders_run_is_skipped_once_the_phase_is_no_longer_finalizing(
+        self, active_game_factory, primary_user, caplog
+    ):
+        game, bot_member = _finalizing_game(active_game_factory, primary_user)
+        Phase.objects.filter(pk=game.current_phase.pk).update(status=PhaseStatus.ACTIVE)
+        run = _orders_run(bot_member, status=RunStatus.RUNNING)
+
+        select_orders(run.pk)
+
+        run.refresh_from_db()
+        assert run.status == RunStatus.SKIPPED
+        phase_state = game.current_phase.phase_states.get(member=bot_member)
+        assert phase_state.orders_confirmed is False
+        assert not phase_state.orders.exists()
+        assert [
+            record.levelname for record in caplog.records if record.name == "bot.steps"
+        ] == ["WARNING"]
+
+    @pytest.mark.django_db
+    def test_failed_orders_run_is_retried(self, active_game_factory, primary_user):
+        game, bot_member = _finalizing_game(active_game_factory, primary_user)
+        run = _orders_run(bot_member, status=RunStatus.RUNNING)
+
+        Run.objects.fail(run, "bot exploded")
+
+        retry = Run.objects.pending().get()
+        assert retry.step == RunStep.ORDERS
+        assert retry.member == bot_member
+        phase_state = game.current_phase.phase_states.get(member=bot_member)
+        assert phase_state.orders_confirmed is False
+
+    @pytest.mark.django_db
+    def test_bot_gives_no_orders_after_its_last_failed_attempt(
+        self, active_game_factory, primary_user, in_memory_procrastinate
+    ):
+        game, bot_member = _finalizing_game(active_game_factory, primary_user)
+        for _ in range(RUN_MAX_ATTEMPTS - 1):
+            _orders_run(bot_member, status=RunStatus.FAILED)
+        run = _orders_run(bot_member, status=RunStatus.RUNNING)
+
+        Run.objects.fail(run, "bot exploded")
+
+        assert not Run.objects.pending().exists()
+        phase_state = game.current_phase.phase_states.get(member=bot_member)
+        assert phase_state.orders_confirmed is True
+        assert not phase_state.orders.exists()
+
+    @pytest.mark.django_db
+    def test_bot_gives_no_orders_after_its_last_attempt_times_out(
+        self, active_game_factory, primary_user, in_memory_procrastinate
+    ):
+        game, bot_member = _finalizing_game(active_game_factory, primary_user)
+        for _ in range(RUN_MAX_ATTEMPTS - 1):
+            _orders_run(bot_member, status=RunStatus.TIMED_OUT)
+        _orders_run(
+            bot_member,
+            status=RunStatus.RUNNING,
+            started_at=timezone.now() - OrdersStep.timeout - timedelta(seconds=1),
+        )
+
+        Coordinator().tick()
+
+        assert not Run.objects.pending().exists()
+        assert not Run.objects.running().exists()
+        phase_state = game.current_phase.phase_states.get(member=bot_member)
+        assert phase_state.orders_confirmed is True
+
+    @pytest.mark.django_db
+    def test_last_failed_draw_decision_does_not_confirm_orders(
+        self,
+        active_game_factory,
+        primary_user,
+        draw_proposal_factory,
+    ):
+        game, bot_member = _finalizing_game(active_game_factory, primary_user)
+        proposal = draw_proposal_factory(
+            game=game,
+            created_by=game.members.get(user=primary_user),
+            phase=game.current_phase,
+            included_member_ids=[bot_member.id],
+        )
+        for _ in range(RUN_MAX_ATTEMPTS - 1):
+            _draw_run(bot_member, proposal, status=RunStatus.FAILED)
+        run = _draw_run(bot_member, proposal, status=RunStatus.RUNNING)
+
+        Run.objects.fail(run, "bot exploded")
+
+        phase_state = game.current_phase.phase_states.get(member=bot_member)
+        assert phase_state.orders_confirmed is False
+
+
+class TestFinalizingRefusals:
+
+    @pytest.fixture
+    def game(self, active_game_factory, primary_user):
+        game, _ = _finalizing_game(active_game_factory, primary_user)
+        return game
+
+    @pytest.mark.django_db
+    def test_orders_cannot_be_written(self, game, authenticated_client):
+        response = authenticated_client.post(
+            reverse("order-create", args=[game.id]),
+            {"selected": ["lon", OrderType.HOLD]},
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    @pytest.mark.django_db
+    def test_orders_cannot_be_deleted(self, game, authenticated_client):
+        response = authenticated_client.delete(
+            reverse("order-delete", args=[game.id, "lon"])
+        )
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    @pytest.mark.django_db
+    def test_orders_cannot_be_confirmed(self, game, authenticated_client):
+        response = authenticated_client.put(
+            reverse("game-confirm-phase", args=[game.id])
+        )
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    @pytest.mark.django_db
+    def test_game_cannot_be_paused(self, game, authenticated_client):
+        response = authenticated_client.patch(reverse("game-pause", args=[game.id]))
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        game.refresh_from_db()
+        assert game.paused_at is None
+
+    @pytest.mark.django_db
+    def test_pause_action_is_not_offered(self, game, authenticated_client):
+        response = authenticated_client.get(reverse("game-retrieve", args=[game.id]))
+
+        assert GameActionKey.PAUSE not in [
+            action["key"] for action in response.data["actions"]
+        ]
 
 
 add_bot_viewname = "game-bot-create"

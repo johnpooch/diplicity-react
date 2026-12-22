@@ -539,6 +539,7 @@ class VariantStatus:
 class PhaseStatus:
     PENDING = "pending"
     ACTIVE = "active"
+    FINALIZING = "finalizing"
     PROCESSING = "processing"
     COMPLETED = "completed"
     TEMPLATE = "template"
@@ -546,6 +547,7 @@ class PhaseStatus:
     STATUS_CHOICES = (
         (PENDING, "Pending"),
         (ACTIVE, "Active"),
+        (FINALIZING, "Finalizing"),
         (PROCESSING, "Processing"),
         (COMPLETED, "Completed"),
         (TEMPLATE, "Template"),

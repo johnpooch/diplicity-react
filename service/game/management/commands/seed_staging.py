@@ -8,9 +8,9 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from agent.orders import option_to_selected
 from bot.constants import BotKind
 from bot.models import Bot
+from bot.orders import option_to_selected
 from channel.models import Channel, ChannelMessage
 from common.constants import (
     CommitmentRequirement,

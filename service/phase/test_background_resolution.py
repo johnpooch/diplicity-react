@@ -9,6 +9,8 @@ from django.utils import timezone
 from procrastinate.contrib.django import app as procrastinate_app
 from rest_framework import serializers, status
 
+from bot.constants import RunStep
+from bot.models import Run
 from common.constants import (
     DeadlineMode,
     DeadlineWarningJob,
@@ -1584,3 +1586,242 @@ class TestResolutionJobBackfill:
 
         phase.refresh_from_db()
         assert phase.resolution_job_id is None
+
+
+class TestFinalizing:
+
+    def _phase(
+        self,
+        phase_factory,
+        human_nation,
+        bot_nation,
+        bot_user,
+        human_confirmed=False,
+        bot_has_possible_orders=True,
+        bot_confirmed=False,
+        **kwargs,
+    ):
+        return phase_factory(
+            phase_states_config=[
+                {
+                    "nation": human_nation,
+                    "has_possible_orders": True,
+                    "orders_confirmed": human_confirmed,
+                },
+                {
+                    "nation": bot_nation,
+                    "user": bot_user,
+                    "has_possible_orders": bot_has_possible_orders,
+                    "orders_confirmed": bot_confirmed,
+                },
+            ],
+            **kwargs,
+        )
+
+    @pytest.mark.django_db
+    def test_deadline_starts_finalizing_when_a_bot_has_orders_to_give(
+        self, phase_factory, classical_england_nation, classical_france_nation, bot_user
+    ):
+        phase = self._phase(
+            phase_factory,
+            classical_england_nation,
+            classical_france_nation,
+            bot_user,
+            scheduled_resolution=timezone.now() - timedelta(hours=1),
+        )
+
+        with patch.object(Phase.objects, "_resolve_claimed") as mock_resolve:
+            result = Phase.objects.resolve_if_due(phase.id)
+
+        assert result is None
+        mock_resolve.assert_not_called()
+        phase.refresh_from_db()
+        assert phase.status == PhaseStatus.FINALIZING
+        assert phase.processing_started_at is None
+        run = Run.objects.get()
+        assert run.step == RunStep.ORDERS
+        assert run.member.user == bot_user
+        assert run.phase == phase
+
+    @pytest.mark.django_db
+    def test_deadline_resolves_when_no_bot_has_orders_to_give(
+        self, phase_factory, classical_england_nation, classical_france_nation, bot_user
+    ):
+        phase = self._phase(
+            phase_factory,
+            classical_england_nation,
+            classical_france_nation,
+            bot_user,
+            bot_has_possible_orders=False,
+            scheduled_resolution=timezone.now() - timedelta(hours=1),
+        )
+
+        with patch.object(
+            Phase.objects, "_resolve_claimed", return_value="resolved"
+        ) as mock_resolve:
+            result = Phase.objects.resolve_if_due(phase.id)
+
+        assert result == "resolved"
+        mock_resolve.assert_called_once()
+        assert not Run.objects.exists()
+
+    @pytest.mark.django_db
+    def test_phase_is_due_once_every_human_has_confirmed(
+        self, phase_factory, classical_england_nation, classical_france_nation, bot_user
+    ):
+        phase = self._phase(
+            phase_factory,
+            classical_england_nation,
+            classical_france_nation,
+            bot_user,
+            human_confirmed=True,
+            scheduled_resolution=timezone.now() + timedelta(hours=24),
+        )
+
+        Phase.objects.arm_resolution(phase)
+
+        assert Phase.objects.filter_due_phases().filter(pk=phase.pk).exists()
+        assert _armed_job(phase).scheduled_at is None
+
+    @pytest.mark.django_db
+    def test_phase_is_not_due_while_a_human_has_not_confirmed(
+        self, phase_factory, classical_england_nation, classical_france_nation, bot_user
+    ):
+        phase = self._phase(
+            phase_factory,
+            classical_england_nation,
+            classical_france_nation,
+            bot_user,
+            bot_confirmed=True,
+            scheduled_resolution=timezone.now() + timedelta(hours=24),
+        )
+
+        Phase.objects.arm_resolution(phase)
+
+        assert not Phase.objects.filter_due_phases().filter(pk=phase.pk).exists()
+        assert _armed_job(phase).scheduled_at == phase.scheduled_resolution
+
+    @pytest.mark.django_db
+    def test_finalizing_phase_waits_for_every_bot(
+        self, phase_factory, classical_england_nation, classical_france_nation, bot_user
+    ):
+        phase = self._phase(
+            phase_factory,
+            classical_england_nation,
+            classical_france_nation,
+            bot_user,
+            status=PhaseStatus.FINALIZING,
+            scheduled_resolution=timezone.now() - timedelta(hours=1),
+        )
+
+        with patch.object(Phase.objects, "_resolve_claimed") as mock_resolve:
+            result = Phase.objects.resolve_if_due(phase.id)
+
+        assert result is None
+        mock_resolve.assert_not_called()
+        phase.refresh_from_db()
+        assert phase.status == PhaseStatus.FINALIZING
+        assert Phase.objects.arm_resolution(phase) is None
+
+    @pytest.mark.django_db
+    def test_finalizing_phase_resolves_once_every_bot_has_orders(
+        self, phase_factory, classical_england_nation, classical_france_nation, bot_user
+    ):
+        phase = self._phase(
+            phase_factory,
+            classical_england_nation,
+            classical_france_nation,
+            bot_user,
+            bot_confirmed=True,
+            status=PhaseStatus.FINALIZING,
+            scheduled_resolution=timezone.now() - timedelta(hours=1),
+        )
+
+        with patch.object(
+            Phase.objects, "_resolve_claimed", return_value="resolved"
+        ) as mock_resolve:
+            result = Phase.objects.resolve_if_due(phase.id)
+
+        assert result == "resolved"
+        mock_resolve.assert_called_once()
+        assert not Run.objects.exists()
+
+    @pytest.mark.django_db
+    def test_arms_a_finalized_phase_to_resolve_now(
+        self, phase_factory, classical_england_nation, classical_france_nation, bot_user
+    ):
+        phase = self._phase(
+            phase_factory,
+            classical_england_nation,
+            classical_france_nation,
+            bot_user,
+            bot_confirmed=True,
+            status=PhaseStatus.FINALIZING,
+            scheduled_resolution=timezone.now() + timedelta(hours=24),
+        )
+
+        Phase.objects.arm_resolution(phase)
+
+        assert _armed_job(phase).scheduled_at is None
+
+    @pytest.mark.django_db
+    def test_a_bot_without_orders_does_not_take_an_extension(
+        self,
+        phase_factory,
+        classical_england_nation,
+        classical_france_nation,
+        classical_paris_province,
+        bot_user,
+    ):
+        phase = self._phase(
+            phase_factory,
+            classical_england_nation,
+            classical_france_nation,
+            bot_user,
+            human_confirmed=True,
+            scheduled_resolution=timezone.now() - timedelta(hours=1),
+        )
+        phase.units.create(
+            type="Army",
+            nation=classical_france_nation,
+            province=classical_paris_province,
+        )
+        phase.game.members.update(nmr_extensions_remaining=1)
+        original_resolution = phase.scheduled_resolution
+
+        Phase.objects.resolve_if_due(phase.id)
+
+        phase.refresh_from_db()
+        assert phase.status == PhaseStatus.FINALIZING
+        assert phase.scheduled_resolution == original_resolution
+
+    @pytest.mark.django_db
+    def test_a_human_extension_is_used_before_finalizing(
+        self,
+        phase_factory,
+        classical_england_nation,
+        classical_france_nation,
+        classical_london_province,
+        bot_user,
+    ):
+        phase = self._phase(
+            phase_factory,
+            classical_england_nation,
+            classical_france_nation,
+            bot_user,
+            scheduled_resolution=timezone.now() - timedelta(hours=1),
+        )
+        phase.units.create(
+            type="Fleet",
+            nation=classical_england_nation,
+            province=classical_london_province,
+        )
+        phase.game.members.update(nmr_extensions_remaining=1)
+        original_resolution = phase.scheduled_resolution
+
+        Phase.objects.resolve_if_due(phase.id)
+
+        phase.refresh_from_db()
+        assert phase.status == PhaseStatus.ACTIVE
+        assert phase.scheduled_resolution > original_resolution
+        assert not Run.objects.exists()

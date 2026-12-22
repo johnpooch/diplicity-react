@@ -5,7 +5,8 @@ import pytest
 from django.urls import reverse
 from rest_framework import status
 
-from agent import tasks
+from bot.constants import RunStep
+from bot.steps import STEPS
 from common.constants import (
     DeadlineMode,
     GameStatus,
@@ -16,7 +17,8 @@ from common.constants import (
 from game.models import Game
 from inference.models import Inference
 from integration.scoring import sum_of_squares
-from integration.utils import run_due_resolution_jobs
+from integration.utils import run_bot_orders, run_due_resolution_jobs
+from phase.models import Phase
 from user_profile.models import UserProfile
 
 
@@ -56,17 +58,14 @@ def _add_bots(client, game, profiles):
 
 
 def _finalize_all(game):
-    phase_states = game.current_phase.phase_states.filter(
-        has_possible_orders=True
-    ).select_related("member")
-    for phase_state in phase_states:
-        tasks.finalize(user_id=phase_state.member.user_id, game_id=game.id)
+    Phase.objects.arm_resolution(game.current_phase)
+    run_due_resolution_jobs()
+    run_bot_orders()
 
 
-def _seeded_orchestration_rng():
-    patcher = patch("agent.orchestration.random")
-    mock_random = patcher.start()
-    mock_random.Random = lambda: random.Random(7)
+def _seeded_bot_rng():
+    patcher = patch.object(STEPS[RunStep.ORDERS].factory, "rng", random.Random(7))
+    patcher.start()
     return patcher
 
 
@@ -84,7 +83,7 @@ def test_all_dumbbot_game_plays_phases_without_inference(
     assert game.status == GameStatus.ACTIVE
     assert game.current_phase.status == PhaseStatus.ACTIVE
 
-    patcher = _seeded_orchestration_rng()
+    patcher = _seeded_bot_rng()
     try:
         for _ in range(3):
             phase = game.current_phase
@@ -122,7 +121,7 @@ def test_dumbbot_game_submits_orders_for_every_unit(
     )
     _add_bots(game_master_client, game, dumbbots)
 
-    patcher = _seeded_orchestration_rng()
+    patcher = _seeded_bot_rng()
     try:
         _finalize_all(game)
     finally:

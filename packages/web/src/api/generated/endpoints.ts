@@ -1478,6 +1478,7 @@ export interface PatchedVariantWrite {
 /**
  * * `pending` - Pending
  * `active` - Active
+ * `finalizing` - Finalizing
  * `processing` - Processing
  * `completed` - Completed
  * `template` - Template
@@ -1487,6 +1488,7 @@ export type StatusEnum = (typeof StatusEnum)[keyof typeof StatusEnum];
 export const StatusEnum = {
   pending: "pending",
   active: "active",
+  finalizing: "finalizing",
   processing: "processing",
   completed: "completed",
   template: "template",

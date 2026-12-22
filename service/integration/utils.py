@@ -2,6 +2,9 @@ from django.urls import reverse
 from django.utils import timezone
 from procrastinate.contrib.django import app as procrastinate_app
 
+from bot.coordinator import Coordinator
+from bot.models import Run
+from bot.tasks import select_orders
 from common.constants import MusterJob, ResolutionJob
 from game.models import Game
 from phase.models import Phase
@@ -26,6 +29,13 @@ def run_due_resolution_jobs():
     for phase_id in phase_ids:
         Phase.objects.resolve_if_due(phase_id)
     return len(phase_ids)
+
+
+def run_bot_orders():
+    Coordinator().tick()
+    for run in Run.objects.running():
+        select_orders(run.pk)
+    Coordinator().tick()
 
 
 def run_due_muster_jobs():

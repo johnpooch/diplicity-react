@@ -33,22 +33,6 @@ class AgentTaskManager(models.Manager):
             task.defer()
         return task
 
-    def requeue(self, *, kind, member, phase):
-        task, _ = self.update_or_create(
-            kind=kind,
-            member=member,
-            phase=phase,
-            message=None,
-            defaults={
-                "status": AgentTaskStatus.PENDING,
-                "last_error": "",
-                "started_at": None,
-                "completed_at": None,
-            },
-        )
-        task.defer()
-        return task
-
     def reconcile(self):
         now = timezone.now()
         stalled = self.filter(
@@ -101,11 +85,6 @@ class AgentTask(BaseModel):
     class Meta:
         ordering = ["-created_at"]
         constraints = [
-            models.UniqueConstraint(
-                fields=["kind", "member", "phase"],
-                condition=models.Q(message__isnull=True),
-                name="unique_phase_agent_task",
-            ),
             models.UniqueConstraint(
                 fields=["kind", "member", "message"],
                 condition=models.Q(message__isnull=False),
