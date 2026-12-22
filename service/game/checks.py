@@ -40,11 +40,7 @@ class HasOpenSeatCheck(Check):
     reason = "game_full"
 
     def check(self, instance, actor):
-        game = game_of(instance)
-        return (
-            game.members.players().count()
-            < game.variant.nations.filter(non_playable=False).count()
-        )
+        return game_of(instance).has_open_seat()
 
 
 class IsGamePlayerCheck(Check):

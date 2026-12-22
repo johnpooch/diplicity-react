@@ -334,6 +334,7 @@ class GameActionKey:
     WITHDRAW = "withdraw"
     RECLAIM_SEAT = "reclaim_seat"
     DELETE = "delete"
+    ADD_BOT = "add_bot"
 
     KEY_CHOICES = (
         (JOIN, "Join"),
@@ -348,6 +349,7 @@ class GameActionKey:
         (WITHDRAW, "Withdraw"),
         (RECLAIM_SEAT, "Reclaim seat"),
         (DELETE, "Delete"),
+        (ADD_BOT, "Add bot"),
     )
 
     GAME_INFO_KEYS = (
@@ -365,6 +367,7 @@ class GameActionKey:
     PLAYER_LIST_KEYS = (EDIT_NATION_PREFERENCES,)
     SEAT_KEYS = (CONFIRM_SEAT, RECLAIM_SEAT, LEAVE, WITHDRAW)
     ORDERS_KEYS = (RECLAIM_SEAT,)
+    OPEN_SEAT_KEYS = (ADD_BOT,)
 
 
 class MemberActionKey:

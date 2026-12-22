@@ -1246,6 +1246,9 @@ class Game(BaseModel):
     def orders_actions_for(self, user):
         return self._actions_from(user, GameActionKey.ORDERS_KEYS)
 
+    def open_seat_actions_for(self, user):
+        return self._actions_from(user, GameActionKey.OPEN_SEAT_KEYS)
+
     def _actions_from(self, user, keys):
         if not user.is_authenticated:
             return []
@@ -1298,6 +1301,10 @@ class Game(BaseModel):
                 for member in self.members.all()
             ),
             GameActionKey.DELETE: self.can_delete(user),
+            GameActionKey.ADD_BOT: self.status == GameStatus.PENDING
+            and manages
+            and self.bot_kind != GameBotKind.NONE
+            and self.has_open_seat(),
         }
 
     def get_public_press(self):
@@ -1482,6 +1489,12 @@ class Game(BaseModel):
         else:
             emit("game_solo_win", game=self)
             emit("game_solo_loss", game=self)
+
+    def has_open_seat(self):
+        return (
+            self.members.players().count()
+            < self.variant.nations.filter(non_playable=False).count()
+        )
 
     def start_if_full(self):
         if self.status != GameStatus.PENDING:

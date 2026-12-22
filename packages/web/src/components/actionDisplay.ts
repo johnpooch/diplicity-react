@@ -1,4 +1,5 @@
 import {
+  Bot,
   CircleCheck,
   Clock,
   Copy,
@@ -109,6 +110,7 @@ const ACTION_DISPLAY: Record<MemberActionKeyEnum, ActionDisplay> = {
     success: () => "Game deleted",
     error: "Failed to delete game",
   },
+  add_bot: { label: "Add bot", icon: Bot },
   take_over: { label: "Take over seat", icon: UserPlus, primary: true },
   share_replacement_link: { label: "Invite replacement", icon: Link2 },
   remove_from_lobby: {

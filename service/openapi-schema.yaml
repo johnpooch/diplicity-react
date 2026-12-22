@@ -3469,6 +3469,7 @@ components:
       - withdraw
       - reclaim_seat
       - delete
+      - add_bot
       type: string
       description: |-
         * `join` - Join
@@ -3483,6 +3484,7 @@ components:
         * `withdraw` - Withdraw
         * `reclaim_seat` - Reclaim seat
         * `delete` - Delete
+        * `add_bot` - Add bot
     GameBotKindEnum:
       enum:
       - none
@@ -4127,6 +4129,11 @@ components:
           items:
             $ref: '#/components/schemas/GameAction'
           readOnly: true
+        openSeatActions:
+          type: array
+          items:
+            $ref: '#/components/schemas/GameAction'
+          readOnly: true
       required:
       - actions
       - anonymous
@@ -4158,6 +4165,7 @@ components:
       - musterStatus
       - name
       - nmrExtensionsAllowed
+      - openSeatActions
       - orderStatus
       - ordersActions
       - pausedAt
@@ -4421,6 +4429,7 @@ components:
       - withdraw
       - reclaim_seat
       - delete
+      - add_bot
       - take_over
       - share_replacement_link
       - remove_from_lobby
@@ -4439,6 +4448,7 @@ components:
         * `withdraw` - Withdraw
         * `reclaim_seat` - Reclaim seat
         * `delete` - Delete
+        * `add_bot` - Add bot
         * `take_over` - Take over
         * `share_replacement_link` - Share replacement link
         * `remove_from_lobby` - Remove from lobby

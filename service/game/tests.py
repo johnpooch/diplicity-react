@@ -1185,6 +1185,77 @@ class TestGameRetrieveView:
         assert response.data["player_list_actions"] == []
 
     @pytest.mark.django_db
+    def test_retrieve_game_offers_add_bot_to_the_manager_of_a_game_that_allows_bots(
+        self, authenticated_client, pending_game_created_by_primary_user
+    ):
+        game = pending_game_created_by_primary_user
+        game.bot_kind = GameBotKind.BASIC
+        game.save()
+
+        response = authenticated_client.get(reverse(retrieve_viewname, args=[game.id]))
+
+        assert response.data["open_seat_actions"] == [
+            {"key": "add_bot", "blocked_reason": None}
+        ]
+
+    @pytest.mark.django_db
+    def test_retrieve_game_offers_no_add_bot_in_a_game_without_bots(
+        self, authenticated_client, pending_game_created_by_primary_user
+    ):
+        response = authenticated_client.get(
+            reverse(retrieve_viewname, args=[pending_game_created_by_primary_user.id])
+        )
+
+        assert response.data["open_seat_actions"] == []
+
+    @pytest.mark.django_db
+    def test_retrieve_game_offers_no_add_bot_to_a_player_who_is_not_the_manager(
+        self,
+        authenticated_client_for_secondary_user,
+        pending_game_created_by_primary_user,
+    ):
+        game = pending_game_created_by_primary_user
+        game.bot_kind = GameBotKind.BASIC
+        game.save()
+
+        response = authenticated_client_for_secondary_user.get(
+            reverse(retrieve_viewname, args=[game.id])
+        )
+
+        assert response.data["open_seat_actions"] == []
+
+    @pytest.mark.django_db
+    def test_retrieve_game_offers_no_add_bot_in_a_full_game(
+        self, authenticated_client, italy_vs_germany_variant, primary_user, user_factory
+    ):
+        game = Game.objects.create(
+            name="Full Game",
+            variant=italy_vs_germany_variant,
+            status=GameStatus.PENDING,
+            admin=primary_user,
+            bot_kind=GameBotKind.BASIC,
+        )
+        game.channels.create(name="Public Press", private=False)
+        game.seat(primary_user)
+        game.seat(user_factory())
+
+        response = authenticated_client.get(reverse(retrieve_viewname, args=[game.id]))
+
+        assert response.data["open_seat_actions"] == []
+
+    @pytest.mark.django_db
+    def test_retrieve_game_offers_no_add_bot_once_the_game_starts(
+        self, authenticated_client, active_game_factory
+    ):
+        game = active_game_factory()
+        game.bot_kind = GameBotKind.BASIC
+        game.save()
+
+        response = authenticated_client.get(reverse(retrieve_viewname, args=[game.id]))
+
+        assert response.data["open_seat_actions"] == []
+
+    @pytest.mark.django_db
     def test_retrieve_game_offers_confirm_seat_to_an_unconfirmed_player(
         self, authenticated_client, pending_game_created_by_primary_user
     ):
