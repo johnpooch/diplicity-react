@@ -9,4 +9,13 @@ const canEnterOrdersForPhase = (
   phase.status === "active" &&
   game.currentPhaseId === selectedPhase;
 
-export { canEnterOrdersForPhase };
+const areOrdersLockedForPhase = (
+  game: Pick<GameRetrieve, "status" | "currentPhaseId">,
+  phase: Pick<PhaseRetrieve, "status">,
+  selectedPhase: number
+): boolean =>
+  game.status === "active" &&
+  phase.status === "finalizing" &&
+  game.currentPhaseId === selectedPhase;
+
+export { canEnterOrdersForPhase, areOrdersLockedForPhase };

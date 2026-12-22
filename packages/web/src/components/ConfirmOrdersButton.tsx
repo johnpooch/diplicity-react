@@ -12,6 +12,7 @@ interface ConfirmOrdersButtonProps {
   gameId: string;
   confirmed: boolean;
   count?: OrderCount | null;
+  disabled?: boolean;
   className?: string;
 }
 
@@ -19,6 +20,7 @@ const ConfirmOrdersButton: React.FC<ConfirmOrdersButtonProps> = ({
   gameId,
   confirmed,
   count,
+  disabled = false,
   className,
 }) => {
   const queryClient = useQueryClient();
@@ -50,7 +52,7 @@ const ConfirmOrdersButton: React.FC<ConfirmOrdersButtonProps> = ({
 
   return (
     <PrimaryButton
-      disabled={confirmOrdersMutation.isPending}
+      disabled={disabled || confirmOrdersMutation.isPending}
       onClick={handleConfirmOrders}
       className={className}
     >

@@ -374,6 +374,7 @@ class GameRetrieveSerializer(serializers.Serializer):
     game_master_member_id = serializers.SerializerMethodField()
     phases = serializers.SerializerMethodField()
     current_phase_id = serializers.SerializerMethodField()
+    current_phase_status = serializers.SerializerMethodField()
     members = MemberSerializer(many=True, read_only=True)
     sandbox = serializers.BooleanField(read_only=True)
     victory = VictorySerializer(read_only=True, allow_null=True)
@@ -538,6 +539,13 @@ class GameRetrieveSerializer(serializers.Serializer):
     def get_current_phase_id(self, obj):
         current = obj.current_phase
         return current.id if current else None
+
+    @extend_schema_field(
+        serializers.ChoiceField(choices=PhaseStatus.STATUS_CHOICES, allow_null=True)
+    )
+    def get_current_phase_status(self, obj):
+        current = obj.current_phase
+        return current.status if current else None
 
     @extend_schema_field(serializers.BooleanField)
     def get_phase_confirmed(self, obj):

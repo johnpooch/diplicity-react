@@ -452,6 +452,7 @@ class MyGameStateKind:
     ORDERS_UNCONFIRMED = "orders_unconfirmed"
     ORDERS_CONFIRMED = "orders_confirmed"
     RESOLVING = "resolving"
+    FINALIZING = "finalizing"
     MUSTERING = "mustering"
     WAITING_FOR_PLAYERS = "waiting_for_players"
     PAUSED = "paused"
@@ -466,6 +467,7 @@ class MyGameStateKind:
         (ORDERS_UNCONFIRMED, "Orders unconfirmed"),
         (ORDERS_CONFIRMED, "Orders confirmed"),
         (RESOLVING, "Resolving"),
+        (FINALIZING, "Finalizing"),
         (MUSTERING, "Mustering"),
         (WAITING_FOR_PLAYERS, "Waiting for players"),
         (PAUSED, "Paused"),

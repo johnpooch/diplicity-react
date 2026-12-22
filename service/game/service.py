@@ -198,6 +198,8 @@ class MyGamesService:
                 return MyGameStateKind.MUSTERING
             if game.is_paused:
                 return MyGameStateKind.PAUSED
+            if game.is_finalizing:
+                return MyGameStateKind.FINALIZING
             return MyGameStateKind.RESOLVING
         if game.status == GameStatus.PENDING:
             return MyGameStateKind.WAITING_FOR_PLAYERS
@@ -207,6 +209,8 @@ class MyGamesService:
             return MyGameStateKind.SEAT_CONFIRMED
         if game.is_paused:
             return MyGameStateKind.PAUSED
+        if game.is_finalizing:
+            return MyGameStateKind.FINALIZING
         phase_state = self._phase_state(game, seat)
         orders_open = (
             phase_state is not None

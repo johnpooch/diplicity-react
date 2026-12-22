@@ -13,7 +13,10 @@ import { GameMap } from "@/components/GameMap";
 import { ConfirmOrdersButton } from "@/components/ConfirmOrdersButton";
 import { useRequiredParams } from "@/hooks";
 import { countOrders } from "@/utils/orderCount";
-import { canEnterOrdersForPhase } from "@/utils/orderEntry";
+import {
+  areOrdersLockedForPhase,
+  canEnterOrdersForPhase,
+} from "@/utils/orderEntry";
 import {
   useGameOrdersListSuspense,
   useGamePhaseRetrieveSuspense,
@@ -35,19 +38,22 @@ const MapConfirmOrders: React.FC = () => {
 
   const members = Array.isArray(game.members) ? game.members : [];
   const currentMember = members.find(m => m.isCurrentUser);
-  const canModifyOrders =
+  const isOrderingMember =
     currentMember !== undefined &&
     !currentMember.civilDisorder &&
     !currentMember.withdrawn &&
-    !game.sandbox &&
-    canEnterOrdersForPhase(game, phase, selectedPhase);
+    !game.sandbox;
+  const ordersLocked = areOrdersLockedForPhase(game, phase, selectedPhase);
+  const showConfirm =
+    isOrderingMember &&
+    (canEnterOrdersForPhase(game, phase, selectedPhase) || ordersLocked);
 
   const count = countOrders(
     Array.isArray(phaseStates) ? phaseStates : [],
     Array.isArray(orders) ? orders : []
   );
 
-  if (!canModifyOrders || !count) return null;
+  if (!showConfirm || !count) return null;
 
   return (
     <div className="absolute bottom-5 right-16 z-10">
@@ -55,6 +61,7 @@ const MapConfirmOrders: React.FC = () => {
         gameId={gameId}
         confirmed={game.phaseConfirmed}
         count={count}
+        disabled={ordersLocked}
         className="shadow-lg"
       />
     </div>
