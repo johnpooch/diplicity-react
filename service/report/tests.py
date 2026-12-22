@@ -267,6 +267,18 @@ class TestReportCreateView:
         assert Report.objects.count() == 0
 
     @pytest.mark.django_db
+    def test_bot_report_refused(
+        self, authenticated_client, game, reporter, member_factory, bot_user
+    ):
+        bot = member_factory(game=game, user=bot_user)
+
+        response = self._report(authenticated_client, bot)
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert response.data["code"] == "bot_member"
+        assert Report.objects.count() == 0
+
+    @pytest.mark.django_db
     def test_duplicate_report_refused(self, authenticated_client, reported):
         self._report(authenticated_client, reported)
 
@@ -493,6 +505,19 @@ class TestMemberRetrieveReportFlags:
         own = member_factory(game=game, user=primary_user)
 
         response = self._retrieve(authenticated_client, own)
+
+        assert response.data["can_report"] is False
+        assert response.data["already_reported"] is False
+
+    @pytest.mark.django_db
+    def test_cannot_report_a_bot(
+        self, authenticated_client, game_factory, member_factory, primary_user, bot_user
+    ):
+        game = game_factory()
+        member_factory(game=game, user=primary_user)
+        bot = member_factory(game=game, user=bot_user)
+
+        response = self._retrieve(authenticated_client, bot)
 
         assert response.data["can_report"] is False
         assert response.data["already_reported"] is False

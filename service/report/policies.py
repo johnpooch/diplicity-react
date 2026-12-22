@@ -1,6 +1,6 @@
 from common.policies import Policy
 from game.checks import IsGameMemberCheck, IsNotGameMemberCheck, IsNotSandboxGameCheck
-from member.checks import HasUserCheck, IsNotOwnMemberCheck
+from member.checks import HasUserCheck, IsHumanMemberCheck, IsNotOwnMemberCheck
 from user_profile.checks import IsModeratorCheck
 
 from .checks import (
@@ -18,6 +18,7 @@ class CanReportPolicy(Policy):
         IsNotSandboxGameCheck,
         IsGameMemberCheck,
         HasUserCheck,
+        IsHumanMemberCheck,
         IsNotOwnMemberCheck,
         HasNotReportedCheck,
     ]

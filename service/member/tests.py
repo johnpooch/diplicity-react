@@ -4078,6 +4078,30 @@ class TestMemberRetrieveView:
         assert _actions(response) == []
 
     @pytest.mark.django_db
+    def test_pending_bot_offers_only_remove_from_lobby_to_the_manager(
+        self, authenticated_client, pending_game_created_by_primary_user, bot_user
+    ):
+        member = pending_game_created_by_primary_user.members.create(user=bot_user)
+
+        response = self._retrieve(authenticated_client, member)
+
+        assert _actions(response) == [("remove_from_lobby", None)]
+        assert response.data["can_report"] is False
+
+    @pytest.mark.django_db
+    def test_pending_bot_offers_no_actions_to_an_outsider(
+        self,
+        authenticated_client_for_tertiary_user,
+        pending_game_created_by_primary_user,
+        bot_user,
+    ):
+        member = pending_game_created_by_primary_user.members.create(user=bot_user)
+
+        response = self._retrieve(authenticated_client_for_tertiary_user, member)
+
+        assert _actions(response) == []
+
+    @pytest.mark.django_db
     def test_replaceable_seat_offers_take_over_to_an_outsider(
         self, authenticated_client_for_tertiary_user, active_game_factory
     ):
