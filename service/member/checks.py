@@ -9,6 +9,13 @@ class HasUserCheck(Check):
         return member.user_id is not None
 
 
+class IsHumanMemberCheck(Check):
+    reason = "bot_member"
+
+    def check(self, member, actor):
+        return not member.is_bot
+
+
 class IsNotOwnMemberCheck(Check):
     reason = "own_member"
 
