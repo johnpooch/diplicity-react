@@ -312,7 +312,7 @@ const BOT_KIND_OPTIONS = [
   {
     value: GameBotKindEnum.none,
     label: "No bots",
-    description: "Every nation is played by a person",
+    description: "Every nation is played by a human",
   },
   {
     value: GameBotKindEnum.basic,
