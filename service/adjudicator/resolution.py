@@ -654,9 +654,6 @@ class _Solver:
         resolutions = self._initial_resolutions
         order = parsed[i]
         assert isinstance(order, MoveOrder)
-        attack = self._dec_value((_ATTACK_STRENGTH, i))
-        if attack is None:
-            return None
         if resolutions[i].via_convoy:
             intact = self._dec_value((_CONVOY_PATH_INTACT, i))
             if intact is None:
@@ -667,6 +664,9 @@ class _Solver:
                     ResolutionCode.MISSING_CONVOY_PATH,
                     "The convoy was disrupted.",
                 )
+        attack = self._dec_value((_ATTACK_STRENGTH, i))
+        if attack is None:
+            return None
         target_parent = variant.parent_of(order.target)
         max_prevent = 0
         for j, other in enumerate(parsed):
@@ -927,6 +927,10 @@ class _Solver:
         for member_idx in cycle:
             member = parsed[member_idx]
             assert isinstance(member, MoveOrder)
+            if resolutions[member_idx].via_convoy and (
+                self._dec_value((_CONVOY_PATH_INTACT, member_idx)) is not True
+            ):
+                return False
             attack = self._dec_value((_ATTACK_STRENGTH, member_idx))
             if attack is None:
                 # In swap cycles (each member's defender is itself a
