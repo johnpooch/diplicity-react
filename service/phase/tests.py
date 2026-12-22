@@ -98,9 +98,11 @@ def test_confirm_phase_query_count(
     for rank, nation in enumerate(nations):
         member.nation_preferences.create(nation=nation, rank=rank)
     url = reverse("game-confirm-phase", args=[game.id])
-    with django_assert_num_queries(24):
+    with django_assert_num_queries(23):
         response = authenticated_client.put(url)
     assert response.status_code == status.HTTP_200_OK
+    assert "orderable_provinces" in response.data
+    assert "max_orders" in response.data
     assert response.data["member"]["nation_preference_ids"] == [
         nation.nation_id for nation in nations
     ]
@@ -194,7 +196,7 @@ def test_list_phase_states_sandbox_game_query_count(
         for rank, nation in enumerate(nations):
             member.nation_preferences.create(nation=nation, rank=rank)
     url = reverse("phase-state-list", args=[game.id])
-    with django_assert_num_queries(10):
+    with django_assert_num_queries(9):
         response = authenticated_client.get(url)
     assert response.status_code == status.HTTP_200_OK
     assert len(response.data) == 7
@@ -202,6 +204,54 @@ def test_list_phase_states_sandbox_game_query_count(
         len(phase_state["member"]["nation_preference_ids"]) == len(nations)
         for phase_state in response.data
     )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "phase_type,query_count", [(PhaseType.MOVEMENT, 8), (PhaseType.ADJUSTMENT, 11)]
+)
+def test_list_phase_states_orderable_provinces_query_count(
+    authenticated_client,
+    sandbox_game_with_phase_options,
+    django_assert_num_queries,
+    phase_type,
+    query_count,
+):
+    game = sandbox_game_with_phase_options
+    phase = game.current_phase
+    nations = list(game.variant.nations.all())
+    phase.type = phase_type
+    phase.options = {nation.name: phase.options["England"] for nation in nations}
+    phase.save()
+    for phase_state in phase.phase_states.all():
+        Order.objects.create(
+            phase_state=phase_state,
+            source=Province.objects.get(variant=game.variant, province_id="bud"),
+            order_type=OrderType.HOLD,
+        )
+    url = reverse("phase-state-list", args=[game.id])
+    with django_assert_num_queries(query_count):
+        response = authenticated_client.get(url)
+    assert response.status_code == status.HTTP_200_OK
+    assert len(response.data) == len(nations)
+    assert all(
+        len(phase_state["orderable_provinces"]) > 0 for phase_state in response.data
+    )
+
+
+@pytest.mark.django_db
+def test_list_orderable_provinces_nation_without_options(
+    authenticated_client, sandbox_game_with_phase_options
+):
+    url = reverse("phase-state-list", args=[sandbox_game_with_phase_options.id])
+    response = authenticated_client.get(url)
+    assert response.status_code == status.HTTP_200_OK
+    provinces_by_nation = {
+        phase_state["member"]["nation"]: phase_state["orderable_provinces"]
+        for phase_state in response.data
+    }
+    assert provinces_by_nation["Austria"] == []
+    assert len(provinces_by_nation["England"]) > 0
 
 
 @pytest.mark.django_db
@@ -580,8 +630,9 @@ class TestAdjustmentPhaseOrderLimits:
         phase.save()
 
         phase_state = phase.phase_states.first()
+        PhaseState.objects.hydrate_orderable_provinces([phase_state])
         orderable = phase_state.orderable_provinces
-        assert orderable.count() == 2
+        assert len(orderable) == 2
 
     @pytest.mark.django_db
     def test_orderable_provinces_adjustment_under_limit(
@@ -610,8 +661,9 @@ class TestAdjustmentPhaseOrderLimits:
         )
 
         phase_state = phase.phase_states.first()
+        PhaseState.objects.hydrate_orderable_provinces([phase_state])
         orderable = phase_state.orderable_provinces
-        assert orderable.count() == 2  # Both provinces available
+        assert len(orderable) == 2
 
     @pytest.mark.django_db
     def test_orderable_provinces_adjustment_at_limit_no_orders(
@@ -647,9 +699,10 @@ class TestAdjustmentPhaseOrderLimits:
             order_type=OrderType.BUILD,
         )
 
+        PhaseState.objects.hydrate_orderable_provinces([phase_state])
         orderable = phase_state.orderable_provinces
-        assert orderable.count() == 1  # Only province with existing order
-        assert orderable.first().province_id == "lon"
+        assert len(orderable) == 1
+        assert orderable[0].province_id == "lon"
 
     @pytest.mark.django_db
     def test_orderable_provinces_adjustment_at_limit_with_order(
@@ -675,10 +728,9 @@ class TestAdjustmentPhaseOrderLimits:
         )
 
         phase_state = phase.phase_states.first()
+        PhaseState.objects.hydrate_orderable_provinces([phase_state])
         orderable = phase_state.orderable_provinces
-        assert (
-            orderable.count() == 0
-        )  # No provinces available (at limit with 0 allowed)
+        assert len(orderable) == 0
 
     @pytest.mark.django_db
     def test_orderable_provinces_adjustment_balanced_no_orders_allowed(
@@ -703,8 +755,9 @@ class TestAdjustmentPhaseOrderLimits:
         )
 
         phase_state = phase.phase_states.first()
+        PhaseState.objects.hydrate_orderable_provinces([phase_state])
         orderable = phase_state.orderable_provinces
-        assert orderable.count() == 0
+        assert len(orderable) == 0
 
     @pytest.mark.django_db
     def test_orderable_provinces_can_edit_existing_orders_at_limit(
@@ -735,8 +788,9 @@ class TestAdjustmentPhaseOrderLimits:
         phase_state = phase.phase_states.first()
 
         # Before creating order: can see all provinces
+        PhaseState.objects.hydrate_orderable_provinces([phase_state])
         orderable = phase_state.orderable_provinces
-        assert orderable.count() == 2
+        assert len(orderable) == 2
 
         # Create order for london
         Order.objects.create(
@@ -746,16 +800,18 @@ class TestAdjustmentPhaseOrderLimits:
         )
 
         # After creating order (at limit): can only see provinces with existing orders
+        PhaseState.objects.hydrate_orderable_provinces([phase_state])
         orderable = phase_state.orderable_provinces
-        assert orderable.count() == 1
-        assert orderable.first().province_id == "lon"
+        assert len(orderable) == 1
+        assert orderable[0].province_id == "lon"
 
         # Delete the order
         Order.objects.filter(phase_state=phase_state).delete()
 
         # After deleting: can see all provinces again
+        PhaseState.objects.hydrate_orderable_provinces([phase_state])
         orderable = phase_state.orderable_provinces
-        assert orderable.count() == 2
+        assert len(orderable) == 2
 
     @pytest.mark.django_db
     def test_large_surplus_multiple_builds_allowed(
@@ -786,8 +842,9 @@ class TestAdjustmentPhaseOrderLimits:
         assert phase_state.max_allowed_adjustment_orders() == 3
 
         # All provinces should be orderable initially
+        PhaseState.objects.hydrate_orderable_provinces([phase_state])
         orderable = phase_state.orderable_provinces
-        assert orderable.count() == 3
+        assert len(orderable) == 3
 
         # Create 2 orders
         Order.objects.create(
@@ -802,8 +859,9 @@ class TestAdjustmentPhaseOrderLimits:
         )
 
         # Still under limit, should see all provinces
+        PhaseState.objects.hydrate_orderable_provinces([phase_state])
         orderable = phase_state.orderable_provinces
-        assert orderable.count() == 3
+        assert len(orderable) == 3
 
         # Create 3rd order (at limit)
         Order.objects.create(
@@ -813,8 +871,9 @@ class TestAdjustmentPhaseOrderLimits:
         )
 
         # At limit, should only see provinces with orders
+        PhaseState.objects.hydrate_orderable_provinces([phase_state])
         orderable = phase_state.orderable_provinces
-        assert orderable.count() == 3  # All have orders
+        assert len(orderable) == 3
         assert set(p.province_id for p in orderable) == {"lon", "par", "edi"}
 
     @pytest.mark.django_db
@@ -2347,11 +2406,8 @@ class TestPhaseListView:
         assert response.status_code == status.HTTP_200_OK
         assert len(response.data) == 1
 
-
     @pytest.mark.django_db
-    @pytest.mark.parametrize(
-        "game_status", [GameStatus.PENDING, GameStatus.MUSTERING]
-    )
+    @pytest.mark.parametrize("game_status", [GameStatus.PENDING, GameStatus.MUSTERING])
     def test_list_phases_unstarted_game(
         self, authenticated_client, pending_game_created_by_primary_user, game_status
     ):
@@ -6173,7 +6229,10 @@ class TestCommitmentLedger:
         "departure", ["civil_disorder_at", "withdrawn_at", "eliminated_at"]
     )
     def test_phase_with_no_other_human_playing_is_not_recorded(
-        self, italy_vs_germany_phase_with_orders, mock_adjudication_data_basic, departure
+        self,
+        italy_vs_germany_phase_with_orders,
+        mock_adjudication_data_basic,
+        departure,
     ):
         italy, germany = self._rate(italy_vs_germany_phase_with_orders)
         Member.objects.filter(id=germany.id).update(**{departure: timezone.now()})

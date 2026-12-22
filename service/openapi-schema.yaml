@@ -5334,8 +5334,8 @@ components:
           readOnly: true
         maxOrders:
           type: integer
-          nullable: true
           readOnly: true
+          nullable: true
     PatchedUserProfile:
       type: object
       properties:
@@ -5478,8 +5478,8 @@ components:
           readOnly: true
         maxOrders:
           type: integer
-          nullable: true
           readOnly: true
+          nullable: true
       required:
       - eliminated
       - id
