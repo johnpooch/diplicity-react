@@ -28,6 +28,7 @@ import { QueryErrorBoundary } from "@/components/QueryErrorBoundary";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/role-buttons";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 import {
   Select,
@@ -67,6 +68,7 @@ import {
   useGameCreate,
   useSandboxGameCreate,
   getGamesFindSimilarRetrieveQueryOptions,
+  GameBotKindEnum,
   GameList,
   Variant,
 } from "@/api/generated/endpoints";
@@ -110,6 +112,7 @@ const gameSchema = z.object({
   nmrExtensionsAllowed: z.enum(["0", "1", "2"] as const),
   committedOnly: z.boolean(),
   ranked: z.boolean(),
+  botKind: z.nativeEnum(GameBotKindEnum),
 });
 
 type GameFormValues = z.infer<typeof gameSchema>;
@@ -305,6 +308,19 @@ const VariantSelector: React.FC<VariantSelectorProps> = ({
   );
 };
 
+const BOT_KIND_OPTIONS = [
+  {
+    value: GameBotKindEnum.none,
+    label: "No bots",
+    description: "Every nation is played by a human",
+  },
+  {
+    value: GameBotKindEnum.basic,
+    label: "Basic bots",
+    description: "Open seats can be filled with bots that play simple orders",
+  },
+] as const;
+
 const rankedBlockedReasonFor = (
   isPrivate: boolean,
   variant: Variant | undefined
@@ -333,6 +349,7 @@ const STEP_FIELDS: Record<number, (keyof GameFormValues)[]> = {
     "committedOnly",
     "ranked",
     "gameMaster",
+    "botKind",
   ],
   1: [
     "deadlineMode",
@@ -453,6 +470,7 @@ const CreateGameForm: React.FC<CreateGameFormProps> = ({
       nmrExtensionsAllowed: "0",
       committedOnly: false,
       ranked: true,
+      botKind: GameBotKindEnum.none,
     },
   });
 
@@ -704,6 +722,43 @@ const CreateGameForm: React.FC<CreateGameFormProps> = ({
                 </FormItem>
               )}
             />
+
+            {!isSandbox && (
+              <FormField
+                control={form.control}
+                name="botKind"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Allow bots</FormLabel>
+                    <FormControl>
+                      <RadioGroup
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={isSubmitting}
+                      >
+                        {BOT_KIND_OPTIONS.map(option => (
+                          <label
+                            key={option.value}
+                            className="flex cursor-pointer items-start gap-3"
+                          >
+                            <RadioGroupItem value={option.value} />
+                            <span className="space-y-1 leading-none">
+                              <span className="block text-sm font-medium">
+                                {option.label}
+                              </span>
+                              <span className="block text-sm text-muted-foreground">
+                                {option.description}
+                              </span>
+                            </span>
+                          </label>
+                        ))}
+                      </RadioGroup>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             <hr className="border-t" />
 
@@ -1107,6 +1162,7 @@ const CreateGame: React.FC = () => {
             data.deadlineMode === "fixed_time" ? data.retreatFrequency : null,
           nmrExtensionsAllowed: parseInt(data.nmrExtensionsAllowed, 10),
           commitmentRequirement: data.committedOnly ? "committed" : "open",
+          botKind: data.botKind,
           ranked:
             data.ranked &&
             !rankedBlockedReasonFor(
