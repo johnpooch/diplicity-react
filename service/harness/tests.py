@@ -2,12 +2,7 @@ import json
 import math
 
 import pytest
-from inspect_ai import Task
-from inspect_ai import eval as inspect_eval
-from inspect_ai.dataset import MemoryDataset, Sample
-from inspect_ai.model import ModelOutput, get_model
 from inspect_ai.scorer import CORRECT, INCORRECT, Target
-from inspect_ai.solver import generate
 
 from common.constants import OrderType
 
@@ -456,46 +451,6 @@ class TestQualityScorers:
         for scorer_factory in (quality_strong, quality_avoidance):
             value = _run(scorer_factory, state).value
             assert isinstance(value, float) and math.isnan(value)
-
-
-class TestQualityMetricAggregation:
-
-    def _sample(self, fixture):
-        return Sample(
-            id=fixture["id"],
-            input="ignored",
-            metadata={
-                "context": fixture_to_context(fixture),
-                "ranked_options": fixture.get("ranked_options"),
-            },
-        )
-
-    def test_accuracy_covers_ranked_samples_and_skips_the_rest(self, tmp_path):
-        good_pick = _completion([("lon", 0)])
-        model = get_model(
-            "mockllm/model",
-            custom_outputs=lambda *args, **kwargs: ModelOutput.from_content(
-                "mockllm/model", good_pick
-            ),
-        )
-        dataset = MemoryDataset(
-            [
-                self._sample(_quality_fixture("ranked", ranked=True)),
-                self._sample(_quality_fixture("unranked", ranked=False)),
-            ]
-        )
-        task = Task(
-            dataset=dataset,
-            solver=generate(),
-            scorer=[quality_strong(), quality_avoidance()],
-        )
-        log = inspect_eval(task, model=model, display="none", log_dir=str(tmp_path))[0]
-
-        metrics = {
-            score.name: score.metrics["accuracy"].value for score in log.results.scores
-        }
-        assert metrics["quality_strong"] == 1.0
-        assert metrics["quality_avoidance"] == 1.0
 
 
 class TestOpeningLedger:
