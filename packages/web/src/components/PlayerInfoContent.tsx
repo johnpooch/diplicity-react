@@ -5,7 +5,9 @@ import {
   ChevronRight,
   CircleDashed,
   Handshake,
+  Loader2,
   LogOut,
+  Plus,
   Star,
   Swords,
   Trophy,
@@ -13,6 +15,9 @@ import {
   UserX,
 } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import type { AxiosError } from "axios";
 
 import { ActionList } from "@/components/ActionList";
 import { AddBotSheet } from "@/components/AddBotSheet";
@@ -26,8 +31,10 @@ import {
 } from "@/components/NationFlag";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { NationSeatFlag, getNationSeatLabel } from "@/components/NationSeat";
+import { ACTION_DISPLAY } from "@/components/actionDisplay";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
+import { SecondaryButton } from "@/components/ui/role-buttons";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Tooltip,
@@ -36,6 +43,9 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import {
+  getGameRetrieveQueryKey,
+  getGamesListQueryKey,
+  useGameBotsCreate,
   useGameRetrieveSuspense,
   useGamePhaseRetrieve,
   useUserRetrieveSuspense,
@@ -195,7 +205,10 @@ export const PlayerInfoContent: React.FC = () => {
   const variant = useGameVariant(game);
   const { data: userProfile } = useUserRetrieveSuspense();
 
+  const queryClient = useQueryClient();
+  const addBotMutation = useGameBotsCreate();
   const [addBotOpen, setAddBotOpen] = useState(false);
+  const [addingSeat, setAddingSeat] = useState<number | null>(null);
   const [formerOpen, setFormerOpen] = useState(true);
 
   const currentPhaseId = getCurrentPhaseId(game);
@@ -236,6 +249,32 @@ export const PlayerInfoContent: React.FC = () => {
     : 0;
   const canAddBots =
     isPending && game.canManage && userProfile.canCreateBotGames;
+  const addBotAction = game.openSeatActions.find(
+    action => action.key === "add_bot"
+  );
+
+  const handleAddBot = async (seat: number) => {
+    setAddingSeat(seat);
+    try {
+      await addBotMutation.mutateAsync({ gameId });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: getGameRetrieveQueryKey(gameId),
+        }),
+        queryClient.invalidateQueries({ queryKey: getGamesListQueryKey() }),
+      ]);
+    } catch (error) {
+      const code = (error as AxiosError<{ code?: string }>).response?.data
+        ?.code;
+      toast.error(
+        code === "no_bot_available"
+          ? "No unused bot is left to add to this game."
+          : ACTION_DISPLAY.add_bot.error
+      );
+    } finally {
+      setAddingSeat(null);
+    }
+  };
 
   const memberPath = (memberId: number) =>
     `/game/${gameId}/phase/${phaseId}/member/${memberId}`;
@@ -595,7 +634,29 @@ export const PlayerInfoContent: React.FC = () => {
                 <CardContent className="flex flex-col divide-y p-0">
                   {activeMembers.map(member => renderMemberRow(member))}
                   {Array.from({ length: openSeats }, (_, index) =>
-                    canAddBots ? (
+                    addBotAction ? (
+                      <div
+                        key={`open-seat-${index}`}
+                        className="flex items-center gap-3 p-3"
+                        aria-busy={addingSeat === index}
+                      >
+                        <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-dashed border-muted-foreground/50">
+                          {addingSeat === index && (
+                            <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                          )}
+                        </div>
+                        <span className="flex-1 text-muted-foreground">
+                          {addingSeat === index ? "Adding bot…" : "Open seat"}
+                        </span>
+                        <SecondaryButton
+                          disabled={addingSeat !== null}
+                          onClick={() => handleAddBot(index)}
+                        >
+                          <Plus />
+                          {ACTION_DISPLAY.add_bot.label}
+                        </SecondaryButton>
+                      </div>
+                    ) : canAddBots ? (
                       <button
                         key={`open-seat-${index}`}
                         onClick={() => setAddBotOpen(true)}
