@@ -544,6 +544,7 @@ class _Solver:
         cut_exception_parent: Optional[str] = None
         if isinstance(order, SupportMoveOrder):
             cut_exception_parent = variant.parent_of(order.target)
+        undecided = False
         for j, attacker in enumerate(parsed):
             if not isinstance(attacker, MoveOrder):
                 continue
@@ -558,7 +559,8 @@ class _Solver:
                 # (DATC 6.F.6 — a dislodged convoy doesn't cut support).
                 intact = self._dec_value((_CONVOY_PATH_INTACT, j))
                 if intact is None:
-                    return None
+                    undecided = True
+                    continue
                 if not intact:
                     continue
             if (
@@ -569,11 +571,14 @@ class _Solver:
                 # dislodges the supporter (DATC 6.D.17).
                 attacker_status = self._dec_value((_MOVE_STATUS, j))
                 if attacker_status is None:
-                    return None
+                    undecided = True
+                    continue
                 if attacker_status[0] == Status.OK:
                     return Status.CUT
                 continue
             return Status.CUT
+        if undecided:
+            return None
         return Status.OK
 
     def _compute_attack_strength(self, i: int) -> Optional[int]:
@@ -827,14 +832,16 @@ class _Solver:
     # --- Speculative MOVE_STATUS compute (cycle short-circuit) ---
 
     def _try_speculative_move_status(self) -> bool:
-        """For each unresolved MOVE_STATUS or CONVOY_PATH_INTACT decision,
-        run its compute even though the declared dependencies aren't all
-        resolved. Both compute functions are conservative — they return
-        None unless they can decide from currently-known information
-        (MOVE_STATUS via attack-vs-prevent short-circuit; CONVOY_PATH_INTACT
-        via three-valued path enumeration). Any value they return is
-        derived only from already-resolved decisions, so committing it
-        is correctness-preserving.
+        """For each unresolved MOVE_STATUS, CONVOY_PATH_INTACT or
+        SUPPORT_CUT decision, run its compute even though the declared
+        dependencies aren't all resolved. Each compute function is
+        conservative — it returns None unless it can decide from
+        currently-known information (MOVE_STATUS via attack-vs-prevent
+        short-circuit; CONVOY_PATH_INTACT via three-valued path
+        enumeration; SUPPORT_CUT via an attack that cuts whatever the
+        undecided attacks do). Any value they return is derived only
+        from already-resolved decisions, so committing it is
+        correctness-preserving.
 
         This breaks the move-cycle stall in DATC 6.C.3 (one cycle member
         decidable directly cascades the rest) and the multi-route
@@ -843,7 +850,7 @@ class _Solver:
         needing to enter the paradox)."""
         changed = False
         for key, decision in list(self._decisions.items()):
-            if key[0] not in (_MOVE_STATUS, _CONVOY_PATH_INTACT):
+            if key[0] not in (_MOVE_STATUS, _CONVOY_PATH_INTACT, _SUPPORT_CUT):
                 continue
             if decision.value is not None:
                 continue
