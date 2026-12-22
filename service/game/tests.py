@@ -5537,6 +5537,31 @@ class TestGameCloneToSandbox:
         assert "yor" in retreat_targets
 
     @pytest.mark.django_db
+    def test_clone_to_sandbox_forbids_retreat_into_standoff(
+        self, authenticated_client, active_retreat_game_with_dislodged_unit
+    ):
+        active_retreat_game_with_dislodged_unit.phases.update(
+            contested_provinces=["yor"]
+        )
+        url = reverse(
+            clone_to_sandbox_viewname, args=[active_retreat_game_with_dislodged_unit.id]
+        )
+        response = authenticated_client.post(url)
+        assert response.status_code == status.HTTP_201_CREATED
+
+        options_url = reverse("order-options", args=[response.data["id"]])
+        options_response = authenticated_client.get(options_url)
+
+        assert options_response.status_code == status.HTTP_200_OK
+        retreat_targets = {
+            option["target"]["id"]
+            for option in options_response.data["orders"]
+            if option["source"]["id"] == "lon"
+            and option["order_type"]["id"] == OrderType.MOVE
+        }
+        assert "yor" not in retreat_targets
+
+    @pytest.mark.django_db
     def test_clone_to_sandbox_twice_creates_two_games(
         self,
         authenticated_client,

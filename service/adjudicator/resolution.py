@@ -29,8 +29,9 @@ The internal representation is an explicit Decision graph:
 
       - Guaranteed bounces: a Move whose maximum possible attack
         strength cannot exceed a resolved competitor's prevent
-        strength, or the resolved hold strength of the unit at its
-        target, is beaten however the rest of the graph settles and
+        strength, or the minimum possible hold strength of the unit
+        at its target, or whose target is held by a unit of its own
+        nation, is beaten however the rest of the graph settles and
         is forced to bounce; the rest of the cycle then collapses
         through normal propagation. This covers contested rotations
         (DATC 6.C) and doomed attacks on convoying fleets.
@@ -1106,13 +1107,13 @@ class _Solver:
 
         A Move needs its attack strength to *strictly exceed* both every
         competitor's prevent strength and the defender's hold strength.
-        The most attack strength a Move could ever muster is one plus
-        each of its matched supports not already known to be cut — further
-        cuts and the own-nation exclusion only ever reduce it. So if that
-        ceiling is no greater than an already-resolved competitor's prevent strength, or no
-        greater than the already-resolved hold strength of the unit at
-        its target, the Move is beaten no matter what the unresolved
-        decisions turn out to be, and it bounces.
+        So if the most attack strength the Move could ever muster is no
+        greater than an already-resolved competitor's prevent strength,
+        or no greater than the least hold strength the unit at its
+        target could end up with, the Move is beaten no matter what the
+        unresolved decisions turn out to be, and it bounces. The same is
+        true at any strength when the unit certain to remain at its
+        target belongs to the Move's own nation.
 
         It runs after the clean-cycle handler has declined but *before*
         Szykman. Order matters: a doomed attack on a convoying fleet
@@ -1150,10 +1151,8 @@ class _Solver:
                 self._dec_value((_CONVOY_PATH_INTACT, i)) is not True
             ):
                 continue
-            ceiling = 1 + sum(
-                self._dec_value((_SUPPORT_CUT, k)) != Status.CUT
-                for k in _matching_attack_supports(self._state, i)
-            )
+            remaining_nation = self._remaining_defender_nation_for(i)
+            ceiling = self._max_attack_strength(i, remaining_nation)
             target_parent = variant.parent_of(order.target)
             forced_reason: Optional[str] = None
             for j, other in enumerate(parsed):
@@ -1176,13 +1175,14 @@ class _Solver:
                     break
             if forced_reason is None:
                 defender_idx = _defender_order_index(self._state, i)
-                if defender_idx is not None:
-                    hold = self._dec_value((_HOLD_STRENGTH, defender_idx))
-                    if hold is not None and ceiling <= hold:
-                        forced_reason = (
-                            "The attack was not strong enough to dislodge "
-                            "the defender."
-                        )
+                if defender_idx is not None and ceiling <= self._min_hold_strength(
+                    defender_idx
+                ):
+                    forced_reason = (
+                        "The attack was not strong enough to dislodge the defender."
+                    )
+            if forced_reason is None and remaining_nation == order.nation:
+                forced_reason = "A unit cannot dislodge a unit of its own nation."
             if forced_reason is None:
                 continue
             self._decisions[key] = replace(
@@ -1191,6 +1191,40 @@ class _Solver:
             self._enqueue_dependents(key)
             changed = True
         return changed
+
+    def _remaining_defender_nation_for(self, i: int) -> Optional[str]:
+        defender_idx = _defender_order_index(self._state, i)
+        if defender_idx is None or self._may_vacate(defender_idx):
+            return None
+        return self._parsed[defender_idx].nation
+
+    def _may_vacate(self, i: int) -> bool:
+        if not isinstance(self._parsed[i], MoveOrder):
+            return False
+        if self._initial_resolutions[i].status == Status.ILLEGAL:
+            return False
+        move_status = self._dec_value((_MOVE_STATUS, i))
+        return move_status is None or move_status[0] == Status.OK
+
+    def _max_attack_strength(self, i: int, remaining_nation: Optional[str]) -> int:
+        return 1 + sum(
+            1
+            for k in _matching_attack_supports(self._state, i)
+            if self._dec_value((_SUPPORT_CUT, k)) != Status.CUT
+            and (remaining_nation is None or self._parsed[k].nation != remaining_nation)
+        )
+
+    def _min_hold_strength(self, i: int) -> int:
+        hold = self._dec_value((_HOLD_STRENGTH, i))
+        if hold is not None:
+            return hold
+        if self._may_vacate(i):
+            return 0
+        return 1 + sum(
+            1
+            for k in _matching_hold_supports(self._state, i)
+            if self._dec_value((_SUPPORT_CUT, k)) == Status.OK
+        )
 
     # --- Completeness check ---
 
