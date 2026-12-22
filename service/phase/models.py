@@ -82,12 +82,26 @@ class PhaseQuerySet(models.QuerySet):
         deadline_passed = Q(scheduled_resolution__isnull=False) & Q(
             scheduled_resolution__lte=timezone.now()
         )
-        all_confirmed = ~Exists(
-            PhaseState.objects.filter(
-                phase=OuterRef("pk"), has_possible_orders=True, orders_confirmed=False
+        humans_confirmed = ~Exists(
+            PhaseState.objects.filter(phase=OuterRef("pk"))
+            .awaiting_orders()
+            .of_humans()
+        )
+        return (
+            self.filter_armable().filter(deadline_passed | humans_confirmed)
+            | self.filter_finalized()
+        )
+
+    def filter_finalized(self):
+        return self.filter(
+            status=PhaseStatus.FINALIZING, game__status=GameStatus.ACTIVE
+        ).exclude(
+            Exists(
+                PhaseState.objects.filter(phase=OuterRef("pk"))
+                .awaiting_orders()
+                .of_bots()
             )
         )
-        return self.filter_armable().filter(deadline_passed | all_confirmed)
 
 
 class PhaseManager(models.Manager):
@@ -105,6 +119,9 @@ class PhaseManager(models.Manager):
 
     def filter_due_phases(self):
         return self.get_queryset().filter_due_phases()
+
+    def filter_finalized(self):
+        return self.get_queryset().filter_finalized()
 
     def lock_if_active(self, phase_id):
         return (
@@ -134,15 +151,20 @@ class PhaseManager(models.Manager):
     def arm_resolution(self, phase, not_before=None):
         state = list(
             self.filter(pk=phase.pk)
-            .annotate(armable=Exists(self.filter_armable().filter(pk=OuterRef("pk"))))
-            .values_list("resolution_job_id", "scheduled_resolution", "armable")[:1]
+            .annotate(
+                armable=Exists(self.filter_armable().filter(pk=OuterRef("pk"))),
+                finalized=Exists(self.filter_finalized().filter(pk=OuterRef("pk"))),
+            )
+            .values_list(
+                "resolution_job_id", "scheduled_resolution", "armable", "finalized"
+            )[:1]
         )
         if not state:
             return None
-        current_job_id, scheduled_resolution, armable = state[0]
+        current_job_id, scheduled_resolution, armable, finalized = state[0]
 
         should_arm, schedule_at = self._resolution_schedule(
-            phase, scheduled_resolution, armable, not_before
+            phase, scheduled_resolution, armable, finalized, not_before
         )
 
         if current_job_id is not None:
@@ -170,7 +192,12 @@ class PhaseManager(models.Manager):
 
         return new_job_id
 
-    def _resolution_schedule(self, phase, scheduled_resolution, armable, not_before):
+    def _resolution_schedule(
+        self, phase, scheduled_resolution, armable, finalized, not_before
+    ):
+        if finalized:
+            return True, None
+
         if not armable:
             return False, None
 
@@ -230,15 +257,15 @@ class PhaseManager(models.Manager):
     def _is_resolvable(self, phase):
         states = list(
             PhaseState.objects.filter(phase_id=phase.pk).values_list(
-                "has_possible_orders", "orders_confirmed"
+                "has_possible_orders", "orders_confirmed", "member__user__bot"
             )
         )
         if not states:
             return False
         return all(
             confirmed
-            for has_possible_orders, confirmed in states
-            if has_possible_orders
+            for has_possible_orders, confirmed, bot_id in states
+            if has_possible_orders and bot_id is None
         )
 
     def backfill_resolution_jobs(self):
@@ -256,7 +283,21 @@ class PhaseManager(models.Manager):
             phase = self.with_related_data().get(pk=phase_id)
             if self._apply_nmr_extensions(phase):
                 return None
+            if self._finalize(phase):
+                return None
             return self._resolve_claimed(phase)
+
+    def _finalize(self, phase):
+        with transaction.atomic():
+            if not phase.phase_states.awaiting_orders().of_bots().exists():
+                return False
+            self.filter(pk=phase.pk).update(
+                status=PhaseStatus.FINALIZING, processing_started_at=None
+            )
+            phase.status = PhaseStatus.FINALIZING
+            phase.processing_started_at = None
+            emit("phase_finalizing", phase=phase)
+        return True
 
     def _apply_nmr_extensions(self, phase):
         with transaction.atomic():
@@ -1031,7 +1072,8 @@ class Phase(BaseModel):
     @property
     def members_that_require_nmr_extension(self):
         phase_states = (
-            self.phase_states.filter(
+            self.phase_states.of_humans()
+            .filter(
                 has_possible_orders=True,
                 orders_confirmed=False,
                 member__nmr_extensions_remaining__gt=0,
@@ -1066,17 +1108,6 @@ class Phase(BaseModel):
             for phase_state in self.phase_states.all()
             if phase_state.member.nation.name in nations
         ]
-
-    @property
-    def has_unconfirmed_human(self):
-        return (
-            self.phase_states.filter(
-                has_possible_orders=True,
-                orders_confirmed=False,
-            )
-            .filter(member__user__bot__isnull=True)
-            .exists()
-        )
 
     @property
     def previous_phase_id(self):
@@ -1122,6 +1153,15 @@ class Phase(BaseModel):
 
 
 class PhaseStateQuerySet(models.QuerySet):
+    def awaiting_orders(self):
+        return self.filter(has_possible_orders=True, orders_confirmed=False)
+
+    def of_bots(self):
+        return self.filter(member__user__bot__isnull=False)
+
+    def of_humans(self):
+        return self.filter(member__user__bot__isnull=True)
+
     def with_member_data(self):
         return self.select_related(
             "member__nation",
@@ -1226,6 +1266,21 @@ class PhaseState(BaseModel):
     def __str__(self):
         username = self.member.user.username if self.member.user else "Deleted User"
         return f"{username} - {self.phase.name}"
+
+    def replace_orders(self, selections):
+        self.orders.all().delete()
+        province_lookup = {
+            province.province_id: province
+            for province in self.phase.variant.provinces.all()
+        }
+        for selected in selections:
+            Order.objects.create_from_selected(
+                self.member.user, self.phase, selected, province_lookup=province_lookup
+            ).save()
+
+    def confirm_orders(self):
+        self.orders_confirmed = True
+        self.save(update_fields=["orders_confirmed", "updated_at"])
 
     def max_allowed_adjustment_orders(self):
         if self.phase.type != PhaseType.ADJUSTMENT:

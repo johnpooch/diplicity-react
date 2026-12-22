@@ -1070,6 +1070,13 @@ class Game(BaseModel):
         return self.phases.order_by("ordinal", "id").last()
 
     @property
+    def is_finalizing(self):
+        current_phase = self.current_phase
+        return (
+            current_phase is not None and current_phase.status == PhaseStatus.FINALIZING
+        )
+
+    @property
     def in_first_year(self):
         if "phases" in getattr(self, "_prefetched_objects_cache", {}):
             phases = list(self.phases.all())
@@ -1114,10 +1121,6 @@ class Game(BaseModel):
     @property
     def anonymity_active(self):
         return self.anonymous and self.status != GameStatus.COMPLETED
-
-    @property
-    def bot_members(self):
-        return self.members.filter(user__bot__isnull=False).select_related("user")
 
     @cached_property
     def nmrd_member_ids(self):
@@ -1290,7 +1293,10 @@ class Game(BaseModel):
                 and current_phase is not None
                 and current_phase.scheduled_resolution is not None
             ),
-            GameActionKey.PAUSE: manages and active and not self.is_paused,
+            GameActionKey.PAUSE: manages
+            and active
+            and not self.is_paused
+            and not self.is_finalizing,
             GameActionKey.UNPAUSE: manages and active and self.is_paused,
             GameActionKey.CLONE_TO_SANDBOX: active and not self.sandbox and is_player,
             GameActionKey.LEAVE: self.can_leave(user),

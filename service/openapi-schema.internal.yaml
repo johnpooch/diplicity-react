@@ -5937,6 +5937,7 @@ components:
       enum:
       - pending
       - active
+      - finalizing
       - processing
       - completed
       - template
@@ -5944,6 +5945,7 @@ components:
       description: |-
         * `pending` - Pending
         * `active` - Active
+        * `finalizing` - Finalizing
         * `processing` - Processing
         * `completed` - Completed
         * `template` - Template

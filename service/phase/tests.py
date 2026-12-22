@@ -98,7 +98,7 @@ def test_confirm_phase_query_count(
     for rank, nation in enumerate(nations):
         member.nation_preferences.create(nation=nation, rank=rank)
     url = reverse("game-confirm-phase", args=[game.id])
-    with django_assert_num_queries(23):
+    with django_assert_num_queries(21):
         response = authenticated_client.put(url)
     assert response.status_code == status.HTTP_200_OK
     assert "orderable_provinces" in response.data

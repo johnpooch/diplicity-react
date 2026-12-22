@@ -1,11 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
 
-from agent.constants import AgentTaskKind
-from agent.models import AgentTask
 from game.models import Game
 from member.models import Member
-from phase.models import Phase
 from user_profile.models import UserProfile
 
 
@@ -48,14 +44,7 @@ class Command(BaseCommand):
                 f"no bot '{options['bot']}' available for game '{game.id}'; available: {usernames}"
             )
 
-        with transaction.atomic():
-            replacement = Member.objects.hand_over_seat(member, bot_profile.user)
-
-            phase = game.current_phase
-            if phase is not None and Phase.objects.lock_if_active(phase.id) is not None:
-                AgentTask.objects.enqueue(
-                    kind=AgentTaskKind.PLAN, member=replacement, phase=phase
-                )
+        Member.objects.hand_over_seat(member, bot_profile.user)
 
         self.stdout.write(
             self.style.SUCCESS(

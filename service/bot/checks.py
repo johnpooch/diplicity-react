@@ -2,7 +2,9 @@ from django.apps import apps
 
 from common.checks import Check
 
-from .constants import RUN_MAX_ATTEMPTS, RunStatus
+from common.constants import PhaseStatus
+
+from .constants import RUN_MAX_ATTEMPTS, RunStatus, RunStep
 
 
 class IsPendingCheck(Check):
@@ -28,6 +30,21 @@ class IsUnsuccessfulCheck(Check):
 class HasAttemptsLeftCheck(Check):
     def check(self, run, actor):
         return type(run).objects.attempts_of(run).count() < RUN_MAX_ATTEMPTS
+
+
+class HasNoAttemptsLeftCheck(Check):
+    def check(self, run, actor):
+        return type(run).objects.attempts_of(run).count() >= RUN_MAX_ATTEMPTS
+
+
+class IsOrdersRunCheck(Check):
+    def check(self, run, actor):
+        return run.step == RunStep.ORDERS
+
+
+class IsPhaseFinalizingCheck(Check):
+    def check(self, run, actor):
+        return run.phase.status == PhaseStatus.FINALIZING
 
 
 class HasUnusedBotCheck(Check):

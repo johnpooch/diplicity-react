@@ -194,4 +194,4 @@ class TestGameStartAssignment:
             ):
                 game.start()
         query_count = len(connection.queries)
-        assert query_count == 21
+        assert query_count == 20

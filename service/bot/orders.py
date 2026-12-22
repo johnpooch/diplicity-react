@@ -1,6 +1,5 @@
+from bot.core.types import OrderOption
 from common.constants import OrderType
-
-from harness.types import OrderOption
 
 
 def option_to_selected(option: OrderOption) -> list[str]:

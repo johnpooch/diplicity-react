@@ -530,7 +530,9 @@ type ShadeEnum = Literal[
 ]
 
 
-type StatusEnum = Literal['pending', 'active', 'processing', 'completed', 'template']
+type StatusEnum = Literal[
+    'pending', 'active', 'finalizing', 'processing', 'completed', 'template'
+]
 
 
 type StepEnum = Literal[

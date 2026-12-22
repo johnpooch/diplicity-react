@@ -1,13 +1,7 @@
 class AgentTaskKind:
-    PLAN = "plan"
-    FINALIZE = "finalize"
     REPLY = "reply"
 
-    KIND_CHOICES = (
-        (PLAN, "Plan"),
-        (FINALIZE, "Finalize"),
-        (REPLY, "Reply"),
-    )
+    KIND_CHOICES = ((REPLY, "Reply"),)
 
 
 class AgentTaskStatus:

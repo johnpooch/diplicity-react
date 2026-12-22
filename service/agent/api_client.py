@@ -108,25 +108,6 @@ class ApiClient:
             params = {**params, "before": min(message["id"] for message in results)}
         return [message for page in reversed(pages) for message in page]
 
-    def submit_orders(self, game_id, selections):
-        create_url = reverse("order-create", args=[game_id])
-        for selected in selections:
-            response = self._client.post(
-                create_url, {"selected": selected}, format="json"
-            )
-            if response.status_code not in (200, 201):
-                logger.error(
-                    f"[agent.api] create order failed ({response.status_code}) for {selected}"
-                )
-            else:
-                logger.info(f"[agent.api] created order {selected}")
-
-    def confirm_phase(self, game_id):
-        response = self._client.put(reverse("game-confirm-phase", args=[game_id]))
-        if response.status_code != 200:
-            raise ApiClientError(f"confirm failed: {response.status_code}")
-        logger.info("[agent.api] confirmed phase")
-
     def post_message(self, game_id, channel_id, body):
         create_url = reverse("channel-message-create", args=[game_id, channel_id])
         response = self._client.post(create_url, {"body": body}, format="json")

@@ -8,7 +8,13 @@ from draw_proposal.models import DrawProposal
 from .checks import IsPendingCheck, IsRunningCheck, IsUnfinishedCheck
 from .constants import COORDINATE_TASK
 from .listeners import LISTENERS
-from .policies import CanAddBotPolicy, CanRetryPolicy
+from .orders import option_to_selected
+from .policies import (
+    CanAddBotPolicy,
+    CanGiveOrdersPolicy,
+    CanGiveUpPolicy,
+    CanRetryPolicy,
+)
 from .querysets import BotQuerySet, RunQuerySet
 from .steps import STEPS
 
@@ -49,6 +55,21 @@ class RunManager(Manager.from_queryset(RunQuerySet)):
         run.mark_started()
         return run
 
+    @command(only_if=CanGiveOrdersPolicy, locks=["phase"])
+    def give_orders(self, run, orders):
+        phase_state = run.phase.phase_states.get(member=run.member)
+        phase_state.replace_orders([option_to_selected(order) for order in orders])
+        phase_state.confirm_orders()
+        run.mark_succeeded()
+        transaction.on_commit(defer_tick)
+        return run
+
+    @command(only_if=CanGiveUpPolicy, locks=["phase"])
+    def give_up(self, run):
+        run.phase.phase_states.get(member=run.member).confirm_orders()
+        transaction.on_commit(defer_tick)
+        return run
+
     @command(only_if=IsRunningCheck, locks=["phase"])
     def vote_on_draw(self, run, accepted):
         DrawProposal.objects.vote(
@@ -62,15 +83,17 @@ class RunManager(Manager.from_queryset(RunQuerySet)):
         run.mark_skipped()
         return run
 
-    @command(only_if=IsRunningCheck)
+    @command(only_if=IsRunningCheck, locks=["phase"])
     def fail(self, run, error):
         run.mark_failed(error)
+        self.give_up(run)
         self.retry(run)
         return run
 
-    @command(only_if=IsRunningCheck)
+    @command(only_if=IsRunningCheck, locks=["phase"])
     def time_out(self, run):
         run.mark_timed_out()
+        self.give_up(run)
         self.retry(run)
         return run
 
