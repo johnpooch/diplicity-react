@@ -794,7 +794,9 @@ class GameManager(models.Manager):
         history = list(
             source_game.phases.filter(
                 ordinal__lt=source_phase.ordinal, status=PhaseStatus.COMPLETED
-            ).prefetch_related(
+            )
+            .defer("options")
+            .prefetch_related(
                 "units",
                 "supply_centers",
                 "phase_states__member__nation",
@@ -823,7 +825,6 @@ class GameManager(models.Manager):
                         ordinal=phase.ordinal,
                         started_at=phase.started_at,
                         completed_at=phase.completed_at,
-                        options=phase.options,
                         contested_provinces=phase.contested_provinces,
                     )
                     for phase in history
@@ -886,7 +887,6 @@ class GameManager(models.Manager):
                         phase_state
                     )
 
-                nations_with_orders = phase.nations_with_possible_orders
                 for member in members:
                     matches = source_phase_states[member.nation_id]
                     primary = next(
@@ -897,8 +897,9 @@ class GameManager(models.Manager):
                         PhaseState(
                             phase=phase,
                             member=member,
-                            has_possible_orders=member.nation.name
-                            in nations_with_orders,
+                            has_possible_orders=(
+                                primary.has_possible_orders if primary else False
+                            ),
                             orders_confirmed=True,
                             eliminated=primary.eliminated if primary else False,
                             orders_outcome=primary.orders_outcome if primary else None,
