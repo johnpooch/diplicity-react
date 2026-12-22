@@ -24,6 +24,7 @@ interface ActionMember {
   id: number;
   name: string;
   nation: string | null;
+  isBot: boolean;
 }
 
 interface ActionDisplay {
@@ -110,11 +111,11 @@ const ACTION_DISPLAY: Record<MemberActionKeyEnum, ActionDisplay> = {
     success: () => "Game deleted",
     error: "Failed to delete game",
   },
-  add_bot: { label: "Add bot", icon: Bot },
+  add_bot: { label: "Add bot", icon: Bot, error: "Failed to add bot" },
   take_over: { label: "Take over seat", icon: UserPlus, primary: true },
   share_replacement_link: { label: "Invite replacement", icon: Link2 },
   remove_from_lobby: {
-    label: "Remove player",
+    label: "Remove from lobby",
     icon: UserMinus,
     destructive: true,
     success: removedToast,
@@ -166,7 +167,9 @@ const confirmationFor = (
     case "remove_from_lobby":
       return {
         title: removeTitle,
-        description: `${member?.name} is removed from the lobby. They can join again while the game has an open seat.`,
+        description: member?.isBot
+          ? `${member.name} is removed from the lobby and the seat opens again.`
+          : `${member?.name} is removed from the lobby. They can join again while the game has an open seat.`,
         confirmLabel: "Remove",
       };
     case "remove_from_game":
