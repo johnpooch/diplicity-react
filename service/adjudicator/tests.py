@@ -3557,6 +3557,36 @@ def test_foreign_supported_attack_on_convoying_fleet_still_disrupts_convoy():
     assert _datc_has_unit(result, "england", "Fleet", "nwy")
 
 
+def test_convoy_holds_when_support_for_attack_on_fleet_is_cut_by_another_attack():
+    variant = _datc_classical_variant()
+    state = (
+        _DatcStateBuilder(variant)
+        .at_phase("Spring", 1901, "Movement")
+        .with_unit("france", "Army", "bre")
+        .with_unit("france", "Fleet", "mao")
+        .with_unit("france", "Army", "mar")
+        .with_unit("england", "Fleet", "gas")
+        .with_unit("germany", "Fleet", "por")
+        .with_unit("italy", "Army", "spa")
+        .with_order("france", "bre", "Move", target="gas", via_convoy=True)
+        .with_order("france", "mao", "Convoy", aux="bre", target="gas")
+        .with_order("france", "mar", "Support", aux="bre", target="gas")
+        .with_order("england", "gas", "Support", aux="por", target="mao")
+        .with_order("germany", "por", "Move", target="mao")
+        .with_order("italy", "spa", "Move", target="gas")
+        .build()
+    )
+
+    result = _datc_adjudicate_one(variant, state)
+
+    assert _datc_resolution_for(result, "bre") == "OK"
+    assert _datc_has_unit(result, "france", "Army", "gas")
+    assert _datc_is_dislodged(result, "gas")
+    assert _datc_has_unit(result, "france", "Fleet", "mao")
+    assert _datc_resolution_for(result, "por") == "BOUNCE"
+    assert _datc_resolution_for(result, "gas") == "CUT"
+
+
 # === DATC 6.G: CONVOYING TO ADJACENT PROVINCES ===
 
 
