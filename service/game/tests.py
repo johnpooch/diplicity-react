@@ -469,6 +469,43 @@ class TestGameRetrieveView:
         assert response["ETag"] != etag
 
     @pytest.mark.django_db
+    def test_retrieve_game_returns_200_after_phase_starts_finalizing(
+        self, authenticated_client, active_game_with_phase_state
+    ):
+        game = active_game_with_phase_state
+        url = reverse(retrieve_viewname, args=[game.id])
+        etag = authenticated_client.get(url)["ETag"]
+        Phase.objects.filter(pk=game.current_phase.pk).update(
+            status=PhaseStatus.FINALIZING
+        )
+
+        response = authenticated_client.get(url, HTTP_IF_NONE_MATCH=etag)
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["current_phase_status"] == PhaseStatus.FINALIZING
+        assert response["ETag"] != etag
+
+    @pytest.mark.django_db
+    def test_retrieve_game_current_phase_status_active(
+        self, authenticated_client, active_game_with_phase_state
+    ):
+        url = reverse(retrieve_viewname, args=[active_game_with_phase_state.id])
+
+        response = authenticated_client.get(url)
+
+        assert response.data["current_phase_status"] == PhaseStatus.ACTIVE
+
+    @pytest.mark.django_db
+    def test_retrieve_game_current_phase_status_pending(
+        self, authenticated_client, pending_game_created_by_primary_user
+    ):
+        url = reverse(retrieve_viewname, args=[pending_game_created_by_primary_user.id])
+
+        response = authenticated_client.get(url)
+
+        assert response.data["current_phase_status"] == PhaseStatus.PENDING
+
+    @pytest.mark.django_db
     def test_retrieve_game_returns_200_after_order_created(
         self,
         authenticated_client,
@@ -7757,6 +7794,44 @@ class TestMyGamesCurrentView:
 
         assert my_game_section(response, game.id) == MyGamesSection.ACTIVE
         assert my_game(response, game.id)["state"]["kind"] == MyGameStateKind.RESOLVING
+
+    @pytest.mark.django_db
+    @pytest.mark.parametrize(
+        "game_kwargs",
+        [{}, {"orders": 1}, {"orders": 1, "orders_confirmed": True}],
+    )
+    def test_my_games_current_shows_finalizing_while_the_phase_finalizes(
+        self, authenticated_client, my_game_factory, game_kwargs
+    ):
+        game = my_game_factory(
+            scheduled_resolution=timezone.now() + timedelta(hours=1), **game_kwargs
+        )
+        Phase.objects.filter(pk=game.current_phase.pk).update(
+            status=PhaseStatus.FINALIZING
+        )
+
+        response = authenticated_client.get(reverse(my_games_current_viewname))
+
+        assert my_game_section(response, game.id) == MyGamesSection.ACTIVE
+        state = my_game(response, game.id)["state"]
+        assert state["kind"] == MyGameStateKind.FINALIZING
+        assert state["deadline"] is None
+
+    @pytest.mark.django_db
+    def test_my_games_current_shows_finalizing_to_the_game_master(
+        self, authenticated_client, my_game_factory
+    ):
+        game = my_game_factory(seat={"kind": MemberKind.GAME_MASTER})
+        Phase.objects.filter(pk=game.current_phase.pk).update(
+            status=PhaseStatus.FINALIZING
+        )
+
+        response = authenticated_client.get(reverse(my_games_current_viewname))
+
+        assert my_game_section(response, game.id) == MyGamesSection.MANAGING
+        assert (
+            my_game(response, game.id)["state"]["kind"] == MyGameStateKind.FINALIZING
+        )
 
     @pytest.mark.django_db
     @pytest.mark.parametrize(

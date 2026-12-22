@@ -802,6 +802,25 @@ export interface GameFindSimilar {
   game: GameList | null;
 }
 
+/**
+ * * `pending` - Pending
+ * `active` - Active
+ * `finalizing` - Finalizing
+ * `processing` - Processing
+ * `completed` - Completed
+ * `template` - Template
+ */
+export type StatusEnum = (typeof StatusEnum)[keyof typeof StatusEnum];
+
+export const StatusEnum = {
+  pending: "pending",
+  active: "active",
+  finalizing: "finalizing",
+  processing: "processing",
+  completed: "completed",
+  template: "template",
+} as const;
+
 export interface GameRetrieve {
   readonly id: string;
   readonly name: string;
@@ -820,6 +839,7 @@ export interface GameRetrieve {
   readonly phases: readonly number[];
   /** @nullable */
   readonly currentPhaseId: number | null;
+  readonly currentPhaseStatus: StatusEnum | NullEnum | null;
   readonly members: readonly Member[];
   readonly sandbox: boolean;
   readonly victory: Victory | null;
@@ -881,6 +901,7 @@ export interface GoogleAuth {
  * `orders_unconfirmed` - Orders unconfirmed
  * `orders_confirmed` - Orders confirmed
  * `resolving` - Resolving
+ * `finalizing` - Finalizing
  * `mustering` - Mustering
  * `waiting_for_players` - Waiting for players
  * `paused` - Paused
@@ -897,6 +918,7 @@ export const KindEnum = {
   orders_unconfirmed: "orders_unconfirmed",
   orders_confirmed: "orders_confirmed",
   resolving: "resolving",
+  finalizing: "finalizing",
   mustering: "mustering",
   waiting_for_players: "waiting_for_players",
   paused: "paused",
@@ -1474,25 +1496,6 @@ export interface PatchedVariantWrite {
   dvar?: string;
   dsvg?: string;
 }
-
-/**
- * * `pending` - Pending
- * `active` - Active
- * `finalizing` - Finalizing
- * `processing` - Processing
- * `completed` - Completed
- * `template` - Template
- */
-export type StatusEnum = (typeof StatusEnum)[keyof typeof StatusEnum];
-
-export const StatusEnum = {
-  pending: "pending",
-  active: "active",
-  finalizing: "finalizing",
-  processing: "processing",
-  completed: "completed",
-  template: "template",
-} as const;
 
 export interface PhaseList {
   id: number;

@@ -4000,6 +4000,12 @@ components:
           type: integer
           nullable: true
           readOnly: true
+        currentPhaseStatus:
+          nullable: true
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
         members:
           type: array
           items:
@@ -4147,6 +4153,7 @@ components:
       - commitmentRequirement
       - createdAt
       - currentPhaseId
+      - currentPhaseStatus
       - deadlineMode
       - fixedDeadlineTime
       - fixedDeadlineTimezone
@@ -4220,6 +4227,7 @@ components:
       - orders_unconfirmed
       - orders_confirmed
       - resolving
+      - finalizing
       - mustering
       - waiting_for_players
       - paused
@@ -4234,6 +4242,7 @@ components:
         * `orders_unconfirmed` - Orders unconfirmed
         * `orders_confirmed` - Orders confirmed
         * `resolving` - Resolving
+        * `finalizing` - Finalizing
         * `mustering` - Mustering
         * `waiting_for_players` - Waiting for players
         * `paused` - Paused

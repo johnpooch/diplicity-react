@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router";
 import { toast } from "sonner";
-import { Check, ChevronLeft, ChevronRight, ChevronsUpDown } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsUpDown,
+  Loader2,
+} from "lucide-react";
 import { AppBarIconButton } from "@/components/ui/role-buttons";
 import {
   Popover,
@@ -96,7 +102,7 @@ const PhaseStepperTitle: React.FC = () => {
               <span className="min-w-0 flex-1 truncate text-sm font-medium">
                 {p.name}
               </span>
-              {p.status === "active" && (
+              {(p.status === "active" || p.status === "finalizing") && (
                 <span className="text-xs font-medium text-muted-foreground">
                   Current
                 </span>
@@ -112,6 +118,13 @@ const PhaseStepperTitle: React.FC = () => {
   );
 };
 
+const FinalizingStatus: React.FC = () => (
+  <span role="status" className="flex items-center gap-1">
+    <Loader2 className="size-3 animate-spin" aria-hidden />
+    Finalizing
+  </span>
+);
+
 const PhaseStepperStatus: React.FC = () => {
   const { gameId, phaseId } = useRequiredParams<{
     gameId: string;
@@ -124,20 +137,34 @@ const PhaseStepperStatus: React.FC = () => {
     game.currentPhaseId ?? Number(phaseId)
   );
 
+  if (phase.status === "finalizing") {
+    return (
+      <span className="block w-fit text-sm text-muted-foreground">
+        <FinalizingStatus />
+      </span>
+    );
+  }
   if (phase.status !== "active") {
     return (
       <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
         <span>Resolved</span>
-        {currentPhase.scheduledResolution && (
+        {currentPhase.status === "finalizing" ? (
           <>
             <span aria-hidden>·</span>
-            <RemainingTimeDisplay
-              remainingTime={currentPhase.remainingTime}
-              scheduledResolution={currentPhase.scheduledResolution}
-              isPaused={game.isPaused}
-              showResolutionLabel
-            />
+            <FinalizingStatus />
           </>
+        ) : (
+          currentPhase.scheduledResolution && (
+            <>
+              <span aria-hidden>·</span>
+              <RemainingTimeDisplay
+                remainingTime={currentPhase.remainingTime}
+                scheduledResolution={currentPhase.scheduledResolution}
+                isPaused={game.isPaused}
+                showResolutionLabel
+              />
+            </>
+          )
         )}
       </span>
     );

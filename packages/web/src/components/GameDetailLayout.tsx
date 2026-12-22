@@ -101,22 +101,36 @@ const GameDetailLayout: React.FC<GameDetailLayoutProps> = ({
 
   const currentPhaseId = game?.currentPhaseId;
   const status = game?.status;
+  const currentPhaseStatus = game?.currentPhaseStatus;
   const sandbox = game?.sandbox;
   const { pathname, search } = location;
   const observedGameRef = useRef<{
     gameId: string;
     currentPhaseId: number | null;
     status: string;
+    currentPhaseStatus: string | null;
   } | null>(null);
 
   useEffect(() => {
-    if (currentPhaseId === undefined || status === undefined) return;
+    if (
+      currentPhaseId === undefined ||
+      status === undefined ||
+      currentPhaseStatus === undefined
+    )
+      return;
     const previous = observedGameRef.current;
-    observedGameRef.current = { gameId, currentPhaseId, status };
+    observedGameRef.current = {
+      gameId,
+      currentPhaseId,
+      status,
+      currentPhaseStatus,
+    };
     if (
       !previous ||
       previous.gameId !== gameId ||
-      (previous.currentPhaseId === currentPhaseId && previous.status === status)
+      (previous.currentPhaseId === currentPhaseId &&
+        previous.status === status &&
+        previous.currentPhaseStatus === currentPhaseStatus)
     ) {
       return;
     }
@@ -154,6 +168,7 @@ const GameDetailLayout: React.FC<GameDetailLayoutProps> = ({
     phaseId,
     currentPhaseId,
     status,
+    currentPhaseStatus,
     sandbox,
     pathname,
     search,

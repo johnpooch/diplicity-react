@@ -202,6 +202,7 @@ type KindEnum = Literal[
     'orders_unconfirmed',
     'orders_confirmed',
     'resolving',
+    'finalizing',
     'mustering',
     'waiting_for_players',
     'paused',
@@ -1076,6 +1077,7 @@ class GameRetrieve(TypedDict):
     game_master_member_id: int | None
     phases: list[int]
     current_phase_id: int | None
+    current_phase_status: StatusEnum | NullEnum | None
     members: list[Member]
     sandbox: bool
     victory: Victory | None

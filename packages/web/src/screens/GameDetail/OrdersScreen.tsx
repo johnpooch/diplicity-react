@@ -93,7 +93,10 @@ import {
 import { useGameVariant } from "@/hooks/useGameVariant";
 import { countOrders } from "@/utils/orderCount";
 import { refreshOrders } from "@/utils/refreshOrders";
-import { canEnterOrdersForPhase } from "@/utils/orderEntry";
+import {
+  areOrdersLockedForPhase,
+  canEnterOrdersForPhase,
+} from "@/utils/orderEntry";
 import { cn } from "@/lib/utils";
 
 type NationGroup = {
@@ -585,7 +588,8 @@ const OrdersScreen: React.FC = () => {
     );
   }
 
-  const isActivePhase = phase.status === "active";
+  const isActivePhase =
+    phase.status === "active" || phase.status === "finalizing";
   const members = Array.isArray(game.members) ? game.members : [];
   const safeOrders = Array.isArray(orders) ? orders : [];
   const safePhaseStates = Array.isArray(phaseStates) ? phaseStates : [];
@@ -593,11 +597,14 @@ const OrdersScreen: React.FC = () => {
   const isSpectator = !currentMember;
   const isCurrentMemberInCivilDisorder = currentMember?.civilDisorder ?? false;
   const isCurrentMemberWithdrawn = currentMember?.withdrawn ?? false;
-  const canModifyOrders =
+  const isOrderingMember =
     !isSpectator &&
-    canEnterOrdersForPhase(game, phase, selectedPhase) &&
     !isCurrentMemberInCivilDisorder &&
     !isCurrentMemberWithdrawn;
+  const canModifyOrders =
+    isOrderingMember && canEnterOrdersForPhase(game, phase, selectedPhase);
+  const ordersLocked =
+    isOrderingMember && areOrdersLockedForPhase(game, phase, selectedPhase);
 
   const getSupplyCenterCount = (nation: string) => {
     return phase.supplyCenters.filter(sc => sc.nation.name === nation).length;
@@ -655,7 +662,7 @@ const OrdersScreen: React.FC = () => {
   const rightFooterButton = (() => {
     if (canRevertToPhase)
       return <RevertPhaseButton gameId={gameId} phase={phase} />;
-    if (!canModifyOrders) return null;
+    if (!canModifyOrders && !ordersLocked) return null;
     if (game.sandbox)
       return (
         <PrimaryButton
@@ -672,6 +679,7 @@ const OrdersScreen: React.FC = () => {
           gameId={gameId}
           confirmed={game.phaseConfirmed}
           count={countOrders(safePhaseStates, safeOrders)}
+          disabled={ordersLocked}
         />
       );
     return (

@@ -6,6 +6,7 @@ import {
   CircleDashed,
   Clock3,
   Handshake,
+  Loader2,
   LogOut,
   Mail,
   Pause,
@@ -111,6 +112,8 @@ const stateBadge = (
             icon: Clock3,
           }
         : null;
+    case "finalizing":
+      return { label: "Finalizing", icon: Loader2 };
     case "mustering":
       return { label: timed("Mustering", state.deadline), icon: Users };
     case "waiting_for_players":
@@ -163,7 +166,9 @@ const MyGameCard: React.FC<MyGameCardProps> = ({ game }) => {
           "border-green-600 dark:border-green-500"
       )}
     >
-      <badge.icon />
+      <badge.icon
+        className={cn(game.state.kind === "finalizing" && "animate-spin")}
+      />
       <span className="truncate">{badge.label}</span>
     </Badge>
   );
