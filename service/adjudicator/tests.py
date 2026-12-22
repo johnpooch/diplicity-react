@@ -3404,6 +3404,159 @@ def test_doomed_attack_on_convoying_fleet_does_not_disrupt_convoy():
     assert _datc_resolution_for(result, "lon") == "CUT"
 
 
+def test_attack_on_own_convoying_fleet_does_not_disrupt_convoy():
+    variant = _datc_classical_variant()
+    state = (
+        _DatcStateBuilder(variant)
+        .at_phase("Spring", 1901, "Movement")
+        .with_unit("france", "Army", "yor")
+        .with_unit("france", "Fleet", "nth")
+        .with_unit("france", "Army", "swe")
+        .with_unit("france", "Fleet", "nrg")
+        .with_unit("england", "Fleet", "nwy")
+        .with_order("france", "yor", "Move", target="nwy", via_convoy=True)
+        .with_order("france", "nth", "Convoy", aux="yor", target="nwy")
+        .with_order("france", "swe", "Support", aux="yor", target="nwy")
+        .with_order("france", "nrg", "Move", target="nth")
+        .with_order("england", "nwy", "Support", aux="nrg", target="nth")
+        .build()
+    )
+
+    result = _datc_adjudicate_one(variant, state)
+
+    assert _datc_resolution_for(result, "yor") == "OK"
+    assert _datc_resolution_for(result, "nrg") == "BOUNCE"
+    assert _datc_resolution_for(result, "nwy") == "CUT"
+    assert _datc_has_unit(result, "france", "Army", "nwy")
+    assert _datc_has_unit(result, "france", "Fleet", "nth")
+    assert _datc_is_dislodged(result, "nwy")
+    assert (
+        _datc_resolution_reason_for(result, "nrg")
+        == "A unit cannot dislodge a unit of its own nation."
+    )
+
+
+def test_support_from_convoying_fleets_nation_does_not_disrupt_convoy():
+    variant = _datc_classical_variant()
+    state = (
+        _DatcStateBuilder(variant)
+        .at_phase("Spring", 1901, "Movement")
+        .with_unit("france", "Army", "yor")
+        .with_unit("england", "Fleet", "nth")
+        .with_unit("france", "Army", "swe")
+        .with_unit("france", "Fleet", "nrg")
+        .with_unit("england", "Fleet", "nwy")
+        .with_order("france", "yor", "Move", target="nwy", via_convoy=True)
+        .with_order("england", "nth", "Convoy", aux="yor", target="nwy")
+        .with_order("france", "swe", "Support", aux="yor", target="nwy")
+        .with_order("france", "nrg", "Move", target="nth")
+        .with_order("england", "nwy", "Support", aux="nrg", target="nth")
+        .build()
+    )
+
+    result = _datc_adjudicate_one(variant, state)
+
+    assert _datc_resolution_for(result, "yor") == "OK"
+    assert _datc_resolution_for(result, "nrg") == "BOUNCE"
+    assert _datc_resolution_for(result, "nwy") == "CUT"
+    assert _datc_has_unit(result, "france", "Army", "nwy")
+    assert _datc_has_unit(result, "england", "Fleet", "nth")
+    assert _datc_is_dislodged(result, "nwy")
+
+
+def test_attack_no_stronger_than_undecided_hold_does_not_disrupt_convoy():
+    variant = _datc_classical_variant()
+    state = (
+        _DatcStateBuilder(variant)
+        .at_phase("Spring", 1901, "Movement")
+        .with_unit("france", "Army", "yor")
+        .with_unit("england", "Fleet", "nth")
+        .with_unit("france", "Army", "swe")
+        .with_unit("france", "Fleet", "nrg")
+        .with_unit("england", "Fleet", "nwy")
+        .with_unit("england", "Fleet", "den")
+        .with_unit("russia", "Fleet", "bal")
+        .with_order("france", "yor", "Move", target="nwy", via_convoy=True)
+        .with_order("england", "nth", "Convoy", aux="yor", target="nwy")
+        .with_order("france", "swe", "Support", aux="yor", target="nwy")
+        .with_order("france", "nrg", "Move", target="nth")
+        .with_order("england", "nwy", "Support", aux="nrg", target="nth")
+        .with_order("england", "den", "Support", aux="nth")
+        .with_order("russia", "bal", "Move", target="den")
+        .build()
+    )
+
+    result = _datc_adjudicate_one(variant, state)
+
+    assert _datc_resolution_for(result, "yor") == "OK"
+    assert _datc_resolution_for(result, "nrg") == "BOUNCE"
+    assert _datc_resolution_for(result, "nwy") == "CUT"
+    assert _datc_has_unit(result, "france", "Army", "nwy")
+    assert _datc_has_unit(result, "england", "Fleet", "nth")
+    assert _datc_is_dislodged(result, "nwy")
+
+
+def test_attack_with_support_already_cut_does_not_disrupt_convoy():
+    variant = _datc_classical_variant()
+    state = (
+        _DatcStateBuilder(variant)
+        .at_phase("Spring", 1901, "Movement")
+        .with_unit("france", "Army", "yor")
+        .with_unit("england", "Fleet", "nth")
+        .with_unit("france", "Army", "swe")
+        .with_unit("france", "Fleet", "nrg")
+        .with_unit("germany", "Fleet", "nwy")
+        .with_unit("france", "Fleet", "lon")
+        .with_unit("england", "Fleet", "eng")
+        .with_unit("england", "Fleet", "hel")
+        .with_order("france", "yor", "Move", target="nwy", via_convoy=True)
+        .with_order("england", "nth", "Convoy", aux="yor", target="nwy")
+        .with_order("france", "swe", "Support", aux="yor", target="nwy")
+        .with_order("france", "nrg", "Move", target="nth")
+        .with_order("germany", "nwy", "Support", aux="nrg", target="nth")
+        .with_order("france", "lon", "Support", aux="nrg", target="nth")
+        .with_order("england", "eng", "Move", target="lon")
+        .with_order("england", "hel", "Support", aux="nth")
+        .build()
+    )
+
+    result = _datc_adjudicate_one(variant, state)
+
+    assert _datc_resolution_for(result, "yor") == "OK"
+    assert _datc_resolution_for(result, "nrg") == "BOUNCE"
+    assert _datc_resolution_for(result, "nwy") == "CUT"
+    assert _datc_has_unit(result, "france", "Army", "nwy")
+    assert _datc_has_unit(result, "england", "Fleet", "nth")
+    assert _datc_is_dislodged(result, "nwy")
+
+
+def test_foreign_supported_attack_on_convoying_fleet_still_disrupts_convoy():
+    variant = _datc_classical_variant()
+    state = (
+        _DatcStateBuilder(variant)
+        .at_phase("Spring", 1901, "Movement")
+        .with_unit("france", "Army", "yor")
+        .with_unit("germany", "Fleet", "nth")
+        .with_unit("france", "Army", "swe")
+        .with_unit("france", "Fleet", "nrg")
+        .with_unit("england", "Fleet", "nwy")
+        .with_order("france", "yor", "Move", target="nwy", via_convoy=True)
+        .with_order("germany", "nth", "Convoy", aux="yor", target="nwy")
+        .with_order("france", "swe", "Support", aux="yor", target="nwy")
+        .with_order("france", "nrg", "Move", target="nth")
+        .with_order("england", "nwy", "Support", aux="nrg", target="nth")
+        .build()
+    )
+
+    result = _datc_adjudicate_one(variant, state)
+
+    assert _datc_resolution_for(result, "yor") == "BOUNCE"
+    assert _datc_resolution_reason_for(result, "yor") == "The convoy was disrupted."
+    assert _datc_resolution_for(result, "nrg") == "OK"
+    assert _datc_is_dislodged(result, "nth")
+    assert _datc_has_unit(result, "england", "Fleet", "nwy")
+
+
 # === DATC 6.G: CONVOYING TO ADJACENT PROVINCES ===
 
 
