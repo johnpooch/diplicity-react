@@ -36,7 +36,10 @@ export const useChannelMessages = (
     queryFn: ({ pageParam, signal }) =>
       gamesChannelsMessagesRetrieve(gameId, channelId, pageParam, signal),
     initialPageParam: {} as GamesChannelsMessagesRetrieveParams,
-    getPreviousPageParam: (_firstPage, pages) =>
+    getPreviousPageParam: (
+      _firstPage,
+      pages
+    ): GamesChannelsMessagesRetrieveParams | undefined =>
       oldestPage(pages)?.hasOlder
         ? { before: Math.min(...messageIds(pages)) }
         : undefined,
