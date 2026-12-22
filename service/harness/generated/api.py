@@ -138,6 +138,7 @@ type GameActionKeyEnum = Literal[
     'withdraw',
     'reclaim_seat',
     'delete',
+    'add_bot',
 ]
 
 
@@ -230,6 +231,7 @@ type MemberActionKeyEnum = Literal[
     'withdraw',
     'reclaim_seat',
     'delete',
+    'add_bot',
     'take_over',
     'share_replacement_link',
     'remove_from_lobby',
@@ -1104,6 +1106,7 @@ class GameRetrieve(TypedDict):
     actions: list[GameAction]
     player_list_actions: list[GameAction]
     orders_actions: list[GameAction]
+    open_seat_actions: list[GameAction]
 
 
 class ModerationReportOutput(TypedDict):

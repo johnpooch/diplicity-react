@@ -489,6 +489,7 @@ export interface FlatOrderOption {
  * `withdraw` - Withdraw
  * `reclaim_seat` - Reclaim seat
  * `delete` - Delete
+ * `add_bot` - Add bot
  */
 export type GameActionKeyEnum =
   (typeof GameActionKeyEnum)[keyof typeof GameActionKeyEnum];
@@ -506,6 +507,7 @@ export const GameActionKeyEnum = {
   withdraw: "withdraw",
   reclaim_seat: "reclaim_seat",
   delete: "delete",
+  add_bot: "add_bot",
 } as const;
 
 export interface GameAction {
@@ -859,6 +861,7 @@ export interface GameRetrieve {
   readonly actions: readonly GameAction[];
   readonly playerListActions: readonly GameAction[];
   readonly ordersActions: readonly GameAction[];
+  readonly openSeatActions: readonly GameAction[];
 }
 
 export interface GoogleAuth {
@@ -945,6 +948,7 @@ export interface Mark {
  * `withdraw` - Withdraw
  * `reclaim_seat` - Reclaim seat
  * `delete` - Delete
+ * `add_bot` - Add bot
  * `take_over` - Take over
  * `share_replacement_link` - Share replacement link
  * `remove_from_lobby` - Remove from lobby
@@ -966,6 +970,7 @@ export const MemberActionKeyEnum = {
   withdraw: "withdraw",
   reclaim_seat: "reclaim_seat",
   delete: "delete",
+  add_bot: "add_bot",
   take_over: "take_over",
   share_replacement_link: "share_replacement_link",
   remove_from_lobby: "remove_from_lobby",
