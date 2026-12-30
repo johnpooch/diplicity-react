@@ -1572,6 +1572,7 @@ export interface ProfileRating {
 export interface PublicUserProfile {
   readonly id: number;
   readonly name: string;
+  readonly publicCode: string;
   /** @nullable */
   readonly picture: string | null;
   readonly botKind: BotKindEnum | NullEnum | null;

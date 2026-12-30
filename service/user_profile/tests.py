@@ -26,7 +26,12 @@ from common.constants import (
 from game.models import Game
 from phase.models import Phase, PhaseState
 from rating.models import Rating, RatingResult
-from user_profile.models import UserProfile, UserProfilePicture
+from user_profile.models import (
+    PUBLIC_CODE_ALPHABET,
+    PUBLIC_CODE_LENGTH,
+    UserProfile,
+    UserProfilePicture,
+)
 from user_profile.utils import PICTURE_MAX_BYTES, PICTURE_MAX_DIMENSION, PICTURE_SIZE
 from member.models import CommitmentEntry, Member
 from report.constants import ReportReason
@@ -85,6 +90,38 @@ class TestUserProfileRetrieveView:
         assert response.data["picture"] is None
         assert response.data["name"] == primary_user.profile.name
         assert response.data["email"] == primary_user.email
+
+
+class TestUserProfilePublicCode:
+
+    @pytest.mark.django_db
+    def test_each_profile_gets_its_own_code(self, user_factory):
+        codes = [
+            user_factory(username=f"coded{i}").profile.public_code for i in range(20)
+        ]
+
+        assert len(set(codes)) == 20
+        for code in codes:
+            assert len(code) == PUBLIC_CODE_LENGTH
+            assert set(code) <= set(PUBLIC_CODE_ALPHABET)
+
+    @pytest.mark.django_db
+    def test_code_is_unchanged_by_a_profile_update(
+        self, user_factory, authenticated_client_factory
+    ):
+        user = user_factory(username="renamer")
+        code = user.profile.public_code
+
+        response = authenticated_client_factory(user).patch(
+            reverse("user-profile-update"),
+            {"name": "New Name", "public_code": "222222"},
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["name"] == "New Name"
+        user.profile.refresh_from_db()
+        assert user.profile.public_code == code
 
 
 class TestPublicUserProfileCommitment:
@@ -1452,6 +1489,7 @@ class TestPublicUserProfileRetrieveView:
         assert response.data["id"] == primary_user.id
         assert response.data["name"] == primary_user.profile.name
         assert response.data["picture"] == primary_user.profile.picture
+        assert response.data["public_code"] == primary_user.profile.public_code
         assert "created_at" in response.data
         assert "email" not in response.data
 

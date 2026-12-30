@@ -5623,6 +5623,9 @@ components:
         name:
           type: string
           readOnly: true
+        public_code:
+          type: string
+          readOnly: true
         picture:
           type: string
           nullable: true
@@ -5677,6 +5680,7 @@ components:
       - marks
       - name
       - picture
+      - public_code
       - rating
       - total_games
     RatingOpponent:

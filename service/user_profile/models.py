@@ -2,12 +2,26 @@ import hashlib
 
 from django.contrib.auth.models import User
 from django.db import models, transaction
+from django.db.models.expressions import RawSQL
 from django.urls import reverse
 from django.utils.functional import cached_property
 
 from common.constants import UserKind
 from common.models import BaseModel
 from member.models import Member, commitment_points
+
+PUBLIC_CODE_ALPHABET = "23456789BCDFGHJKMNPQRSTVWXZ"
+PUBLIC_CODE_LENGTH = 6
+RANDOM_PUBLIC_CODE = RawSQL(
+    " || ".join(
+        [
+            f"substr('{PUBLIC_CODE_ALPHABET}', "
+            f"1 + floor(random() * {len(PUBLIC_CODE_ALPHABET)})::int, 1)"
+        ]
+        * PUBLIC_CODE_LENGTH
+    ),
+    (),
+)
 
 
 class UserProfileQuerySet(models.QuerySet):
@@ -55,6 +69,12 @@ class UserProfile(BaseModel):
         default=UserKind.HUMAN,
     )
     is_moderator = models.BooleanField(default=False, db_default=False)
+    public_code = models.CharField(
+        max_length=PUBLIC_CODE_LENGTH,
+        unique=True,
+        editable=False,
+        db_default=RANDOM_PUBLIC_CODE,
+    )
 
     @property
     def is_bot(self):

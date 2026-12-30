@@ -952,6 +952,7 @@ class PhaseState(TypedDict):
 class PublicUserProfile(TypedDict):
     id: int
     name: str
+    public_code: str
     picture: str | None
     bot_kind: BotKindEnum | NullEnum | None
     created_at: str | None

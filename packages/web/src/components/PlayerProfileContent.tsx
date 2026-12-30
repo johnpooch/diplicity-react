@@ -284,6 +284,11 @@ export const PlayerProfileContent: React.FC<PlayerProfileContentProps> = ({
         name={
           <div className="flex items-center gap-2">
             <h2 className="font-medium truncate">{profile.name}</h2>
+            {profile.publicCode && (
+              <span className="shrink-0 text-sm text-muted-foreground">
+                #{profile.publicCode}
+              </span>
+            )}
             {isBot && <BotBadge botKind={profile.botKind} />}
           </div>
         }
