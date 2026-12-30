@@ -2,6 +2,7 @@ import React from "react";
 import {
   Calendar,
   ChevronRight,
+  EyeOff,
   Lock,
   Medal,
   MessageCircleOff,
@@ -83,6 +84,16 @@ export const GameInfoContent: React.FC<GameInfoContentProps> = ({
             icon: MessageCircleOff,
             label: "Gunboat",
             info: "Player names are hidden and chat is disabled.",
+          },
+        ]
+      : []),
+    ...(game.anonymous && game.pressType !== "no_press"
+      ? [
+          {
+            key: "anonymous",
+            icon: EyeOff,
+            label: "Anonymous",
+            info: "Player names are hidden until the game ends.",
           },
         ]
       : []),

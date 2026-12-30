@@ -95,6 +95,7 @@ const gameSchema = z.object({
   variantId: z.string().min(1, "Please select a variant"),
   mode: z.enum(["standard", "gunboat", "sandbox"] as const),
   private: z.boolean(),
+  anonymous: z.boolean(),
   gameMaster: z.boolean(),
   deadlineMode: z.enum(["duration", "fixed_time"] as const),
   movementPhaseDuration: z.enum(DURATION_ENUM_VALUES).optional(),
@@ -118,9 +119,12 @@ const gameSchema = z.object({
 type GameFormValues = z.infer<typeof gameSchema>;
 type GameMode = GameFormValues["mode"];
 
-const modeToBackendFields = (mode: "standard" | "gunboat") =>
+const modeToBackendFields = (
+  mode: "standard" | "gunboat",
+  anonymous: boolean
+) =>
   ({
-    anonymous: mode === "gunboat",
+    anonymous: mode === "gunboat" || anonymous,
     pressType: mode === "gunboat" ? "no_press" : "full_press",
   }) as const;
 
@@ -346,6 +350,7 @@ const STEP_FIELDS: Record<number, (keyof GameFormValues)[]> = {
     "variantId",
     "mode",
     "private",
+    "anonymous",
     "committedOnly",
     "ranked",
     "gameMaster",
@@ -459,6 +464,7 @@ const CreateGameForm: React.FC<CreateGameFormProps> = ({
       variantId: defaultVariantId,
       mode: initialMode ?? "standard",
       private: initialPrivate ?? false,
+      anonymous: false,
       gameMaster: false,
       deadlineMode: "fixed_time",
       movementPhaseDuration: "24 hours",
@@ -649,6 +655,30 @@ const CreateGameForm: React.FC<CreateGameFormProps> = ({
                 </FormItem>
               )}
             />
+
+            {form.watch("mode") === "standard" && (
+              <FormField
+                control={form.control}
+                name="anonymous"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                    <FormControl>
+                      <Checkbox
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                        disabled={isSubmitting}
+                      />
+                    </FormControl>
+                    <div className="space-y-1 leading-none">
+                      <FormLabel>Anonymous</FormLabel>
+                      <FormDescription>
+                        Player names are hidden until the game ends
+                      </FormDescription>
+                    </div>
+                  </FormItem>
+                )}
+              />
+            )}
 
             <FormField
               control={form.control}
@@ -1139,7 +1169,8 @@ const CreateGame: React.FC = () => {
           private: data.private,
           gameMaster: data.gameMaster,
           ...modeToBackendFields(
-            data.mode === "gunboat" ? "gunboat" : "standard"
+            data.mode === "gunboat" ? "gunboat" : "standard",
+            data.anonymous
           ),
           deadlineMode: data.deadlineMode,
           movementPhaseDuration:
