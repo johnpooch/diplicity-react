@@ -126,8 +126,6 @@ export interface ChannelMember {
   readonly userId: number | null;
   readonly name: string;
   /** @nullable */
-  readonly publicCode: string | null;
-  /** @nullable */
   readonly picture: string | null;
   readonly isCurrentUser: boolean;
   readonly isBot: boolean;
@@ -352,8 +350,6 @@ export interface DrawVoteMember {
   /** @nullable */
   readonly userId: number | null;
   readonly name: string;
-  /** @nullable */
-  readonly publicCode: string | null;
   /** @nullable */
   readonly picture: string | null;
   readonly isCurrentUser: boolean;
@@ -621,7 +617,6 @@ export interface GameExtendDeadline {
 export interface GameMaster {
   readonly userId: number;
   readonly name: string;
-  readonly publicCode: string;
   /** @nullable */
   readonly picture: string | null;
 }
@@ -694,8 +689,6 @@ export interface Member {
   /** @nullable */
   readonly userId: number | null;
   readonly name: string;
-  /** @nullable */
-  readonly publicCode: string | null;
   /** @nullable */
   readonly picture: string | null;
   readonly isCurrentUser: boolean;
@@ -1052,8 +1045,6 @@ export interface MemberDetail {
   /** @nullable */
   readonly userId: number | null;
   readonly name: string;
-  /** @nullable */
-  readonly publicCode: string | null;
   /** @nullable */
   readonly picture: string | null;
   readonly isCurrentUser: boolean;
@@ -1493,7 +1484,6 @@ export interface PatchedUserProfile {
    * @maxLength 255
    */
   name?: string;
-  readonly publicCode?: string;
   /** @nullable */
   readonly picture?: string | null;
   readonly email?: string;
@@ -1603,8 +1593,6 @@ export interface RatingOpponent {
   readonly userId: number | null;
   readonly name: string;
   /** @nullable */
-  readonly publicCode: string | null;
-  /** @nullable */
   readonly picture: string | null;
   readonly isCurrentUser: boolean;
   readonly isBot: boolean;
@@ -1697,7 +1685,6 @@ export interface UserProfile {
    * @maxLength 255
    */
   name: string;
-  readonly publicCode: string;
   /** @nullable */
   readonly picture: string | null;
   readonly email: string;

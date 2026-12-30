@@ -8,7 +8,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RowActionButton } from "@/components/ui/role-buttons";
 import { BotBadge } from "@/components/BotBadge";
 import { MemberAvatar } from "@/components/MemberAvatar";
-import { PlayerCode } from "@/components/PlayerCode";
 import { PlayerCommitment } from "@/components/PlayerCommitment";
 import { Section, StatRow } from "@/components/Section";
 import {
@@ -285,7 +284,11 @@ export const PlayerProfileContent: React.FC<PlayerProfileContentProps> = ({
         name={
           <div className="flex items-center gap-2">
             <h2 className="font-medium truncate">{profile.name}</h2>
-            <PlayerCode code={profile.publicCode} />
+            {profile.publicCode && (
+              <span className="shrink-0 text-sm text-muted-foreground">
+                #{profile.publicCode}
+              </span>
+            )}
             {isBot && <BotBadge botKind={profile.botKind} />}
           </div>
         }

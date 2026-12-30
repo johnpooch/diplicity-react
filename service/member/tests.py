@@ -156,7 +156,6 @@ class TestDeletedUserMemberSerialization:
         deleted_member = response.data["members"][0]
         assert deleted_member["name"] == "Deleted User"
         assert deleted_member["picture"] is None
-        assert deleted_member["public_code"] is None
         assert deleted_member["is_current_user"] is False
 
     @pytest.mark.django_db
@@ -1590,9 +1589,7 @@ class TestMemberUserIdSerialization:
         for member_data in response.data["members"]:
             if member_data["is_current_user"]:
                 assert member_data["user_id"] == primary_user.id
-                assert member_data["public_code"] == primary_user.profile.public_code
             else:
-                assert member_data["public_code"] is None
                 assert member_data["user_id"] is None
 
     @pytest.mark.django_db
@@ -1620,10 +1617,6 @@ class TestMemberUserIdSerialization:
         user_ids = [m["user_id"] for m in response.data["members"]]
         assert primary_user.id in user_ids
         assert secondary_user.id in user_ids
-        assert {m["public_code"] for m in response.data["members"]} == {
-            primary_user.profile.public_code,
-            secondary_user.profile.public_code,
-        }
 
     @pytest.mark.django_db
     def test_user_id_null_for_deleted_user(
@@ -3618,7 +3611,6 @@ class TestMemberRetrieveView:
         assert response.data["id"] == member.id
         assert response.data["user_id"] == member.user_id
         assert response.data["name"] == member.user.profile.name
-        assert response.data["public_code"] == member.user.profile.public_code
         assert response.data["is_current_user"] is False
         assert response.data["is_bot"] is False
         assert response.data["is_admin"] is False
@@ -3652,7 +3644,6 @@ class TestMemberRetrieveView:
         assert response.data["user_id"] is None
         assert response.data["name"] == "Anonymous"
         assert response.data["picture"] is None
-        assert response.data["public_code"] is None
         assert response.data["nation"] == member.nation.name
 
     @pytest.mark.django_db

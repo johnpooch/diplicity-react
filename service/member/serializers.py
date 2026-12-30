@@ -24,7 +24,6 @@ class BaseMemberSerializer(serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
     user_id = serializers.SerializerMethodField()
     name = serializers.SerializerMethodField()
-    public_code = serializers.SerializerMethodField()
     picture = serializers.SerializerMethodField()
     is_current_user = serializers.SerializerMethodField()
     is_bot = serializers.SerializerMethodField()
@@ -84,14 +83,6 @@ class BaseMemberSerializer(serializers.Serializer):
         if obj.user is None:
             return "Deleted User"
         return obj.user.profile.name
-
-    @extend_schema_field(serializers.CharField(allow_null=True))
-    def get_public_code(self, obj):
-        if self._is_masked(obj):
-            return None
-        if obj.user is None:
-            return None
-        return obj.user.profile.public_code
 
     @extend_schema_field(serializers.CharField(allow_null=True))
     def get_picture(self, obj):

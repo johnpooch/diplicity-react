@@ -2940,10 +2940,6 @@ components:
         name:
           type: string
           readOnly: true
-        public_code:
-          type: string
-          nullable: true
-          readOnly: true
         picture:
           type: string
           nullable: true
@@ -2976,7 +2972,6 @@ components:
       - name
       - nation
       - picture
-      - public_code
       - user_id
     ChannelMessage:
       type: object
@@ -3269,10 +3264,6 @@ components:
         name:
           type: string
           readOnly: true
-        public_code:
-          type: string
-          nullable: true
-          readOnly: true
         picture:
           type: string
           nullable: true
@@ -3300,7 +3291,6 @@ components:
       - name
       - nation
       - picture
-      - public_code
       - user_id
     DrawVoteUpdate:
       type: object
@@ -3947,9 +3937,6 @@ components:
         name:
           type: string
           readOnly: true
-        public_code:
-          type: string
-          readOnly: true
         picture:
           type: string
           nullable: true
@@ -3957,7 +3944,6 @@ components:
       required:
       - name
       - picture
-      - public_code
       - user_id
     GameRetrieve:
       type: object
@@ -4315,10 +4301,6 @@ components:
         name:
           type: string
           readOnly: true
-        public_code:
-          type: string
-          nullable: true
-          readOnly: true
         picture:
           type: string
           nullable: true
@@ -4417,7 +4399,6 @@ components:
       - nation_preference_ids
       - nmr_extensions_remaining
       - picture
-      - public_code
       - rating_after
       - rating_before
       - rating_change
@@ -4502,10 +4483,6 @@ components:
         name:
           type: string
           readOnly: true
-        public_code:
-          type: string
-          nullable: true
-          readOnly: true
         picture:
           type: string
           nullable: true
@@ -4583,7 +4560,6 @@ components:
       - nmr_extensions_remaining
       - participation_status
       - picture
-      - public_code
       - rated
       - supply_center_count
       - unit_count
@@ -5392,9 +5368,6 @@ components:
           type: string
           maxLength: 255
           minLength: 2
-        public_code:
-          type: string
-          readOnly: true
         picture:
           type: string
           nullable: true
@@ -5723,10 +5696,6 @@ components:
         name:
           type: string
           readOnly: true
-        public_code:
-          type: string
-          nullable: true
-          readOnly: true
         picture:
           type: string
           nullable: true
@@ -5754,7 +5723,6 @@ components:
       - name
       - nation
       - picture
-      - public_code
       - user_id
     RatingPairingOutput:
       type: object
@@ -6114,9 +6082,6 @@ components:
           type: string
           maxLength: 255
           minLength: 2
-        public_code:
-          type: string
-          readOnly: true
         picture:
           type: string
           nullable: true
@@ -6141,7 +6106,6 @@ components:
       - is_moderator
       - name
       - picture
-      - public_code
       - user_id
     UserProfilePicture:
       type: object

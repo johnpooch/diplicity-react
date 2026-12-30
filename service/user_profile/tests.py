@@ -56,7 +56,6 @@ class TestUserProfileRetrieveView:
         assert response.data["picture"] == primary_user.profile.picture
         assert response.data["email"] == primary_user.email
         assert response.data["is_moderator"] is False
-        assert response.data["public_code"] == primary_user.profile.public_code
 
     @pytest.mark.django_db
     def test_retrieve_user_profile_moderator(
@@ -121,7 +120,6 @@ class TestUserProfilePublicCode:
 
         assert response.status_code == status.HTTP_200_OK
         assert response.data["name"] == "New Name"
-        assert response.data["public_code"] == code
         user.profile.refresh_from_db()
         assert user.profile.public_code == code
 

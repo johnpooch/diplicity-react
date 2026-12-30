@@ -182,7 +182,6 @@ class GameListUnit(TypedDict):
 class GameMaster(TypedDict):
     user_id: int
     name: str
-    public_code: str
     picture: str | None
 
 
@@ -400,7 +399,6 @@ class PatchedUserProfile(TypedDict):
     id: NotRequired[int]
     user_id: NotRequired[int]
     name: NotRequired[str]
-    public_code: NotRequired[str]
     picture: NotRequired[str | None]
     email: NotRequired[str]
     can_create_bot_games: NotRequired[bool]
@@ -451,7 +449,6 @@ class RatingOpponent(TypedDict):
     id: int
     user_id: int | None
     name: str
-    public_code: str | None
     picture: str | None
     is_current_user: bool
     is_bot: bool
@@ -591,7 +588,6 @@ class UserProfile(TypedDict):
     id: int
     user_id: int
     name: str
-    public_code: str
     picture: str | None
     email: str
     can_create_bot_games: bool
@@ -695,7 +691,6 @@ class ChannelMember(TypedDict):
     id: int
     user_id: int | None
     name: str
-    public_code: str | None
     picture: str | None
     is_current_user: bool
     is_bot: bool
@@ -753,7 +748,6 @@ class DrawVoteMember(TypedDict):
     id: int
     user_id: int | None
     name: str
-    public_code: str | None
     picture: str | None
     is_current_user: bool
     is_bot: bool
@@ -820,7 +814,6 @@ class Member(TypedDict):
     id: int
     user_id: int | None
     name: str
-    public_code: str | None
     picture: str | None
     is_current_user: bool
     is_bot: bool
@@ -854,7 +847,6 @@ class MemberDetail(TypedDict):
     id: int
     user_id: int | None
     name: str
-    public_code: str | None
     picture: str | None
     is_current_user: bool
     is_bot: bool
