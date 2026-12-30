@@ -10,63 +10,6 @@ import {
   PhaseStepperActions,
 } from "@/components/PhaseStepper";
 import { GameMap } from "@/components/GameMap";
-import { ConfirmOrdersButton } from "@/components/ConfirmOrdersButton";
-import { useRequiredParams } from "@/hooks";
-import { countOrders } from "@/utils/orderCount";
-import {
-  areOrdersLockedForPhase,
-  canEnterOrdersForPhase,
-} from "@/utils/orderEntry";
-import {
-  useGameOrdersListSuspense,
-  useGamePhaseRetrieveSuspense,
-  useGamePhaseStatesListSuspense,
-  useGameRetrieveSuspense,
-} from "@/api/generated/endpoints";
-
-const MapConfirmOrders: React.FC = () => {
-  const { gameId, phaseId } = useRequiredParams<{
-    gameId: string;
-    phaseId: string;
-  }>();
-  const selectedPhase = Number(phaseId);
-
-  const { data: game } = useGameRetrieveSuspense(gameId);
-  const { data: phase } = useGamePhaseRetrieveSuspense(gameId, selectedPhase);
-  const { data: phaseStates } = useGamePhaseStatesListSuspense(gameId);
-  const { data: orders } = useGameOrdersListSuspense(gameId, selectedPhase);
-
-  const members = Array.isArray(game.members) ? game.members : [];
-  const currentMember = members.find(m => m.isCurrentUser);
-  const isOrderingMember =
-    currentMember !== undefined &&
-    !currentMember.civilDisorder &&
-    !currentMember.withdrawn &&
-    !game.sandbox;
-  const ordersLocked = areOrdersLockedForPhase(game, phase, selectedPhase);
-  const showConfirm =
-    isOrderingMember &&
-    (canEnterOrdersForPhase(game, phase, selectedPhase) || ordersLocked);
-
-  const count = countOrders(
-    Array.isArray(phaseStates) ? phaseStates : [],
-    Array.isArray(orders) ? orders : []
-  );
-
-  if (!showConfirm || !count) return null;
-
-  return (
-    <div className="absolute bottom-5 right-16 z-10">
-      <ConfirmOrdersButton
-        gameId={gameId}
-        confirmed={game.phaseConfirmed}
-        count={count}
-        disabled={ordersLocked}
-        className="shadow-lg"
-      />
-    </div>
-  );
-};
 
 const MapScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -86,11 +29,8 @@ const MapScreen: React.FC = () => {
       <div className="h-[5px] shrink-0" />
       <div className="flex-1 overflow-y-auto">
         <Panel>
-          <Panel.Content className="relative">
+          <Panel.Content>
             <GameMap />
-            <Suspense fallback={null}>
-              <MapConfirmOrders />
-            </Suspense>
           </Panel.Content>
         </Panel>
       </div>
