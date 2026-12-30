@@ -31,6 +31,7 @@ class UserProfileSerializer(PictureUrlMixin, serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
     user_id = serializers.IntegerField(source="user.id", read_only=True)
     name = serializers.CharField(min_length=2, max_length=255)
+    public_code = serializers.CharField(read_only=True)
     picture = serializers.SerializerMethodField()
     email = serializers.CharField(source="user.email", read_only=True)
     can_create_bot_games = serializers.SerializerMethodField()
@@ -125,6 +126,7 @@ class ProfileRatingSerializer(serializers.Serializer):
 class PublicUserProfileSerializer(PictureUrlMixin, serializers.Serializer):
     id = serializers.IntegerField(source="user.id", read_only=True)
     name = serializers.CharField(read_only=True)
+    public_code = serializers.CharField(read_only=True)
     picture = serializers.SerializerMethodField()
     bot_kind = serializers.SerializerMethodField()
     created_at = serializers.SerializerMethodField()

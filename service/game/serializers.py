@@ -49,6 +49,7 @@ def _phase_state_order_count(phase_state):
 class GameMasterSerializer(serializers.Serializer):
     user_id = serializers.IntegerField(source="id", read_only=True)
     name = serializers.CharField(source="profile.name", read_only=True)
+    public_code = serializers.CharField(source="profile.public_code", read_only=True)
     picture = serializers.SerializerMethodField()
 
     @extend_schema_field(serializers.CharField(allow_null=True))

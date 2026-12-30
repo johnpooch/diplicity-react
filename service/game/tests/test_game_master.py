@@ -69,6 +69,10 @@ class TestGameMasterCreate:
         assert response.status_code == status.HTTP_201_CREATED
         assert response.data["game_master"]["user_id"] == primary_user.id
         assert response.data["game_master"]["name"] == primary_user.profile.name
+        assert (
+            response.data["game_master"]["public_code"]
+            == primary_user.profile.public_code
+        )
         assert response.data["can_manage"] is True
         assert response.data["members"] == []
 

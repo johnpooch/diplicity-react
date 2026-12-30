@@ -30,6 +30,7 @@ import {
   getContrastColor,
 } from "@/components/NationFlag";
 import { MemberAvatar } from "@/components/MemberAvatar";
+import { PlayerCode } from "@/components/PlayerCode";
 import { NationSeatFlag, getNationSeatLabel } from "@/components/NationSeat";
 import { ACTION_DISPLAY } from "@/components/actionDisplay";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -436,6 +437,7 @@ export const PlayerInfoContent: React.FC = () => {
 
                 <div className="flex items-center gap-2 flex-wrap text-sm mt-0.5 text-muted-foreground">
                   <span>{member.name}</span>
+                  <PlayerCode code={member.publicCode} />
                   {member.isAdmin && <span>(Admin)</span>}
                   {member.isBot && <BotBadge botKind={member.botKind} />}
                 </div>
@@ -443,6 +445,7 @@ export const PlayerInfoContent: React.FC = () => {
             ) : (
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-medium">{member.name}</span>
+                <PlayerCode code={member.publicCode} />
                 {member.isAdmin && (
                   <span className="text-sm text-muted-foreground">(Admin)</span>
                 )}
@@ -591,6 +594,7 @@ export const PlayerInfoContent: React.FC = () => {
                       >
                         {game.gameMaster.name}
                       </Link>
+                      <PlayerCode code={game.gameMaster.publicCode} />
                       <span className="text-sm text-muted-foreground">
                         (Admin)
                       </span>

@@ -13,6 +13,7 @@ import {
   PlayerConductSection,
   PlayerConductSectionSkeleton,
 } from "@/components/PlayerProfileContent";
+import { PlayerCode } from "@/components/PlayerCode";
 import { QueryErrorBoundary } from "@/components/QueryErrorBoundary";
 import { SettingsTable, type SettingsRow } from "@/components/SettingsTable";
 import { SecondaryButton } from "@/components/ui/role-buttons";
@@ -154,9 +155,6 @@ const PlayerCard: React.FC<PlayerCardProps> = ({ member, profilePath }) => {
   const { data: game } = useGameRetrieveSuspense(gameId);
   const variant = useGameVariant(game);
   const role = roleLabel(member);
-  const subtitle = [member.nation ? member.name : null, role]
-    .filter(Boolean)
-    .join(" · ");
 
   const content = (
     <CardContent className="flex items-center gap-3 p-3">
@@ -176,9 +174,24 @@ const PlayerCard: React.FC<PlayerCardProps> = ({ member, profilePath }) => {
         )}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="font-medium truncate">{member.nation ?? member.name}</p>
-        {subtitle && (
-          <p className="text-sm text-muted-foreground truncate">{subtitle}</p>
+        <div className="flex items-center gap-2">
+          <p className="font-medium truncate">{member.nation ?? member.name}</p>
+          {!member.nation && <PlayerCode code={member.publicCode} />}
+        </div>
+        {(member.nation || role) && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            {member.nation && (
+              <>
+                <span className="truncate">{member.name}</span>
+                <PlayerCode code={member.publicCode} />
+              </>
+            )}
+            {role && (
+              <span className="shrink-0">
+                {member.nation ? `· ${role}` : role}
+              </span>
+            )}
+          </div>
         )}
         {member.isBot && <BotBadge botKind={member.botKind} className="mt-1" />}
       </div>

@@ -14,6 +14,7 @@ import {
 import { Link } from "react-router";
 import { toast } from "sonner";
 
+import { PlayerCode } from "@/components/PlayerCode";
 import { QueryErrorBoundary } from "@/components/QueryErrorBoundary";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -284,9 +285,10 @@ const Account: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <h2 className="flex-1 truncate font-medium">
-                    {userProfile.name}
-                  </h2>
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <h2 className="truncate font-medium">{userProfile.name}</h2>
+                    <PlayerCode code={userProfile.publicCode} />
+                  </div>
                   <IconButton
                     onClick={handleStartEditName}
                     aria-label="Edit name"

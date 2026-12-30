@@ -2940,6 +2940,10 @@ components:
         name:
           type: string
           readOnly: true
+        publicCode:
+          type: string
+          nullable: true
+          readOnly: true
         picture:
           type: string
           nullable: true
@@ -2972,6 +2976,7 @@ components:
       - name
       - nation
       - picture
+      - publicCode
       - userId
     ChannelMessage:
       type: object
@@ -3264,6 +3269,10 @@ components:
         name:
           type: string
           readOnly: true
+        publicCode:
+          type: string
+          nullable: true
+          readOnly: true
         picture:
           type: string
           nullable: true
@@ -3291,6 +3300,7 @@ components:
       - name
       - nation
       - picture
+      - publicCode
       - userId
     DrawVoteUpdate:
       type: object
@@ -3937,6 +3947,9 @@ components:
         name:
           type: string
           readOnly: true
+        publicCode:
+          type: string
+          readOnly: true
         picture:
           type: string
           nullable: true
@@ -3944,6 +3957,7 @@ components:
       required:
       - name
       - picture
+      - publicCode
       - userId
     GameRetrieve:
       type: object
@@ -4301,6 +4315,10 @@ components:
         name:
           type: string
           readOnly: true
+        publicCode:
+          type: string
+          nullable: true
+          readOnly: true
         picture:
           type: string
           nullable: true
@@ -4399,6 +4417,7 @@ components:
       - nationPreferenceIds
       - nmrExtensionsRemaining
       - picture
+      - publicCode
       - ratingAfter
       - ratingBefore
       - ratingChange
@@ -4483,6 +4502,10 @@ components:
         name:
           type: string
           readOnly: true
+        publicCode:
+          type: string
+          nullable: true
+          readOnly: true
         picture:
           type: string
           nullable: true
@@ -4560,6 +4583,7 @@ components:
       - nmrExtensionsRemaining
       - participationStatus
       - picture
+      - publicCode
       - rated
       - supplyCenterCount
       - unitCount
@@ -5368,6 +5392,9 @@ components:
           type: string
           maxLength: 255
           minLength: 2
+        publicCode:
+          type: string
+          readOnly: true
         picture:
           type: string
           nullable: true
@@ -5623,6 +5650,9 @@ components:
         name:
           type: string
           readOnly: true
+        publicCode:
+          type: string
+          readOnly: true
         picture:
           type: string
           nullable: true
@@ -5677,6 +5707,7 @@ components:
       - marks
       - name
       - picture
+      - publicCode
       - rating
       - totalGames
     RatingOpponent:
@@ -5691,6 +5722,10 @@ components:
           readOnly: true
         name:
           type: string
+          readOnly: true
+        publicCode:
+          type: string
+          nullable: true
           readOnly: true
         picture:
           type: string
@@ -5719,6 +5754,7 @@ components:
       - name
       - nation
       - picture
+      - publicCode
       - userId
     RatingPairingOutput:
       type: object
@@ -6078,6 +6114,9 @@ components:
           type: string
           maxLength: 255
           minLength: 2
+        publicCode:
+          type: string
+          readOnly: true
         picture:
           type: string
           nullable: true
@@ -6102,6 +6141,7 @@ components:
       - isModerator
       - name
       - picture
+      - publicCode
       - userId
     UserProfilePicture:
       type: object
